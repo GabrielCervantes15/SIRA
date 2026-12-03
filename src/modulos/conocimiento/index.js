@@ -1,0 +1,98 @@
+/**
+ * Módulo de Negocio: Conocimiento (Centro de Conocimiento · HU 10 · EQ-148).
+ *
+ * Dueño exclusivo del esquema `conocimiento` (ADR-001). Expone:
+ *   - `repositorio`: puerto `IRepositorioConocimiento` (memoria o PostgreSQL).
+ *   - `catalogoPreparatorias`: interfaz pública de lectura consumida por Monitoreo (HU 2 / HU 3)
+ *     para unificar el catálogo de preparatorias sin cruzar esquemas.
+ *   - `contarAspirantesPorPreparatoria`: puerto inyectado desde Monitoreo para evaluar RN-146-04.
+ */
+import { ErrorConocimiento } from "./dominio/errores.js";
+import {
+  METODOS_REPOSITORIO_CONOCIMIENTO,
+  implementaRepositorioConocimiento,
+} from "./dominio/repositorio-conocimiento.js";
+import {
+  PATRON_CCT,
+  ALCANCES_FAQ_PERMITIDOS,
+  normalizarTextoBusqueda,
+  normalizarCct,
+  validarCct,
+  validarPreparatoria,
+  validarDocumentoPreparatoria,
+  validarTramitePreparatoria,
+  validarPreguntaFaq,
+  validarCategoriaFaq,
+} from "./dominio/validaciones-conocimiento.js";
+import { RepositorioConocimientoMemoria } from "./infraestructura/repositorio-conocimiento-memoria.js";
+import { RepositorioConocimientoPostgres } from "./infraestructura/repositorio-conocimiento-postgres.js";
+
+/**
+ * Crea una instancia del módulo Conocimiento con sus puertos públicos.
+ * @param {Object} [opciones]
+ * @param {Object} [opciones.repositorio]
+ * @param {Object} [opciones.datosSemilla]
+ * @param {() => Promise<Record<string, number>>} [opciones.contarAspirantesPorPreparatoria]
+ * @param {() => Date|number} [opciones.reloj]
+ */
+export function crearModuloConocimiento(opciones = {}) {
+  const repositorio =
+    opciones.repositorio ||
+    new RepositorioConocimientoMemoria({
+      datosSemilla: opciones.datosSemilla,
+      reloj: opciones.reloj,
+    });
+
+  if (!implementaRepositorioConocimiento(repositorio)) {
+    throw new Error("El repositorio proporcionado no implementa IRepositorioConocimiento.");
+  }
+
+  const contarAspirantesPorPreparatoria =
+    typeof opciones.contarAspirantesPorPreparatoria === "function"
+      ? () => opciones.contarAspirantesPorPreparatoria()
+      : async () => ({});
+
+  /**
+   * Interfaz pública de lectura de preparatorias para otros módulos (p. ej. Monitoreo HU 2/3).
+   */
+  const catalogoPreparatorias = Object.freeze({
+    /**
+     * Devuelve los alias únicos y ordenados de las preparatorias activas.
+     * @returns {Promise<string[]>}
+     */
+    listarNombresPreparatorias: async () => {
+      const preparatorias = await repositorio.listarPreparatorias({ soloActivas: true });
+      return Array.from(new Set(preparatorias.map((p) => p.alias).filter(Boolean))).sort();
+    },
+
+    /**
+     * Busca una preparatoria por alias o nombre completo (insensible a acentos y mayúsculas).
+     * @param {string} nombre
+     */
+    obtenerPreparatoriaPorNombre: (nombre) => repositorio.obtenerPreparatoriaPorNombre(nombre),
+  });
+
+  return {
+    repositorio,
+    catalogoPreparatorias,
+    contarAspirantesPorPreparatoria,
+  };
+}
+
+export {
+  ErrorConocimiento,
+  METODOS_REPOSITORIO_CONOCIMIENTO,
+  implementaRepositorioConocimiento,
+  PATRON_CCT,
+  ALCANCES_FAQ_PERMITIDOS,
+  normalizarTextoBusqueda,
+  normalizarCct,
+  validarCct,
+  validarPreparatoria,
+  validarDocumentoPreparatoria,
+  validarTramitePreparatoria,
+  validarPreguntaFaq,
+  validarCategoriaFaq,
+  RepositorioConocimientoMemoria,
+  RepositorioConocimientoPostgres,
+};

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { crearProveedorAutenticacionSimulado, ErrorAutenticacion } from './modulos/autenticacion/index.js';
+import { crearModuloConocimiento } from './modulos/conocimiento/index.js';
 import { crearModuloMonitoreo } from './modulos/monitoreo/index.js';
 import {
   crearModuloMensajes,
@@ -187,7 +188,17 @@ export function crearServidor(opciones = {}) {
     return valor instanceof Date ? new Date(valor.getTime()) : new Date(valor);
   };
   const sinAcceso = new Set([...(permisos.usuariosSinAcceso || []), ...(process.env.SIRA_DENIED_IDS || '').split(',').map((v) => v.trim()).filter(Boolean)]);
-  const moduloMonitoreo = opciones.moduloMonitoreo || crearModuloMonitoreo();
+  // HU 10 (EQ-148): Centro de Conocimiento y unificación del catálogo de preparatorias con Monitoreo.
+  let moduloMonitoreo;
+  const moduloConocimiento = opciones.moduloConocimiento || crearModuloConocimiento({
+    repositorio: opciones.repositorioConocimiento,
+    datosSemilla: opciones.datosSemillaConocimiento,
+    contarAspirantesPorPreparatoria: () => moduloMonitoreo.cartera.contarAspirantesPorPreparatoria(),
+    reloj,
+  });
+  moduloMonitoreo = opciones.moduloMonitoreo || crearModuloMonitoreo({
+    obtenerCatalogoPreparatorias: () => moduloConocimiento.catalogoPreparatorias.listarNombresPreparatorias(),
+  });
   // HU 8 (EQ-95..97): catálogo de mensajes aprobado en EQ-93.
   const moduloCatalogoMensajes = opciones.moduloCatalogoMensajes || crearModuloCatalogoMensajes();
   // EQ-62/EQ-63: adaptadores TEMPORALES hasta integrar EQ-55 y EQ-57.
@@ -886,6 +897,7 @@ export function crearServidor(opciones = {}) {
   // Acceso a los módulos para pruebas y demos (p. ej. revisar la bandeja de correo simulada).
   servidor.modulos = {
     monitoreo: moduloMonitoreo,
+    conocimiento: moduloConocimiento,
     colaboradores: moduloColaboradores,
     notificaciones: moduloNotificaciones,
     mensajes: moduloMensajes,
