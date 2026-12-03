@@ -1,11 +1,12 @@
 /**
- * Módulo de Negocio: Conocimiento (Centro de Conocimiento · HU 10 · EQ-148).
+ * Módulo de Negocio: Conocimiento (Centro de Conocimiento · HU 10 · EQ-148 y EQ-149).
  *
  * Dueño exclusivo del esquema `conocimiento` (ADR-001). Expone:
  *   - `repositorio`: puerto `IRepositorioConocimiento` (memoria o PostgreSQL).
  *   - `catalogoPreparatorias`: interfaz pública de lectura consumida por Monitoreo (HU 2 / HU 3)
  *     para unificar el catálogo de preparatorias sin cruzar esquemas.
  *   - `contarAspirantesPorPreparatoria`: puerto inyectado desde Monitoreo para evaluar RN-146-04.
+ *   - `controlador`, `enrutador` y casos de uso de preparatorias (EQ-149).
  */
 import { ErrorConocimiento } from "./dominio/errores.js";
 import {
@@ -24,11 +25,19 @@ import {
   validarPreguntaFaq,
   validarCategoriaFaq,
 } from "./dominio/validaciones-conocimiento.js";
+import { verificarAdministrador } from "./aplicacion/autorizacion.js";
+import { ListarPreparatoriasCasoUso } from "./aplicacion/listar-preparatorias.caso-uso.js";
+import { ObtenerPreparatoriaCasoUso } from "./aplicacion/obtener-preparatoria.caso-uso.js";
+import { CrearPreparatoriaCasoUso } from "./aplicacion/crear-preparatoria.caso-uso.js";
+import { ActualizarPreparatoriaCasoUso } from "./aplicacion/actualizar-preparatoria.caso-uso.js";
+import { EliminarPreparatoriaCasoUso } from "./aplicacion/eliminar-preparatoria.caso-uso.js";
 import { RepositorioConocimientoMemoria } from "./infraestructura/repositorio-conocimiento-memoria.js";
 import { RepositorioConocimientoPostgres } from "./infraestructura/repositorio-conocimiento-postgres.js";
+import { ConocimientoControlador } from "./infraestructura/controlador-conocimiento.js";
+import { crearEnrutadorConocimiento } from "./rutas.js";
 
 /**
- * Crea una instancia del módulo Conocimiento con sus puertos públicos.
+ * Crea una instancia del módulo Conocimiento con sus puertos públicos, casos de uso y enrutador HTTP.
  * @param {Object} [opciones]
  * @param {Object} [opciones.repositorio]
  * @param {Object} [opciones.datosSemilla]
@@ -72,10 +81,53 @@ export function crearModuloConocimiento(opciones = {}) {
     obtenerPreparatoriaPorNombre: (nombre) => repositorio.obtenerPreparatoriaPorNombre(nombre),
   });
 
+  const listarPreparatoriasCasoUso = new ListarPreparatoriasCasoUso({
+    repositorio,
+    contarAspirantesPorPreparatoria,
+  });
+
+  const obtenerPreparatoriaCasoUso = new ObtenerPreparatoriaCasoUso({
+    repositorio,
+    contarAspirantesPorPreparatoria,
+  });
+
+  const crearPreparatoriaCasoUso = new CrearPreparatoriaCasoUso({
+    repositorio,
+    contarAspirantesPorPreparatoria,
+  });
+
+  const actualizarPreparatoriaCasoUso = new ActualizarPreparatoriaCasoUso({
+    repositorio,
+    contarAspirantesPorPreparatoria,
+  });
+
+  const eliminarPreparatoriaCasoUso = new EliminarPreparatoriaCasoUso({
+    repositorio,
+    contarAspirantesPorPreparatoria,
+  });
+
+  const controlador = new ConocimientoControlador({
+    repositorio,
+    listarPreparatoriasCasoUso,
+    obtenerPreparatoriaCasoUso,
+    crearPreparatoriaCasoUso,
+    actualizarPreparatoriaCasoUso,
+    eliminarPreparatoriaCasoUso,
+  });
+
+  const enrutador = crearEnrutadorConocimiento({ controlador });
+
   return {
     repositorio,
     catalogoPreparatorias,
     contarAspirantesPorPreparatoria,
+    listarPreparatoriasCasoUso,
+    obtenerPreparatoriaCasoUso,
+    crearPreparatoriaCasoUso,
+    actualizarPreparatoriaCasoUso,
+    eliminarPreparatoriaCasoUso,
+    controlador,
+    enrutador,
   };
 }
 
@@ -93,6 +145,14 @@ export {
   validarTramitePreparatoria,
   validarPreguntaFaq,
   validarCategoriaFaq,
+  verificarAdministrador,
+  ListarPreparatoriasCasoUso,
+  ObtenerPreparatoriaCasoUso,
+  CrearPreparatoriaCasoUso,
+  ActualizarPreparatoriaCasoUso,
+  EliminarPreparatoriaCasoUso,
   RepositorioConocimientoMemoria,
   RepositorioConocimientoPostgres,
+  ConocimientoControlador,
+  crearEnrutadorConocimiento,
 };

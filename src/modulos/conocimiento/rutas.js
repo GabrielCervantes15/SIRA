@@ -1,0 +1,56 @@
+/**
+ * Enrutador del módulo Conocimiento (HU 10 · EQ-149).
+ * Atiende /api/v1/conocimiento/... y alias /api/conocimiento/...
+ * Devuelve false si la ruta no pertenece al módulo o no corresponde a un recurso implementado.
+ */
+export function crearEnrutadorConocimiento({ controlador }) {
+  return async function despacharConocimiento(req, res, contexto = {}) {
+    const { pathname } = new URL(
+      req.url,
+      `http://${req.headers.host || "localhost"}`
+    );
+
+    const prefijo = pathname.match(/^\/api\/(?:v1\/)?conocimiento(?=\/|$)/);
+    if (!prefijo) return false;
+
+    const ruta = pathname.slice(prefijo[0].length) || "/";
+
+    // Catálogo común fijo de tipos de documento (RN-146-05).
+    if ((ruta === "/tipos-documento" || ruta === "/tipos-documento/") && req.method === "GET") {
+      await controlador.listarTiposDocumento(req, res, contexto);
+      return true;
+    }
+
+    // Colección de preparatorias (listar y crear).
+    if (ruta === "/preparatorias" || ruta === "/preparatorias/") {
+      if (req.method === "GET") {
+        await controlador.listarPreparatorias(req, res, contexto);
+        return true;
+      }
+      if (req.method === "POST") {
+        await controlador.crearPreparatoria(req, res, contexto);
+        return true;
+      }
+    }
+
+    // Recurso individual de preparatoria (detalle, edición y eliminación).
+    const matchPreparatoria = ruta.match(/^\/preparatorias\/([^/]+)$/);
+    if (matchPreparatoria) {
+      const idCrudo = matchPreparatoria[1];
+      if (req.method === "GET") {
+        await controlador.obtenerPreparatoria(req, res, contexto, idCrudo);
+        return true;
+      }
+      if (req.method === "PUT") {
+        await controlador.actualizarPreparatoria(req, res, contexto, idCrudo);
+        return true;
+      }
+      if (req.method === "DELETE") {
+        await controlador.eliminarPreparatoria(req, res, contexto, idCrudo);
+        return true;
+      }
+    }
+
+    return false;
+  };
+}

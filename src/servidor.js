@@ -554,6 +554,25 @@ export function crearServidor(opciones = {}) {
         });
       }
 
+      // HU 10 (EQ-149 / CA-146-13): Centro de Conocimiento, exclusivo de administrador.
+      if (/^\/api\/(?:v1\/)?conocimiento(?:\/|$)/.test(url.pathname)) {
+        const sesion = obtenerSesion(req);
+        const acceso = verificarAccesoRol(sesion, ['administrador']);
+        if (acceso) {
+          return responderJson(res, acceso.status, {
+            codigo: acceso.codigo,
+            mensaje: acceso.mensaje,
+          });
+        }
+
+        if (await moduloConocimiento.enrutador(req, res, { usuario: sesion.usuario })) return;
+
+        return responderJson(res, 404, {
+          codigo: 'NO_ENCONTRADO',
+          mensaje: 'Recurso de conocimiento no encontrado.',
+        });
+      }
+
       // Listado general de conversaciones reales de la cartera del colaborador (HU 3 / HU 4).
       const rutaColeccionChat = url.pathname.match(/^\/api\/(?:v1\/)?monitoreo\/conversaciones\/?$/);
       if (rutaColeccionChat && req.method === 'GET') {
