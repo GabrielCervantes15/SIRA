@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Prototipo navegable del centro de mensajería híbrida de SIRA, EQ-128.">
+  <title>EQ-128 · Centro de mensajería | SIRA</title>
+  <link rel="stylesheet" href="./estilos.css">
+</head>
+<body>
+  <section class="panel-pruebas" aria-label="Controles de demostración">
+    <div class="panel-pruebas__intro">
+      <span class="etiqueta-prototipo">EQ-128 · PROTOTIPO</span>
+      <strong>Controles de demostración</strong>
+      <small>Estos controles son exclusivos del prototipo; no forman parte de la interfaz final de SIRA.</small>
+    </div>
+    <label class="control-prueba">
+      <span>Referencia</span>
+      <select id="preset-escenario">
+        <optgroup label="Ocho referencias compartidas">
+          <option value="contacto-bloqueado-integrado">Contacto · Envío bloqueado · Integrado</option>
+          <option value="contacto-bloqueado-completo">Contacto · Envío bloqueado · Pantalla completa</option>
+          <option value="contacto-humano-integrado">Contacto · Intervención humana · Integrado</option>
+          <option value="contacto-automatico-integrado">Contacto · Mensajes automáticos · Integrado</option>
+          <option value="historial-bloqueado-completo">Historial · Envío bloqueado · Pantalla completa</option>
+          <option value="historial-humano-integrado">Historial · Intervención humana · Integrado</option>
+          <option value="historial-humano-completo">Historial · Intervención humana · Pantalla completa</option>
+          <option value="historial-automatico-integrado">Historial · Mensajes automáticos · Integrado</option>
+        </optgroup>
+        <optgroup label="Escenarios funcionales EQ-127">
+          <option value="solicitud-pendiente">Solicitud humana pendiente</option>
+          <option value="sin-asignar">Bandeja sin asignar</option>
+          <option value="cerrada">Conversación cerrada · Solo lectura</option>
+        </optgroup>
+      </select>
+    </label>
+    <label class="control-prueba">
+      <span>Actor de prueba</span>
+      <select id="actor-prueba">
+        <option value="asignado">Colaborador asignado</option>
+        <option value="admin-autorizado">Administrador autorizado · mismo campus</option>
+        <option value="admin-no-autorizado">Administrador sin permiso / otro campus</option>
+      </select>
+    </label>
+    <button type="button" class="boton-restablecer" id="restablecer">Restablecer</button>
+  </section>
+
+  <header class="barra-superior">
+    <nav class="menu-principal" aria-label="Navegación principal de SIRA">
+      <a href="#aspirantes" class="activo" aria-current="page">Aspirantes</a>
+      <a href="#colaboradores" aria-disabled="true">Colaboradores</a>
+      <a href="#mensajes" aria-disabled="true">Mensajes</a>
+    </nav>
+    <div class="acciones-superiores">
+      <button type="button" class="boton-icono-global" id="abrir-chat" aria-label="Abrir centro de mensajería" aria-haspopup="dialog" aria-expanded="false" title="Mensajes">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.75A2.75 2.75 0 0 1 6.75 3h10.5A2.75 2.75 0 0 1 20 5.75v7.5A2.75 2.75 0 0 1 17.25 16H10l-4.5 4v-4.2A2.75 2.75 0 0 1 4 13.25z"/><path d="M8 8h8M8 11.5h5"/></svg>
+      </button>
+      <div class="usuario-superior">
+        <span class="avatar-usuario">EO</span>
+        <span>Edgar Ozuna</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="dashboard" id="aspirantes">
+    <section class="bienvenida">
+      <div>
+        <p>Bienvenido, Edgar Ozuna!</p>
+        <h1>Seguimiento de Aspirantes</h1>
+        <span>Agosto - Diciembre 2027</span>
+      </div>
+      <div class="bienvenida__marca" aria-hidden="true">SIRA</div>
+    </section>
+
+    <div class="dashboard-grid">
+      <section class="tarjeta-dashboard tarjeta-automaticos">
+        <div class="horario-demo">8:00 a.m. a 10:00 a.m.</div>
+        <h2><span aria-hidden="true">➤</span> Mensajes automáticos</h2>
+        <p>¡Hey! Es el momento ideal para realizar un envío automático de mensajes a aquellos aspirantes que necesitan recordar su proceso de admisión.</p>
+        <button type="button" class="boton-primario" id="demo-iniciar">Iniciar</button>
+      </section>
+
+      <section class="tarjeta-dashboard tarjeta-alertas">
+        <header class="alertas-encabezado">
+          <h2><span aria-hidden="true">🔔</span> Alertas <small>16 pendientes</small></h2>
+          <button type="button" class="boton-puntos" aria-label="Más opciones de alertas">···</button>
+        </header>
+        <p>Haz clic en una notificación para abrir la conversación del aspirante.</p>
+        <ul class="lista-alertas">
+          <li><strong>Hablaste con Fulanito</strong> la semana pasada y desde entonces no se han comunicado.<small>Hace 2 días</small></li>
+          <li><strong>Manganito</strong> solicitó comunicarse con un colaborador.<small>Hace 2 días</small></li>
+          <li><strong>Pancrasio</strong> solicitó comunicarse con un colaborador.<small>Hace 2 días</small></li>
+          <li><strong>Manolo</strong> respondió al mensaje automático.<small>Hace 2 días</small></li>
+        </ul>
+      </section>
+    </div>
+
+    <section class="nota-contexto" aria-live="polite">
+      <span class="nota-contexto__punto"></span>
+      <span id="contexto-descripcion">Vista de referencia: Contacto. Abre el centro desde el icono global de Mensajes.</span>
+    </section>
+  </main>
+
+  <div class="fondo-chat" id="fondo-chat" hidden>
+    <section class="ventana-chat integrada" id="ventana-chat" role="dialog" aria-modal="true" aria-labelledby="titulo-chat" aria-hidden="true">
+      <aside class="panel-conversaciones" aria-label="Lista de conversaciones">
+        <header class="panel-conversaciones__cabecera">
+          <h2 id="titulo-chat">Chat</h2>
+          <label class="buscador-conversaciones">
+            <span class="sr-only">Buscar aspirante</span>
+            <input id="buscar-aspirante" type="search" placeholder="Buscar aspirante..." autocomplete="off">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4.5 4.5"/></svg>
+          </label>
+        </header>
+        <div class="lista-conversaciones" id="lista-conversaciones"></div>
+      </aside>
+
+      <section class="conversacion" aria-label="Conversación seleccionada">
+        <header class="encabezado-conversacion" id="encabezado-conversacion">
+          <div class="identidad-aspirante">
+            <span class="avatar-grande" id="avatar-seleccionado">LF</span>
+            <div>
+              <h2 id="nombre-seleccionado">Leonardo Flores Leyva</h2>
+              <p id="programa-seleccionado">ISW - COBACH</p>
+            </div>
+          </div>
+          <div class="acciones-conversacion">
+            <button type="button" class="boton-icono" id="buscar-en-chat" aria-label="Buscar en la conversación" title="Buscar"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4.5 4.5"/></svg></button>
+            <div class="contenedor-menu">
+              <button type="button" class="boton-icono" id="abrir-menu" aria-label="Opciones de conversación" aria-expanded="false" aria-haspopup="menu" title="Más opciones"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg></button>
+              <div class="menu-conversacion" id="menu-conversacion" role="menu" hidden></div>
+            </div>
+            <button type="button" class="boton-icono" id="cambiar-vista" aria-label="Ampliar a pantalla completa" title="Pantalla completa"><svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/><path d="M3 3l7 7m11-7-7 7M3 21l7-7m11 7-7-7"/></svg></button>
+          </div>
+        </header>
+
+        <div class="cuerpo-conversacion" id="cuerpo-conversacion" aria-live="polite">
+          <div class="separador-dia">Hoy</div>
+          <div class="mensajes" id="mensajes"></div>
+        </div>
+
+        <div class="barra-estado-chat" id="barra-estado-chat" aria-live="polite"></div>
+        <form class="compositor" id="formulario-mensaje">
+          <button type="button" class="boton-compositor" id="emoji" aria-label="Emojis" title="Emojis">☺</button>
+          <button type="button" class="boton-compositor" id="adjuntar" aria-label="Adjuntar archivo" title="Adjuntar">📎</button>
+          <label class="sr-only" for="texto-mensaje">Escribe un mensaje</label>
+          <input id="texto-mensaje" type="text" placeholder="Escribe un mensaje..." autocomplete="off">
+          <button type="submit" class="boton-enviar" id="enviar-mensaje" aria-label="Enviar mensaje" title="Enviar"><svg viewBox="0 0 24 24"><path d="m3 20 18-8L3 4l2.5 7.5L15 12l-9.5.5z"/></svg></button>
+        </form>
+      </section>
+    </section>
+  </div>
+
+  <div class="aviso-toast" id="aviso-toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
