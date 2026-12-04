@@ -4,7 +4,10 @@
  * Módulo: Mensajes (`src/modulos/mensajes/dominio/repositorio-configuracion.js`)
  */
 
-export const ZONA_HORARIA_INSTITUCIONAL = "America/Hermosillo";
+// BASE-17 (EQ-126): la zona horaria se define en un solo lugar para todo el servidor.
+import { ZONA_HORARIA_INSTITUCIONAL } from "../../../compartido/tiempo/reloj.js";
+
+export { ZONA_HORARIA_INSTITUCIONAL };
 
 export const DIAS_SEMANA = Object.freeze([
   "lunes",

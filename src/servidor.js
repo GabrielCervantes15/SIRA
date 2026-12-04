@@ -26,6 +26,8 @@ import { resumenResultados } from './modulos/disparo-automatico/dominio/lote-env
 import { crearColaEnvioWhatsApp } from './modulos/disparo-automatico/aplicacion/cola-envio-whatsapp.js';
 import { crearColaEnvioCorreo } from './modulos/disparo-automatico/aplicacion/cola-envio-correo.js';
 import { crearServicioCorreoSimulado } from './modulos/notificaciones/servicio-correo-simulado.js';
+import { crearRelojDesdeEntorno, crearRelojDesdeFuncion } from './compartido/tiempo/reloj.js';
+import { crearEnrutadorReloj } from './compartido/tiempo/rutas-reloj.js';
 import { TIPO_ENVIO_SOLICITADO } from './modulos/disparo-automatico/eventos.js';
 import { crearProveedorWhatsAppCloudApi, crearProveedorWhatsAppSimulado, leerConfiguracionCloudApi } from './modulos/whatsapp/index.js';
 import { crearServicioWebhookWhatsApp, leerConfiguracionWebhookWhatsApp, RUTA_WEBHOOK_WHATSAPP } from './modulos/whatsapp/webhook.js';
@@ -181,11 +183,13 @@ export function crearServidor(opciones = {}) {
   const proveedor = opciones.proveedor || crearProveedorAutenticacionSimulado({ usuarios: semilla, indisponible: process.env.SIRA_IDENTITY_UNAVAILABLE === 'true' });
   const duracionSesionMs = opciones.duracionSesionMs ?? Number(process.env.SIRA_SESSION_TTL_MS || 1_800_000);
   const sesiones = new Map();
-  const reloj = opciones.reloj || Date.now;
-  const obtenerFechaReloj = () => {
-    const valor = reloj();
-    return valor instanceof Date ? new Date(valor.getTime()) : new Date(valor);
-  };
+  // BASE-17 (EQ-126): un solo reloj para todo el servidor. Las pruebas inyectan `opciones.reloj`
+  // (función) o `opciones.relojControlable`; si no, se elige por entorno (SIRA_RELOJ_CONTROLABLE).
+  const relojSistema = opciones.relojControlable
+    || (opciones.reloj ? crearRelojDesdeFuncion(opciones.reloj) : crearRelojDesdeEntorno(process.env));
+  const obtenerFechaReloj = () => relojSistema.ahora();
+  // Las sesiones siguen la hora real cuando el reloj es simulado: adelantar 7 días no cierra la sesión.
+  const relojSesion = opciones.reloj ? obtenerFechaReloj : () => new Date();
   const sinAcceso = new Set([...(permisos.usuariosSinAcceso || []), ...(process.env.SIRA_DENIED_IDS || '').split(',').map((v) => v.trim()).filter(Boolean)]);
   const moduloMonitoreo = opciones.moduloMonitoreo || crearModuloMonitoreo();
   // HU 8 (EQ-95..97): catálogo de mensajes aprobado en EQ-93.
@@ -289,7 +293,7 @@ export function crearServidor(opciones = {}) {
   // simulador de BASE-10) con ritmo, reintentos, límite de 24 h y horario de HU9.
   const configuracionCloudApi = opciones.proveedorWhatsApp ? null : leerConfiguracionCloudApi(process.env);
   const proveedorWhatsApp = opciones.proveedorWhatsApp
-    || (configuracionCloudApi ? crearProveedorWhatsAppCloudApi(configuracionCloudApi) : crearProveedorWhatsAppSimulado());
+    || (configuracionCloudApi ? crearProveedorWhatsAppCloudApi(configuracionCloudApi) : crearProveedorWhatsAppSimulado({ reloj: obtenerFechaReloj }));
   const numeroEntorno = (nombre) => (process.env[nombre] ? Number(process.env[nombre]) : undefined);
   const colaEnvioWhatsApp = opciones.colaEnvioWhatsApp?.encolar ? opciones.colaEnvioWhatsApp : crearColaEnvioWhatsApp({
     proveedor: proveedorWhatsApp,
@@ -328,13 +332,17 @@ export function crearServidor(opciones = {}) {
     if (!token) return null;
     const sesion = sesiones.get(token);
     if (!sesion) return null;
-    if (sesion.expiraEn <= obtenerFechaReloj().getTime()) { sesiones.delete(token); return null; }
+    if (sesion.expiraEn <= relojSesion().getTime()) { sesiones.delete(token); return null; }
     return { token, ...sesion };
   }
+
+  const enrutarReloj = crearEnrutadorReloj({ reloj: relojSistema, obtenerSesion, bus: busEventos });
 
   const servidor = http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
     try {
+      // BASE-17 (EQ-126): estado y control del reloj (los cambios solo con reloj controlable).
+      if (await enrutarReloj(req, res, url)) return;
       if ((url.pathname === '/health' || url.pathname === '/api/v1/health') && req.method === 'GET') {
         return responderJson(res, 200, { status: 'UP', service: 'sira-crm-backend', environment: NODE_ENV, timestamp: new Date().toISOString(), uptimeSeconds: Math.floor(process.uptime()), database: { host: process.env.DB_HOST || 'localhost', database: process.env.DB_NAME || 'sira_db', schemasConfigured: ['usuarios', 'aspirantes', 'alertas', 'conocimiento'] }, eventBus: { type: process.env.RABBITMQ_HOST ? 'rabbitmq' : 'memoria', host: process.env.RABBITMQ_HOST || 'memoria' } });
       }
@@ -417,7 +425,7 @@ export function crearServidor(opciones = {}) {
         if (sinAcceso.has(id)) return responderJson(res, 403, { codigo: 'USUARIO_SIN_ACCESO', mensaje: 'La cuenta no tiene autorización para acceder a SIRA.' });
 
         const token = randomBytes(32).toString('base64url');
-        const ahora = obtenerFechaReloj().getTime();
+        const ahora = relojSesion().getTime();
         const usuario = {
           ...resultado.colaborador,
           rol: resolverRol(id, permisos, opciones.usuariosCrm)
@@ -896,6 +904,7 @@ export function crearServidor(opciones = {}) {
   // Para pruebas y diagnóstico: permite esperar a que la cola termine de enviar.
   servidor.colaEnvioWhatsApp = colaEnvioWhatsApp;
   servidor.colaEnvioCorreo = colaEnvioCorreo;
+  servidor.reloj = relojSistema;
   servidor.servicioCorreoDisparo = servicioCorreoDisparo;
   /** Espera a que las dos colas del lote (WhatsApp y correo) terminen. */
   servidor.esperarEnviosHU1 = async () => {
