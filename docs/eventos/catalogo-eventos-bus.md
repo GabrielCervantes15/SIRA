@@ -1,7 +1,7 @@
-# Catálogo de Eventos del Bus (`crm.eventos`)
+# Catálogo de Eventos del Bus — nombre lógico `crm.eventos`
 
-**Tarea:** EQ-24 · `[QA-5]`  
-**Exchange:** `crm.eventos` (tipo `topic` en RabbitMQ / emulado en memoria por [bus-en-memoria.js](file:///c:/Users/sonic/OneDrive/Documentos/GitHub/SIRA/src/compartido/eventos/bus-en-memoria.js))
+**Tarea:** EQ-176 · `[QA-5]` (actualización del artefacto consolidado existente)
+**Nombre lógico del intercambio:** `crm.eventos` (contrato de enrutamiento). En el servidor revisado, el transporte ejecutado es el bus en memoria `src/compartido/eventos/bus-en-memoria.js`; no se encontró un adaptador RabbitMQ/AMQP en `src`.
 
 ---
 
@@ -15,7 +15,7 @@ El bus de eventos desacopla los módulos de negocio para que ningún módulo nec
    - `#` coincide con cero o más palabras (p. ej. `colaboradores.#` recibe todos los eventos del módulo `Colaboradores`).
 2. **Aislamiento de fallos:**
    - En [bus-en-memoria.js](file:///c:/Users/sonic/OneDrive/Documentos/GitHub/SIRA/src/compartido/eventos/bus-en-memoria.js), cada publicación clona el evento con `structuredClone` para evitar mutaciones compartidas entre suscriptores y captura cualquier excepción o rechazo de promesa de los consumidores sin interrumpir al publicador ni a los demás suscriptores.
-   - Los eventos **solo se publican después de que la transacción de base de datos ha hecho `COMMIT`**. Si la transacción falla y hace `ROLLBACK`, no se publica ningún evento.
+   - Los casos de uso publican eventos después de que la operación de escritura o la transacción del repositorio termina correctamente. En el arranque predeterminado los repositorios son en memoria, por lo que no existe un `COMMIT` SQL. No hay una bandeja de salida transaccional (outbox) ni una garantía de publicación durable ante caída del proceso.
 3. **Formatos de sobre coexistentes en el repositorio:**
    - **Sobre estándar con `datos` (`{ eventId, tipo, version, publicadoEn, datos }`):** Utilizado por `registro_escolar.solicitud.estado_cambiado`, `mensajes.configuracion.actualizada`, todos los eventos de `disparo.envio.*` y `whatsapp.webhook.recibido`.
    - **Sobre plano en raíz (`colaboradores.*`):** Utilizado por `colaboradores.registro.confirmado` y `colaboradores.baja.confirmada` (`{ eventId, tipo, colaboradorId, campus, ... }`), consumidos directamente por `consumidor-registro.js` y `consumidor-baja.js`.
@@ -26,7 +26,7 @@ El bus de eventos desacopla los módulos de negocio para que ningún módulo nec
 
 | Routing Key | Tipo (`evento.tipo`) | Productor | Consumidor(es) | Idempotencia | Comportamiento ante Fallo / Reintento |
 |---|---|---|---|---|---|
-| `registro_escolar.solicitud.estado_cambiado` | `registro_escolar.solicitud.estado_cambiado` | `src/modulos/registro-escolar/adaptador-simulado.js` | `src/modulos/monitoreo/servicio.js` (`procesarEvento`) | Descarta `eventId` ya procesados (`eventosVistos`) e ignora eventos más antiguos que el estado actual. | Valida con `validarEventoEstadoCambiado`; eventos mal formados o de aspirantes desconocidos se ignoran sin lanzar error. |
+| `registro_escolar.solicitud.estado_cambiado` | `registro_escolar.solicitud.estado_cambiado` | `src/modulos/registro-escolar/adaptador-simulado.js` | `src/modulos/monitoreo/servicio.js` (`procesarEvento`) en el ensamblado de demostración `src/ensamblar.js`; no se conecta en el arranque HTTP principal | Descarta `eventId` ya procesados (`eventosVistos`) e ignora eventos más antiguos que el estado actual. | Valida con `validarEventoEstadoCambiado`; eventos mal formados o de aspirantes desconocidos se ignoran sin lanzar error. |
 | `colaboradores.registro.confirmado` | `colaboradores.registro.confirmado` | `ConfirmarRegistroCasoUso` (`EQ-59`) | `crearConsumidorRegistroConfirmado` (`src/modulos/notificaciones/consumidor-registro.js`, `EQ-61`) | Mapa `procesados` indexado por `eventId`. | Reintenta fallos SMTP temporales (`reintentable: true`) hasta 3 veces con backoff exponencial (`cola-envio.js`). Si agota intentos, registra en `fallidos()` sin revertir el alta. |
 | `colaboradores.baja.confirmada` | `colaboradores.baja.confirmada` | `ConfirmarBajaCasoUso` (`HU6-18` / `EQ-69`) | `crearConsumidorBajaConfirmada` (`src/modulos/notificaciones/consumidor-baja.js`, `BASE-9`) | Mapa `procesados` indexado por `${eventId}:${receptor.colaboradorId}`. | Envía un correo independiente a cada receptor con reintentos exponenciales; el fallo de un destinatario no impide notificar a los demás ni revierte la baja. |
 | `mensajes.configuracion.actualizada` | `mensajes.configuracion.actualizada` | `GuardarConfiguracionCasoUso` (`EQ-108`) | `crearInterfazLecturaConfiguracion` (`src/modulos/mensajes/aplicacion/servicio-lectura-configuracion.js`, `HU9-4`) | Sobrescribe la instantánea en memoria con `datos.valorNuevo` tras validar `validarEventoConfiguracionActualizada`. | Si el evento no pasa `validarEventoConfiguracionActualizada`, se ignora conservando la última configuración válida en memoria. |
@@ -35,7 +35,18 @@ El bus de eventos desacopla los módulos de negocio para que ningún módulo nec
 | `disparo.envio.enviado.<canal>` | `disparo.envio.enviado` | `colaEnvioWhatsApp` / `colaEnvioCorreo` | `crearConsumidorResultadosEnvio` (`consumir-resultados-envio.js`, `EQ-87`) | `eventId = "${envioId}:disparo.envio.enviado"`. Además `lotesNotificados` garantiza sumar `vecesNotificado` a lo sumo 1 vez por `(loteId, aspiranteId)`. | Actualiza `disparo.envio`, actualiza `fechaUltimaNotificacion` y `vecesNotificado` en Monitoreo, agrega el mensaje a la conversación y registra evento `MENSAJE_AUTOMATICO`. |
 | `disparo.envio.fallido.<canal>` | `disparo.envio.fallido` | `colaEnvioWhatsApp` / `colaEnvioCorreo` | `crearConsumidorResultadosEnvio` (`consumir-resultados-envio.js`, `EQ-87`) | `eventId = "${envioId}:disparo.envio.fallido"`. | Marca el envío como `FALLIDO` en el lote y registra el intento fallido en el historial del aspirante (`MENSAJE_AUTOMATICO`) sin incrementar `vecesNotificado`. |
 | `disparo.envio.diferido.whatsapp` | `disparo.envio.diferido` | `colaEnvioWhatsApp` (`EQ-85`) | `crearConsumidorResultadosEnvio` (`consumir-resultados-envio.js`, `EQ-87`) | `eventId = "${envioId}:disparo.envio.diferido:${codigo}"` (`FUERA_DE_HORARIO` o `LIMITE_24H`). | Registra estado intermedio `DIFERIDO` con `reanudaEn` y deja constancia en el historial del aspirante mientras el envío aguarda reanudación en la cola. |
-| `whatsapp.webhook.recibido` | `whatsapp.webhook.recibido` | `servicioWebhookWhatsApp` (`src/servidor.js`, `EQ-115`) | Suscriptores de mensajería entrante / estados de entrega (HU 4 / futuros consumidores). | Cada notificación verificada con HMAC recibe un `eventId` único y conserva los IDs de mensaje `wamid.*` de Meta en `datos`. | Solo se publica si la firma `X-Hub-Signature-256` sobre el cuerpo crudo es auténtica. |
+| `whatsapp.webhook.recibido` | `whatsapp.webhook.recibido` | `servicioWebhookWhatsApp` (`src/servidor.js`, `EQ-115`) | **Sin consumidor activo** en el snapshot revisado. | Cada notificación verificada con HMAC recibe un `eventId` único y conserva los IDs de mensaje `wamid.*` de Meta en `datos`. | Solo se publica si la firma `X-Hub-Signature-256` sobre el cuerpo crudo es auténtica; el evento queda en el bus en memoria y no se persiste. |
+
+
+
+## 2.1. Estado del transporte y de los consumidores en el repositorio revisado
+
+- `crearServidor()` instancia `crearBusEnMemoria()` si no recibe un bus por inyección. `src/index.js` llama a `crearServidor()` sin inyectar un bus RabbitMQ.
+- `docker-compose.yml` declara un contenedor RabbitMQ 3.13, pero no se encontró en `src` un adaptador AMQP que conecte el servidor a ese contenedor. La variable `RABBITMQ_HOST` no conmuta el transporte.
+- El bus en memoria implementa enrutamiento por patrones y aislamiento de excepciones de consumidores, pero no persiste eventos ni garantiza entrega después de reiniciar el proceso.
+- El evento `whatsapp.webhook.recibido` se publica tras validar la firma; no hay consumidor activo que almacene el contenido entrante en `aspirantes.conversaciones_mensajes` ni que actualice estados de entrega.
+- Los eventos de Registro Escolar se consumen en el ensamblado de demostración (`src/ensamblar.js`); no forman parte del cableado predeterminado del servidor HTTP principal.
+- Los siete eventos adicionales propuestos para HU4/HU5 no se agregan a este catálogo como implementados. Deben documentarse con su contrato definitivo en la tarea BASE-14/EQ-123 cuando se cierre esa definición.
 
 ---
 
@@ -284,3 +295,11 @@ El bus de eventos desacopla los módulos de negocio para que ningún módulo nec
   }
 }
 ```
+
+
+## 4. Garantías y límites de operación
+
+1. **Entrega:** el bus en memoria distribuye el evento a los suscriptores del proceso. No hay confirmación durable, cola persistente, dead-letter queue conectada ni recuperación automática de eventos al reiniciar.
+2. **Idempotencia:** los mapas o conjuntos de `eventId` descritos en las fichas viven en memoria salvo que el consumidor documente otro almacenamiento. No deben confundirse con una restricción de idempotencia persistente entre reinicios.
+3. **Persistencia:** la existencia de migraciones y adaptadores PostgreSQL no significa que el bus o los repositorios estén conectados por defecto al arranque HTTP.
+4. **Eventos futuros:** una clave de enrutamiento que aparece en una propuesta o definición funcional no debe marcarse como implementada hasta que exista productor, consumidor y prueba de integración correspondiente.

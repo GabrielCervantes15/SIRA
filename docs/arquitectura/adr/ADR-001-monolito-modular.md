@@ -1,6 +1,6 @@
 # ADR-001: Adopción de Monolito Modular con Puertos y Adaptadores, Aislamiento de Esquemas y Cero Dependencias Externas
 
-- **Estado:** Aprobado (Vigente en Sprints 1 y 2)
+- **Estado:** Aprobado (vigente; implementación parcial documentada en Sprint 3)
 - **Fecha:** 2026-11-26
 - **Tickets relacionados:** `EQ-7` (`BASE-2`), `EQ-53` (`BASE-5`), `EQ-59` (`HU6-9`), `EQ-69` (`HU6-10`), `EQ-24` (`QA-5`)
 - **Referencias:** [propiedad-esquemas.md](file:///c:/Users/sonic/OneDrive/Documentos/GitHub/SIRA/docs/arquitectura/propiedad-esquemas.md), [modelo-de-datos.md](file:///c:/Users/sonic/OneDrive/Documentos/GitHub/SIRA/docs/modelado/modelo-de-datos.md)
@@ -57,17 +57,36 @@ Se decidió construir SIRA bajo una arquitectura de **Monolito Modular con Puert
 
 ### Alternativa C: Uso de frameworks y ORMs externos (Express/Fastify, Prisma/TypeORM, Jest)
 - **Ventajas:** Ecosistema conocido de middlewares y generadores de esquemas.
-- **Motivo de descarte:** Introduce cientos de dependencias transitivas en `node_modules`, tiempos de instalación/compilación lentos en Docker y fricción de configuración con ES Modules nativos. Con Node.js >= 20 (`node:test`, `node:http`, `fetch`), el código propio es más explícito, auditable y ejecuta las 464 pruebas en ~4.5 segundos.
+- **Motivo de descarte:** Introduce cientos de dependencias transitivas en `node_modules`, tiempos de instalación/compilación lentos en Docker y fricción de configuración con ES Modules nativos. Con Node.js >= 20 (`node:test`, `node:http`, `fetch`), el código propio es más explícito, auditable y ejecuta las 480 pruebas observadas en la revisión de EQ-176 en aproximadamente 4.4–4.7 segundos en las ejecuciones de referencia de EQ-176.
 
 ---
 
 ## 4. Consecuencias
 
 ### Positivas
-- **Velocidad y confiabilidad de pruebas:** La suite completa (`464` pruebas unitarias, de integración y E2E HTTP/SMTP) corre en menos de 5 segundos sin requerir descargas de paquetes externos.
+- **Velocidad y confiabilidad de pruebas:** La suite completa del snapshot revisado (`480` pruebas unitarias, de integración y E2E HTTP/SMTP) corre en menos de 5 segundos sin requerir descargas de paquetes externos. La última ejecución de referencia de EQ-176 terminó en 4.42 s; `npm run lint` verificó 177 archivos JavaScript.
 - **Fronteras de módulo verificables:** El cumplimiento de contratos (`METODOS_REPOSITORIO_MONITOREO`, `METODOS_REPOSITORIO_COLABORADORES`) y la propiedad de esquemas están protegidos por pruebas automatizadas.
 - **Preparación real para extracción futura:** Al no existir FKs cruzadas entre esquemas y comunicarse solo por puertos o eventos en `crm.eventos`, cualquier módulo puede migrarse a su propio proceso o base de datos reemplazando únicamente su adaptador de infraestructura.
 
 ### Negativas / Compromisos (Trade-offs)
 - **Consistencia eventual / compensación explícita:** Las operaciones que cruzan `usuarios` y `aspirantes` requieren programar y probar explícitamente la función de compensación `deshacer()` en lugar de depender de un único `ROLLBACK` monolítico sobre todas las tablas.
 - **Implementación manual de utilidades de protocolo:** Al no usar librerías de terceros, componentes como el enrutador HTTP, el cliente SMTP mínimo ([servicio-correo-smtp.js](file:///c:/Users/sonic/OneDrive/Documentos/GitHub/SIRA/src/modulos/notificaciones/servicio-correo-smtp.js)) y la validación HMAC del webhook ([webhook.js](file:///c:/Users/sonic/OneDrive/Documentos/GitHub/SIRA/src/modulos/whatsapp/webhook.js)) se mantienen y prueban internamente dentro del repositorio.
+
+
+---
+
+## 6. Estado de implementación auditado para EQ-176
+
+La decisión arquitectónica anterior sigue siendo la dirección del sistema. Esta sección distingue esa arquitectura objetivo de lo que realmente conecta el punto de entrada actual (`src/index.js` → `crearServidor()`) en el repositorio revisado.
+
+| Componente | Artefactos presentes | Comportamiento del arranque predeterminado | Estado
+|---|---|---|---|
+| Módulos y puertos | Fábricas por módulo, casos de uso, controladores y puertos | Se ensamblan dentro del mismo proceso Node.js | Implementado
+| Repositorios PostgreSQL | Adaptadores PostgreSQL para Monitoreo, Colaboradores, Mensajes, Lotes y Conocimiento; migraciones SQL | `src/index.js` no inyecta un pool `db`; las fábricas usan sus repositorios en memoria por defecto | Adaptadores disponibles, persistencia SQL no conectada por defecto
+| Bus de eventos | `bus-en-memoria.js` con patrones `*` y `#`; nombre lógico `crm.eventos` | `crearServidor()` instancia `crearBusEnMemoria()` salvo inyección explícita | Implementado en memoria
+| RabbitMQ | Servicio RabbitMQ definido en Docker Compose y variables de entorno | No se encontró un adaptador AMQP/RabbitMQ en `src`; definir `RABBITMQ_HOST` no cambia el bus usado | Infraestructura declarada, integración no implementada
+| Transacciones entre módulos | Operaciones con compensación `deshacer()` y transacciones de repositorio | La garantía depende del adaptador de persistencia inyectado; con repositorios en memoria no existe un `COMMIT` SQL | Patrón implementado en los casos de uso; persistencia predeterminada en memoria
+
+El endpoint `/health` presenta `DB_HOST`, `DB_NAME` y `RABBITMQ_HOST` como datos de configuración. La presencia de esos valores no acredita por sí sola que el backend esté conectado a PostgreSQL o RabbitMQ. La disponibilidad de servicios Docker tampoco demuestra que el punto de entrada los esté utilizando.
+
+La suite de referencia se ejecutó sobre el snapshot incluido en el paquete revisado con Node.js `v22.16.0` y npm `10.9.2`: `npm test` → 480 aprobadas, 0 fallidas; `npm run lint` → 177 archivos JavaScript, sin errores. Estos resultados describen ese snapshot y no sustituyen la ejecución de CI después de integrar cambios posteriores.
