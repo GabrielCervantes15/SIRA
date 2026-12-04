@@ -203,3 +203,94 @@ a.correo-ficticio { text-decoration: underline; }
   .baja-receptor { grid-template-columns: 44px 1fr; }
   .baja-receptor-carreras { grid-column: 1 / -1; }
 }
+
+/* ==========================================================================
+   Ajuste visual del listado de colaboradores al Figma (vista de administrador y
+   de colaborador). Solo afecta al tablero; los modales de registro, baja y
+   transferencia quedan igual.
+   ========================================================================== */
+.tablero-colaboradores { padding: 6px 28px 28px; font-size: 14px; }
+.tablero-colaboradores .tablero-tarjeta { padding-top: 22px; }
+.tablero-colaboradores .tablero-titulo { padding: 0 20px; }
+.tablero-colaboradores .tablero-titulo h1 { font-size: 24px; font-weight: 700; margin: 0 0 12px; letter-spacing: -.3px; color: #1c1c1c; }
+.tablero-colaboradores .tablero-titulo p { display: none; }
+.tablero-colaboradores .tablero-indicadores { font-size: 14px; gap: 22px; padding: 0 20px 20px; color: #1c1c1c; }
+.tablero-colaboradores .tablero-indicadores strong { font-weight: 700; }
+
+/* Barra azul */
+.tablero-colaboradores .herramientas-colaboradores { min-height: 60px; gap: 12px; padding: 10px 20px; background: #0b4f9c; border-radius: 0; flex-wrap: wrap; }
+.tablero-colaboradores .ordenar-colaboradores select,
+.tablero-colaboradores .buscar-muestra { height: 40px; background-color: #1c5fa8; border-radius: 4px; font-size: 14px; }
+.tablero-colaboradores .ordenar-colaboradores select {
+  min-width: 120px; padding: 0 36px 0 16px; appearance: none; -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 14px center;
+}
+.tablero-colaboradores .ordenar-colaboradores select option { color: #1c1c1c; background: #fff; }
+.tablero-colaboradores .buscar-muestra { min-width: 320px; padding: 0 12px 0 16px; gap: 8px; }
+.tablero-colaboradores .buscar-muestra input { width: 100%; padding: 0; font-size: 14px; }
+.tablero-colaboradores .buscar-muestra input::placeholder { color: #dbe7f5; }
+.tablero-colaboradores .buscar-muestra .icono-buscar { width: 18px; height: 18px; flex: none; color: #fff; padding: 0; }
+.tablero-colaboradores .filtros-campus { gap: 10px; }
+.tablero-colaboradores .filtro-campus { height: 26px; padding: 0 10px; border: 0; border-radius: 3px; background: #2b6db5; color: #fff; font-size: 12px; }
+.tablero-colaboradores .filtro-campus:hover { background: #3a7cc2; }
+.tablero-colaboradores .filtro-campus.activo { background: #fff; color: #0b4f9c; font-weight: 600; }
+.tablero-colaboradores .interruptor-muestra { font-size: 14px; gap: 14px; }
+.tablero-colaboradores .interruptor-muestra .pista-muestra { width: 40px; height: 22px; background: #c4c9cf; }
+.tablero-colaboradores .interruptor-muestra .pista-muestra::after { width: 16px; height: 16px; top: 3px; left: 3px; background: #3d3f42; }
+.tablero-colaboradores .interruptor-muestra input:checked + .pista-muestra { background: #fff; }
+.tablero-colaboradores .interruptor-muestra input:checked + .pista-muestra::after { transform: translateX(18px); background: #0b4f9c; }
+.tablero-colaboradores .boton-registrar { height: 40px; padding: 0 20px; border-radius: 4px; font-size: 14px; color: #1c1c1c; gap: 8px; }
+.tablero-colaboradores .boton-registrar span { font-size: 18px; font-weight: 400; color: #0b4f9c; margin: 0; line-height: 1; }
+.tablero-colaboradores .enlace-transferencia { background: #fff; border: 0; font-weight: 400; }
+.tablero-colaboradores .enlace-transferencia:hover,
+.tablero-colaboradores .boton-registrar:hover { background: #eef4fb; }
+.tablero-colaboradores .paginar-muestra { gap: 10px; font-size: 14px; }
+.tablero-colaboradores .paginar-muestra button { width: 38px; height: 40px; padding: 0; border-radius: 4px; background: #1c5fa8; font-size: 22px; line-height: 1; }
+.tablero-colaboradores #conteo-pagina { height: 40px; min-width: 110px; padding: 0 16px; border-radius: 4px; background: #1c5fa8; display: inline-flex; align-items: center; justify-content: center; }
+
+/* Tarjetas */
+.tablero-colaboradores .cuadricula-colaboradores { padding: 16px 40px 20px; gap: 18px 40px; }
+.tablero-colaboradores .tarjeta-colaborador { min-height: 205px; padding: 20px 20px 14px; border: 1px solid #d9dde2; border-radius: 4px; gap: 10px; }
+.tablero-colaboradores .tarjeta-colaborador .superior-tarjeta { gap: 26px; }
+.tablero-colaboradores .avatar-muestra { width: 105px; height: 90px; border-radius: 2px; font-size: 34px; }
+.tablero-colaboradores .detalles-muestra h3 { font-size: 21px; font-weight: 600; line-height: 1.2; margin: 0 0 10px; color: #1c1c1c; }
+.tablero-colaboradores .detalles-muestra p { font-size: 17px; margin: 0 0 8px; color: #1c1c1c; }
+.tablero-colaboradores .detalles-muestra p span { color: #6b6b6b; margin-right: 12px; }
+.tablero-colaboradores .detalles-muestra p strong { font-weight: 500; }
+.tablero-colaboradores .detalles-muestra .carreras-tarjeta { font-size: 13px; color: #6b6b6b; margin: 0; }
+.tablero-colaboradores .inferior-tarjeta { align-items: center; padding-left: 2px; }
+.tablero-colaboradores .contacto-muestra { padding-top: 0; font-size: 16px; gap: 10px; color: #1c1c1c; }
+.tablero-colaboradores .contacto-muestra .dato-contacto { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.tablero-colaboradores .contacto-muestra .icono-contacto { width: 18px; height: 18px; flex: none; color: #1c1c1c; }
+.tablero-colaboradores .contacto-muestra .correo-ficticio { color: #1f5fae; }
+.tablero-colaboradores .boton-inactivar { width: 54px; height: 54px; border-radius: 3px; background: #0b4f9c; }
+.tablero-colaboradores .boton-inactivar:hover:not(:disabled) { background: #0a4384; }
+.tablero-colaboradores .boton-inactivar svg { width: 30px; height: 30px; }
+.tablero-colaboradores .fila-casos-especiales { margin: 0; padding: 0; border: 0; }
+.tablero-colaboradores .interruptor-casos-especiales { font-size: 13px; color: #4a4f55; }
+.tablero-colaboradores .insignia-casos-especiales,
+.tablero-colaboradores .estado-inactivo { font-size: 11px; vertical-align: 3px; }
+.tablero-colaboradores .pie-tablero { padding: 4px 40px 20px; font-size: 12px; }
+.tablero-colaboradores .aviso-casos-especiales { margin: 12px 40px 0; }
+
+@media (max-width: 1500px) {
+  .tablero-colaboradores .herramientas-colaboradores { gap: 8px; padding: 10px 16px; }
+  .tablero-colaboradores .buscar-muestra { min-width: 230px; }
+  .tablero-colaboradores .boton-registrar { padding: 0 14px; }
+}
+@media (max-width: 1400px) {
+  .tablero-colaboradores .cuadricula-colaboradores { gap: 16px 24px; padding: 16px 24px 20px; }
+  .tablero-colaboradores .detalles-muestra h3 { font-size: 18px; }
+  .tablero-colaboradores .detalles-muestra p { font-size: 15px; }
+  .tablero-colaboradores .contacto-muestra { font-size: 14px; }
+  .tablero-colaboradores .avatar-muestra { width: 88px; height: 76px; font-size: 28px; }
+  .tablero-colaboradores .tarjeta-colaborador .superior-tarjeta { gap: 18px; }
+}
+@media (max-width: 900px) {
+  .tablero-colaboradores .buscar-muestra { min-width: 200px; }
+}
+@media (max-width: 570px) {
+  .tablero-colaboradores { padding: 7px; }
+  .tablero-colaboradores .cuadricula-colaboradores { padding: 12px; }
+}
