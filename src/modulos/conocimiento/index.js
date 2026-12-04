@@ -31,6 +31,9 @@ import { ObtenerPreparatoriaCasoUso } from "./aplicacion/obtener-preparatoria.ca
 import { CrearPreparatoriaCasoUso } from "./aplicacion/crear-preparatoria.caso-uso.js";
 import { ActualizarPreparatoriaCasoUso } from "./aplicacion/actualizar-preparatoria.caso-uso.js";
 import { EliminarPreparatoriaCasoUso } from "./aplicacion/eliminar-preparatoria.caso-uso.js";
+import { ListarFaqCasoUso } from "./aplicacion/listar-faq.caso-uso.js";
+import { GestionarCategoriasFaqCasoUso } from "./aplicacion/gestionar-categorias-faq.caso-uso.js";
+import { GestionarPreguntasFaqCasoUso } from "./aplicacion/gestionar-preguntas-faq.caso-uso.js";
 import { RepositorioConocimientoMemoria } from "./infraestructura/repositorio-conocimiento-memoria.js";
 import { RepositorioConocimientoPostgres } from "./infraestructura/repositorio-conocimiento-postgres.js";
 import { ConocimientoControlador } from "./infraestructura/controlador-conocimiento.js";
@@ -106,6 +109,18 @@ export function crearModuloConocimiento(opciones = {}) {
     contarAspirantesPorPreparatoria,
   });
 
+  const sincronizadorHu8 = opciones.sincronizadorHu8 ?? null;
+
+  const listarFaqCasoUso = new ListarFaqCasoUso({ repositorio });
+  const gestionarCategoriasFaqCasoUso = new GestionarCategoriasFaqCasoUso({
+    repositorio,
+    sincronizadorHu8,
+  });
+  const gestionarPreguntasFaqCasoUso = new GestionarPreguntasFaqCasoUso({
+    repositorio,
+    sincronizadorHu8,
+  });
+
   const controlador = new ConocimientoControlador({
     repositorio,
     listarPreparatoriasCasoUso,
@@ -113,6 +128,9 @@ export function crearModuloConocimiento(opciones = {}) {
     crearPreparatoriaCasoUso,
     actualizarPreparatoriaCasoUso,
     eliminarPreparatoriaCasoUso,
+    listarFaqCasoUso,
+    gestionarCategoriasFaqCasoUso,
+    gestionarPreguntasFaqCasoUso,
   });
 
   const enrutador = crearEnrutadorConocimiento({ controlador });
@@ -126,6 +144,9 @@ export function crearModuloConocimiento(opciones = {}) {
     crearPreparatoriaCasoUso,
     actualizarPreparatoriaCasoUso,
     eliminarPreparatoriaCasoUso,
+    listarFaqCasoUso,
+    gestionarCategoriasFaqCasoUso,
+    gestionarPreguntasFaqCasoUso,
     controlador,
     enrutador,
   };
@@ -151,6 +172,9 @@ export {
   CrearPreparatoriaCasoUso,
   ActualizarPreparatoriaCasoUso,
   EliminarPreparatoriaCasoUso,
+  ListarFaqCasoUso,
+  GestionarCategoriasFaqCasoUso,
+  GestionarPreguntasFaqCasoUso,
   RepositorioConocimientoMemoria,
   RepositorioConocimientoPostgres,
   ConocimientoControlador,

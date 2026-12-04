@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { crearProveedorAutenticacionSimulado, ErrorAutenticacion } from './modulos/autenticacion/index.js';
+import { crearModuloConocimiento } from './modulos/conocimiento/index.js';
 import { crearModuloMonitoreo } from './modulos/monitoreo/index.js';
 import {
   crearModuloMensajes,
@@ -191,7 +192,18 @@ export function crearServidor(opciones = {}) {
   // Las sesiones siguen la hora real cuando el reloj es simulado: adelantar 7 días no cierra la sesión.
   const relojSesion = opciones.reloj ? obtenerFechaReloj : () => new Date();
   const sinAcceso = new Set([...(permisos.usuariosSinAcceso || []), ...(process.env.SIRA_DENIED_IDS || '').split(',').map((v) => v.trim()).filter(Boolean)]);
-  const moduloMonitoreo = opciones.moduloMonitoreo || crearModuloMonitoreo();
+  // HU 10 (EQ-148 / EQ-149 / EQ-152): Centro de Conocimiento y unificación del catálogo con Monitoreo.
+  let moduloMonitoreo;
+  const moduloConocimiento = opciones.moduloConocimiento || crearModuloConocimiento({
+    repositorio: opciones.repositorioConocimiento,
+    datosSemilla: opciones.datosSemillaConocimiento,
+    sincronizadorHu8: opciones.sincronizadorHu8 ?? null,
+    contarAspirantesPorPreparatoria: () => moduloMonitoreo.cartera.contarAspirantesPorPreparatoria(),
+    reloj: obtenerFechaReloj,
+  });
+  moduloMonitoreo = opciones.moduloMonitoreo || crearModuloMonitoreo({
+    obtenerCatalogoPreparatorias: () => moduloConocimiento.catalogoPreparatorias.listarNombresPreparatorias(),
+  });
   // HU 8 (EQ-95..97): catálogo de mensajes aprobado en EQ-93.
   const moduloCatalogoMensajes = opciones.moduloCatalogoMensajes || crearModuloCatalogoMensajes();
   // EQ-62/EQ-63: adaptadores TEMPORALES hasta integrar EQ-55 y EQ-57.
@@ -551,6 +563,25 @@ export function crearServidor(opciones = {}) {
         });
       }
 
+      // HU 10 (EQ-149 / EQ-152 / CA-146-13): Centro de Conocimiento, exclusivo de administrador.
+      if (/^\/api\/(?:v1\/)?conocimiento(?:\/|$)/.test(url.pathname)) {
+        const sesion = obtenerSesion(req);
+        const acceso = verificarAccesoRol(sesion, ['administrador']);
+        if (acceso) {
+          return responderJson(res, acceso.status, {
+            codigo: acceso.codigo,
+            mensaje: acceso.mensaje,
+          });
+        }
+
+        if (await moduloConocimiento.enrutador(req, res, { usuario: sesion.usuario })) return;
+
+        return responderJson(res, 404, {
+          codigo: 'NO_ENCONTRADO',
+          mensaje: 'Recurso de conocimiento no encontrado.',
+        });
+      }
+
       // Listado general de conversaciones reales de la cartera del colaborador (HU 3 / HU 4).
       const rutaColeccionChat = url.pathname.match(/^\/api\/(?:v1\/)?monitoreo\/conversaciones\/?$/);
       if (rutaColeccionChat && req.method === 'GET') {
@@ -894,6 +925,7 @@ export function crearServidor(opciones = {}) {
   // Acceso a los módulos para pruebas y demos (p. ej. revisar la bandeja de correo simulada).
   servidor.modulos = {
     monitoreo: moduloMonitoreo,
+    conocimiento: moduloConocimiento,
     colaboradores: moduloColaboradores,
     notificaciones: moduloNotificaciones,
     mensajes: moduloMensajes,
