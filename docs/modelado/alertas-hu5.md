@@ -2,7 +2,7 @@
 
 **Reglas de origen:** `docs/EQ-161_HU5-1_definicion_funcional.md` (EQ-161), propuesta operativa del equipo.
 **Migración:** `docker/postgres/migrations/12_alertas.sql`. Usa el número 12 porque ya hay dos migraciones 11.
-**Código:** `src/modulos/alertas/`, con el dominio, un repositorio en memoria y otro en PostgreSQL.
+**Código:** `src/modulos/alertas/`, con el dominio, un repositorio en memoria y otro en PostgreSQL, y el cierre automático (EQ-166).
 
 El desglose original decía «pendiente, atendida, descartada, eliminada». EQ-161 cambió «eliminada» por **cerrada automáticamente**: la alerta no se borra al aceptar o rechazar al aspirante, se cierra y conserva su trazabilidad.
 
@@ -88,10 +88,21 @@ Los errores son `ErrorAlerta` con `codigo` y `status`: `DATOS_INVALIDOS` y `MOTI
 - **`guardarTransicion`:** solo guarda si la alerta seguía `PENDIENTE`. Así dos acciones al mismo tiempo no se pisan (409).
 - **Consultas:** `listarPendientes` (con paginación y la bandeja por campus), `contarPendientes`, `pendientesDeAspirante`, `obtener`, `buscarPorLlave` y `historial`.
 
-## 4. Lo que queda para los siguientes tickets
+## 4. Cierre automático al aceptar o rechazar (EQ-166 · HU5-6)
+
+`aplicacion/cerrar-alertas-por-estado.js` escucha `registro_escolar.solicitud.estado_cambiado`, el evento de Registro Escolar del Sprint 1 que hoy publica el adaptador simulado.
+
+- **Qué cierra:** con `ACEPTADA` o `RECHAZADA`, cada alerta **pendiente** del aspirante pasa a `CERRADA_AUTOMATICAMENTE`. Guarda la causa (`SOLICITUD_ACEPTADA` o `SOLICITUD_RECHAZADA`), la hora del reloj del servidor y el `eventId`. La alerta no se borra.
+- **Qué no cierra:**
+  - Los estados `RECIBIDA`, `EN_REVISION` y `CONSTANCIA_RECHAZADA` no cierran nada (CA-HU5-17).
+  - Las alertas ya atendidas o descartadas se quedan igual.
+  - Si alguien atiende una alerta en el mismo momento, se respeta su acción.
+- **Idempotente:** recuerda los `eventId` procesados. Si falla el guardado, el evento no se marca como procesado y se puede reintentar.
+- **Dónde corre:** `crearServidor` crea el módulo (`servidor.alertas`) y lo suscribe al bus.
+
+## 5. Lo que queda para los siguientes tickets
 
 - **EQ-164:** el consumidor de eventos usa `crearAlerta` y `registrar`. Hace falta el nombre técnico de los eventos de solicitud humana y contingencia (BASE-14). Todavía no están en `docs/eventos/catalogo-eventos-bus.md`.
 - **EQ-165:** la tarea de inactividad usa `superaUmbralInactividad` y la llave del episodio, y escucha `sistema.reloj.cambiado` (BASE-17).
-- **EQ-166:** el cierre usa `causaCierrePorEstado`, `pendientesDeAspirante` y `cerrarAlertaAutomaticamente`.
 - **EQ-167 y EQ-168:** endpoints, contador y descarte con `listarPendientes`, `contarPendientes`, `descartarAlerta` y `guardarTransicion`.
 - **Sin decidir (EQ-161 §3.1):** el destino de las alertas de contingencia e inactividad cuando el aspirante no tiene colaborador asignado. El modelo ya soporta la bandeja por campus.

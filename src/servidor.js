@@ -29,6 +29,7 @@ import { crearColaEnvioCorreo } from './modulos/disparo-automatico/aplicacion/co
 import { crearServicioCorreoSimulado } from './modulos/notificaciones/servicio-correo-simulado.js';
 import { crearRelojDesdeEntorno, crearRelojDesdeFuncion } from './compartido/tiempo/reloj.js';
 import { crearEnrutadorReloj } from './compartido/tiempo/rutas-reloj.js';
+import { crearModuloAlertas } from './modulos/alertas/index.js';
 import { TIPO_ENVIO_SOLICITADO } from './modulos/disparo-automatico/eventos.js';
 import { crearProveedorWhatsAppCloudApi, crearProveedorWhatsAppSimulado, leerConfiguracionCloudApi } from './modulos/whatsapp/index.js';
 import { crearServicioWebhookWhatsApp, leerConfiguracionWebhookWhatsApp, RUTA_WEBHOOK_WHATSAPP } from './modulos/whatsapp/webhook.js';
@@ -330,6 +331,11 @@ export function crearServidor(opciones = {}) {
     maxIntentos: numeroEntorno('WHATSAPP_MAX_INTENTOS'), ...(opciones.colaEnvioCorreo || {}),
   });
   busEventos.suscribir(`${TIPO_ENVIO_SOLICITADO}.correo`, (evento) => { colaEnvioCorreo.encolar(evento); });
+  // HU 5 (EQ-163/EQ-166): alertas. Al aceptar o rechazar la solicitud se cierran sus alertas pendientes.
+  const moduloAlertas = opciones.moduloAlertas || crearModuloAlertas({
+    repositorio: opciones.repositorioAlertas, bus: busEventos, reloj: obtenerFechaReloj,
+    registrarError: (mensaje) => console.error(mensaje),
+  });
 
   // EQ-87 (HU1-11): consume los resultados (enviado, fallido, diferido): conteo de notificados,
   // fecha de última notificación, historial y conversación. No toca la última actividad.
@@ -937,6 +943,7 @@ export function crearServidor(opciones = {}) {
   servidor.colaEnvioWhatsApp = colaEnvioWhatsApp;
   servidor.colaEnvioCorreo = colaEnvioCorreo;
   servidor.reloj = relojSistema;
+  servidor.alertas = moduloAlertas;
   servidor.servicioCorreoDisparo = servicioCorreoDisparo;
   /** Espera a que las dos colas del lote (WhatsApp y correo) terminen. */
   servidor.esperarEnviosHU1 = async () => {
