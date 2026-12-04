@@ -1,0 +1,97 @@
+# HU 5 · Modelo de datos de la BD Alertas (EQ-163 · HU5-3)
+
+**Reglas de origen:** `docs/EQ-161_HU5-1_definicion_funcional.md` (EQ-161), propuesta operativa del equipo.
+**Migración:** `docker/postgres/migrations/12_alertas.sql`. Usa el número 12 porque ya hay dos migraciones 11.
+**Código:** `src/modulos/alertas/`, con el dominio, un repositorio en memoria y otro en PostgreSQL.
+
+El desglose original decía «pendiente, atendida, descartada, eliminada». EQ-161 cambió «eliminada» por **cerrada automáticamente**: la alerta no se borra al aceptar o rechazar al aspirante, se cierra y conserva su trazabilidad.
+
+## 1. Tablas (esquema `alertas`)
+
+### `alertas.alerta`
+
+| Columna | Tipo | Para qué |
+|---|---|---|
+| `id` | UUID | Identificador |
+| `motivo` | `SOLICITUD_HUMANA` · `CONTINGENCIA_BOT` · `INACTIVIDAD` | Motivo principal |
+| `motivos_complementarios` | TEXT[] | Por ejemplo, la contingencia dentro de una solicitud humana del mismo mensaje (RN-HU5-06) |
+| `prioridad` | 1 · 2 · 3 | Fija por motivo; una restricción la amarra al motivo |
+| `aspirante_id` | TEXT | Referencia por valor (sin FK entre esquemas) |
+| `colaborador_id` | TEXT, nulo | Responsable. Nulo = bandeja sin asignar del campus (EQ-127) |
+| `campus` | TEXT, nulo | Obligatorio si no hay colaborador |
+| `conversacion_id`, `ciclo_id`, `mensaje_id`, `ultimo_mensaje_entrante_id` | TEXT | Referencias que identifican el ciclo, el mensaje o el episodio |
+| `evento_origen_id` | TEXT | `eventId` del bus que creó la alerta |
+| `ocurrio_en` | TIMESTAMPTZ | Cuándo pasó la causa |
+| `creada_en` | TIMESTAMPTZ | Cuándo se registró; base del tiempo relativo del panel |
+| `estado` | `PENDIENTE` · `ATENDIDA` · `DESCARTADA` · `CERRADA_AUTOMATICAMENTE` | Estado funcional (EQ-161 §7) |
+| `atendida_en`, `atendida_por`, `accion_atencion` | | Solo en `ATENDIDA`. Acción: `TOMAR_CONVERSACION` o `RESPUESTA_ENVIADA` |
+| `descartada_en`, `descartada_por` | | Solo en `DESCARTADA` |
+| `cerrada_en`, `causa_cierre`, `evento_cierre_id` | | Solo en `CERRADA_AUTOMATICAMENTE`. Causa: `SOLICITUD_ACEPTADA` o `SOLICITUD_RECHAZADA` |
+| `detalle` | JSONB | Contexto: texto del mensaje, último mensaje entrante, umbral alcanzado… |
+| `actualizada_en` | TIMESTAMPTZ | Último cambio |
+
+**Restricciones:**
+- **Prioridad:** debe corresponder al motivo.
+- **Destino:** colaborador o campus; al menos uno.
+- **Fechas:** `ocurrio_en ≤ creada_en`.
+- **Estados finales:** cada uno exige sus campos, y solo los suyos.
+- **Motivos complementarios:** deben ser válidos y no repetir el principal.
+
+### `alertas.alerta_llave`
+
+Guarda las llaves de deduplicación (EQ-161 §10). La llave es la clave primaria, así que pertenece a una sola alerta, **sea cual sea su estado**. Por eso una ocurrencia descartada o atendida no reaparece por una reentrega del bus o por otra ejecución de la tarea de inactividad.
+
+| Motivo | Llaves |
+|---|---|
+| Solicitud humana | `SOLICITUD_HUMANA:<conversación>:<ciclo>` y `MENSAJE:<mensaje que la abrió>` |
+| Contingencia del bot | `MENSAJE:<mensaje entrante>` |
+| Inactividad | `INACTIVIDAD:<aspirante>:<último mensaje entrante>` (una por episodio) |
+
+La llave `MENSAJE:` es la que une la solicitud humana y la contingencia de un mismo mensaje en **una sola alerta**. Si llegan las dos, la solicitud humana queda como motivo principal (prioridad 1) y la contingencia como complementaria.
+
+### `alertas.alerta_historial`
+
+Guarda la bitácora de cada alerta: `CREADA`, `COMBINADA`, `ATENDIDA`, `DESCARTADA`, `CERRADA_AUTOMATICAMENTE` y `TRANSFERIDA`, con fecha y datos (quién, causa, colaborador anterior y nuevo…). La usarán la línea de tiempo del expediente (EQ-168) y la trazabilidad de la reasignación (HU 6).
+
+### Índices
+
+- `ix_alerta_pendientes_colaborador`: panel y contador del colaborador, ordenados por prioridad y antigüedad.
+- `ix_alerta_pendientes_sin_asignar`: bandeja sin asignar por campus.
+- `ix_alerta_pendientes_aspirante`: cierre por aceptación o rechazo y transferencia.
+- `ix_alerta_aspirante_fecha`: línea de tiempo del expediente.
+
+## 2. Estados
+
+```
+            ┌─ TOMAR_CONVERSACION (solicitud humana) ─┐
+PENDIENTE ──┤   RESPUESTA_ENVIADA (contingencia, inactividad) ├─→ ATENDIDA
+            ├─ descartar (con confirmación) ────────────────→ DESCARTADA
+            └─ solicitud ACEPTADA / RECHAZADA ─────────────→ CERRADA_AUTOMATICAMENTE
+PENDIENTE ── reasignación HU 6 ──→ PENDIENTE (otro colaborador, misma alerta)
+```
+
+Los tres estados finales no se reabren. Abrir o leer una alerta no cambia su estado (RN-HU5-13).
+
+## 3. API del módulo (`src/modulos/alertas/index.js`)
+
+**Dominio (funciones puras; devuelven una alerta nueva):**
+- `crearAlerta`, `combinarAlerta`, `atenderAlerta`, `descartarAlerta`, `cerrarAlertaAutomaticamente` y `transferirAlerta`.
+- `causaCierrePorEstado(estado)`: devuelve la causa solo para `ACEPTADA` y `RECHAZADA`.
+- `compararAlertas`: orden del panel.
+- `superaUmbralInactividad(ultimoEntrante, ahora)`: 168 h exactas.
+- `llavesDeduplicacion`.
+
+Los errores son `ErrorAlerta` con `codigo` y `status`: `DATOS_INVALIDOS` y `MOTIVO_INVALIDO` (400), `ACCION_NO_VALIDA` (400), `ALERTA_NO_PENDIENTE` (409) y `ALERTA_NO_ENCONTRADA` (404).
+
+**Repositorio:** el contrato está en `dominio/repositorio-alertas.js` y lo cumplen tanto memoria como PostgreSQL.
+- **`registrar`:** es idempotente por llave y combina orígenes. En PostgreSQL, usa una transacción con bloqueo por llave, así que 6 registros simultáneos del mismo origen dan una sola alerta.
+- **`guardarTransicion`:** solo guarda si la alerta seguía `PENDIENTE`. Así dos acciones al mismo tiempo no se pisan (409).
+- **Consultas:** `listarPendientes` (con paginación y la bandeja por campus), `contarPendientes`, `pendientesDeAspirante`, `obtener`, `buscarPorLlave` y `historial`.
+
+## 4. Lo que queda para los siguientes tickets
+
+- **EQ-164:** el consumidor de eventos usa `crearAlerta` y `registrar`. Hace falta el nombre técnico de los eventos de solicitud humana y contingencia (BASE-14). Todavía no están en `docs/eventos/catalogo-eventos-bus.md`.
+- **EQ-165:** la tarea de inactividad usa `superaUmbralInactividad` y la llave del episodio, y escucha `sistema.reloj.cambiado` (BASE-17).
+- **EQ-166:** el cierre usa `causaCierrePorEstado`, `pendientesDeAspirante` y `cerrarAlertaAutomaticamente`.
+- **EQ-167 y EQ-168:** endpoints, contador y descarte con `listarPendientes`, `contarPendientes`, `descartarAlerta` y `guardarTransicion`.
+- **Sin decidir (EQ-161 §3.1):** el destino de las alertas de contingencia e inactividad cuando el aspirante no tiene colaborador asignado. El modelo ya soporta la bandeja por campus.
