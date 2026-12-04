@@ -1,7 +1,7 @@
 # Modelo de Datos Consolidado — PostgreSQL 16 (SIRA)
 
-**Tarea:** EQ-176 · `[QA-5]` (actualización del artefacto consolidado existente)
-**Motor:** PostgreSQL 16 (`postgres:16-alpine`)
+**Tarea:** EQ-24 · `[QA-5]`  
+**Motor:** PostgreSQL 16 (`postgres:16-alpine`)  
 **Extensiones requeridas:** `uuid-ossp`, `pgcrypto` (definidas en [init-schemas.sql](file:///c:/Users/sonic/OneDrive/Documentos/GitHub/SIRA/docker/postgres/init-schemas.sql))
 
 ---
@@ -21,16 +21,14 @@
 
 ## 2. Mapa General de Esquemas
 
-| Esquema | Módulo Propietario | Estado en el snapshot revisado | Scripts SQL / Migraciones |
+| Esquema | Módulo Propietario | Estado en Sprint 2 | Scripts SQL / Migraciones |
 |---|---|---|---|
 | `usuarios` | `src/modulos/colaboradores/` | **Activo** | `init-schemas.sql`, `Tablas.sql` (`EQ-53`), [06_casos_especiales_transferencias.sql](file:///c:/Users/sonic/OneDrive/Documentos/GitHub/SIRA/docker/postgres/migrations/06_casos_especiales_transferencias.sql), [10_baja_colaboradores.sql](file:///c:/Users/sonic/OneDrive/Documentos/GitHub/SIRA/docker/postgres/migrations/10_baja_colaboradores.sql) |
 | `aspirantes` | `src/modulos/monitoreo/` | **Activo** | [01_esquema_aspirantes.sql](file:///c:/Users/sonic/OneDrive/Documentos/GitHub/SIRA/docker/postgres/migrations/01_esquema_aspirantes.sql), [02_ajuste_llaves_historial.sql](file:///c:/Users/sonic/OneDrive/Documentos/GitHub/SIRA/docker/postgres/migrations/02_ajuste_llaves_historial.sql), [09_resultados_envio.sql](file:///c:/Users/sonic/OneDrive/Documentos/GitHub/SIRA/docker/postgres/migrations/09_resultados_envio.sql), [02_aspirantes_semilla.sql](file:///c:/Users/sonic/OneDrive/Documentos/GitHub/SIRA/datos-semilla/02_aspirantes_semilla.sql) |
 | `mensajes` | `src/modulos/mensajes/` y `src/modulos/mensajes-ia/` | **Activo** | [03_esquema_mensajes_configuracion.sql](file:///c:/Users/sonic/OneDrive/Documentos/GitHub/SIRA/docker/postgres/migrations/03_esquema_mensajes_configuracion.sql), [04_bitacora_configuracion_mensajes.sql](file:///c:/Users/sonic/OneDrive/Documentos/GitHub/SIRA/docker/postgres/migrations/04_bitacora_configuracion_mensajes.sql), [05_catalogo_mensajes.sql](file:///c:/Users/sonic/OneDrive/Documentos/GitHub/SIRA/docker/postgres/migrations/05_catalogo_mensajes.sql), [05_catalogo_mensajes_semilla.sql](file:///c:/Users/sonic/OneDrive/Documentos/GitHub/SIRA/datos-semilla/05_catalogo_mensajes_semilla.sql) |
 | `disparo` | `src/modulos/disparo-automatico/` | **Activo** | [07_lotes_envio.sql](file:///c:/Users/sonic/OneDrive/Documentos/GitHub/SIRA/docker/postgres/migrations/07_lotes_envio.sql), [08_envio_parametros.sql](file:///c:/Users/sonic/OneDrive/Documentos/GitHub/SIRA/docker/postgres/migrations/08_envio_parametros.sql), [09_resultados_envio.sql](file:///c:/Users/sonic/OneDrive/Documentos/GitHub/SIRA/docker/postgres/migrations/09_resultados_envio.sql) |
-| `alertas` | Módulo futuro (Alertas HU5) | **Reservado y vacío**; EQ-161 define reglas funcionales, pero no hay migración de tablas ni módulo de alertas en el snapshot revisado | `init-schemas.sql` |
-| `conocimiento` | Módulo Conocimiento (HU10) | **DDL en migración 11 y adaptadores memoria/PostgreSQL disponibles; el servidor predeterminado usa memoria. La API HTTP expone tipos de documento y CRUD de preparatorias; FAQ/trámites no tienen rutas HTTP.** | `11_esquema_conocimiento.sql`, `datos-semilla/conocimiento.json` |
-
-**Estado de ejecución:** las migraciones y clases `Repositorio*Postgres` describen y permiten la persistencia SQL, pero `src/index.js` inicia `crearServidor()` sin inyectar un pool `db`; las fábricas usan repositorios en memoria por defecto. Del mismo modo, el servidor usa `bus-en-memoria.js` salvo inyección explícita. La presencia de PostgreSQL/RabbitMQ en Docker Compose no acredita que el backend los esté utilizando.
+| `alertas` | Módulo futuro (Alertas) | **Reservado** (creado vacío en `init-schemas.sql`) | [init-schemas.sql](file:///c:/Users/sonic/OneDrive/Documentos/GitHub/SIRA/docker/postgres/init-schemas.sql) |
+| `conocimiento` | Módulo futuro (Conocimiento / FAQs IA) | **Reservado** (creado vacío en `init-schemas.sql`) | [init-schemas.sql](file:///c:/Users/sonic/OneDrive/Documentos/GitHub/SIRA/docker/postgres/init-schemas.sql) |
 
 ---
 
@@ -216,71 +214,6 @@ erDiagram
     }
 
     DISPARO_LOTE ||--o{ DISPARO_ENVIO : "contiene"
-
-    %% Esquema: conocimiento (migración 11)
-    CONOCIMIENTO_PREPARATORIA {
-        varchar id PK
-        varchar alias UK
-        varchar nombre_completo
-        varchar cct UK "Opcional; índice único parcial"
-        text direccion
-        varchar logo_ruta
-        varchar logo_mime
-        text informacion_adicional
-        boolean activo
-        timestamptz created_at
-        timestamptz updated_at
-    }
-    CONOCIMIENTO_TIPO_DOCUMENTO {
-        varchar id PK
-        varchar nombre UK
-        smallint orden
-        boolean activo
-    }
-    CONOCIMIENTO_PREPARATORIA_DOCUMENTO {
-        varchar id PK
-        varchar preparatoria_id FK
-        varchar tipo_documento_id FK
-        text instrucciones
-        varchar area_responsable
-        text requisitos
-        varchar enlace_portal
-        timestamptz updated_at
-    }
-    CONOCIMIENTO_PREPARATORIA_TRAMITE {
-        varchar id PK
-        varchar preparatoria_id FK
-        varchar nombre
-        text descripcion
-        smallint orden
-        timestamptz created_at
-        timestamptz updated_at
-    }
-    CONOCIMIENTO_FAQ_CATEGORIA {
-        varchar id PK
-        varchar nombre UK
-        smallint orden
-        timestamptz created_at
-        timestamptz updated_at
-    }
-    CONOCIMIENTO_FAQ_PREGUNTA {
-        varchar id PK
-        varchar categoria_id FK
-        text pregunta
-        text respuesta
-        varchar alcance "GENERAL | ESPECIFICO"
-        varchar programa_o_proceso
-        varchar llave_hu8 "Referencia lógica"
-        varchar mensaje_hu8_id "Referencia lógica"
-        smallint orden
-        timestamptz created_at
-        timestamptz updated_at
-    }
-
-    CONOCIMIENTO_PREPARATORIA ||--o{ CONOCIMIENTO_PREPARATORIA_DOCUMENTO : "instrucciones"
-    CONOCIMIENTO_TIPO_DOCUMENTO ||--o{ CONOCIMIENTO_PREPARATORIA_DOCUMENTO : "tipo común"
-    CONOCIMIENTO_PREPARATORIA ||--o{ CONOCIMIENTO_PREPARATORIA_TRAMITE : "trámites"
-    CONOCIMIENTO_FAQ_CATEGORIA ||--o{ CONOCIMIENTO_FAQ_PREGUNTA : "clasifica"
 ```
 
 ---
@@ -376,21 +309,3 @@ Consultado y modificado exclusivamente por [repositorio-lotes-postgres.js](file:
    - `parametros TEXT[] NOT NULL DEFAULT '{}'` (migración `08` · `EQ-85`): parámetros posicionales `{{1}}`, `{{2}}` para la plantilla de WhatsApp Cloud API.
    - Columnas de resultado (migración `09` · `EQ-87`): `resultado VARCHAR(10) NULL` (`'ENVIADO' | 'FALLIDO' | 'DIFERIDO'`), `resultado_codigo VARCHAR(60) NULL`, `resultado_motivo TEXT NULL`, `whatsapp_message_id VARCHAR(200) NULL`, `intentos INTEGER NULL`, `resultado_en TIMESTAMPTZ NULL`.
    - **Restricciones e índices:** `uq_envio_aspirante_canal UNIQUE (lote_id, aspirante_id, canal)`, `ck_envio_estado`, `ck_envio_resultado` e índice parcial `ix_envio_sin_publicar (lote_id) WHERE estado = 'PENDIENTE' AND publicado_en IS NULL`.
-
-
----
-
-### 4.5. Esquema `conocimiento` (Centro de Conocimiento · HU 10 · migración `11_esquema_conocimiento.sql`)
-
-El esquema pertenece al módulo `src/modulos/conocimiento/`. La migración `11` define las tablas y carga semillas idempotentes desde `datos-semilla/conocimiento.json`. El módulo incluye adaptadores de memoria y PostgreSQL; en el arranque predeterminado de `src/index.js`, el servidor no inyecta un pool PostgreSQL y utiliza el adaptador en memoria.
-
-1. **`conocimiento.preparatoria`:** ficha de la institución de procedencia. `id VARCHAR(60) PRIMARY KEY`, `alias VARCHAR(120) NOT NULL`, `nombre_completo VARCHAR(220) NOT NULL`, `cct VARCHAR(10) NULL`, `direccion TEXT NULL`, `logo_ruta VARCHAR(300) NULL`, `logo_mime VARCHAR(50) NULL`, `informacion_adicional TEXT NULL`, `activo BOOLEAN NOT NULL DEFAULT TRUE`, `created_at` y `updated_at` (`TIMESTAMPTZ`). La CCT es opcional y tiene un índice único parcial normalizado cuando contiene valor (`uq_preparatoria_cct`); el alias también es único tras normalización (`uq_preparatoria_alias_norm`).
-2. **`conocimiento.tipo_documento`:** catálogo común de tipos documentales. `id VARCHAR(40) PRIMARY KEY`, `nombre VARCHAR(120) UNIQUE NOT NULL`, `orden SMALLINT NOT NULL` y `activo BOOLEAN NOT NULL`. La migración incorpora como semillas `Constancia de Calificaciones` y `Certificado`.
-3. **`conocimiento.preparatoria_documento`:** instrucciones particulares de cada plantel para un tipo del catálogo común. `preparatoria_id` referencia `conocimiento.preparatoria(id)` con `ON DELETE CASCADE`; `tipo_documento_id` referencia `conocimiento.tipo_documento(id)`; incluye `instrucciones`, `area_responsable`, `requisitos`, `enlace_portal` y `updated_at`. La combinación `(preparatoria_id, tipo_documento_id)` es única.
-4. **`conocimiento.preparatoria_tramite`:** lista hija independiente de trámites por preparatoria. `preparatoria_id` referencia la preparatoria con `ON DELETE CASCADE`; contiene `nombre`, `descripcion`, `orden`, `created_at` y `updated_at`.
-5. **`conocimiento.faq_categoria`:** categorías de preguntas frecuentes. Contiene `id`, `nombre`, `orden`, `created_at` y `updated_at`; el nombre tiene unicidad normalizada (`uq_faq_categoria_nombre`).
-6. **`conocimiento.faq_pregunta`:** pregunta y respuesta institucional. `categoria_id` referencia `faq_categoria(id)` sin cascada de borrado; incluye `pregunta`, `respuesta`, `alcance` (`GENERAL` o `ESPECIFICO`), `programa_o_proceso`, `llave_hu8`, `mensaje_hu8_id`, `orden`, `created_at` y `updated_at`. La restricción `ck_faq_alcance_programa` exige `programa_o_proceso` cuando el alcance es específico y lo deja nulo cuando es general. `llave_hu8` y `mensaje_hu8_id` son referencias lógicas: la migración no crea FK hacia el esquema `mensajes`.
-
-**Relaciones e integridad:** las FKs de este esquema permanecen dentro de `conocimiento`. No hay FK hacia `aspirantes` ni hacia `mensajes`; el conteo de aspirantes por preparatoria se calcula a través de la interfaz pública de Monitoreo, y el vínculo FAQ-HU8 se conserva como referencia lógica.
-
-**Superficie HTTP implementada:** `GET /api/v1/conocimiento/tipos-documento`, `GET/POST /api/v1/conocimiento/preparatorias` y `GET/PUT/DELETE /api/v1/conocimiento/preparatorias/{id}`, todas protegidas para `administrador`. En el snapshot revisado no hay rutas HTTP para CRUD de FAQ/categorías, trámites ni carga de logotipos, aunque existan tablas y métodos de repositorio relacionados.

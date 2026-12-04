@@ -70,11 +70,9 @@
  * - obtenerHistorialAspirante(aspiranteId, rango?) → Promise<EventoHistorial[]>
  * - registrarActividad(evento) → Promise<EventoHistorial>
  *
- * Cartera (la usa el módulo Colaboradores por medio de `moduloMonitoreo.cartera`, HU 6,
- * y el módulo Conocimiento para el conteo de aspirantes por preparatoria, HU 10 / EQ-148):
+ * Cartera (la usa el módulo Colaboradores por medio de `moduloMonitoreo.cartera`, HU 6):
  * - idInstitucionalDe(colaboradorId) → string|null
  * - contarAspirantesPorColaborador() → Promise<Record<string, number>>
- * - contarAspirantesPorPreparatoria() → Promise<Record<string, number>>   (HU10-3 / RN-146-04)
  * - previsualizarAsignacion({ campus, carreras }) → Promise<Array<{ aspiranteId, carrera, colaboradorActual }>>
  * - reasignarAspirantes({ colaboradorId, campus, carreras }) → Promise<{ aspirantesIds, transferencias, deshacer() }>
  * - transferirAspiranteManual({ aspiranteId, colaboradorDestino }) → Promise<{ transferencia, deshacer() }|null>
@@ -90,7 +88,6 @@ export const METODOS_REPOSITORIO_MONITOREO = Object.freeze([
   "registrarActividad",
   "idInstitucionalDe",
   "contarAspirantesPorColaborador",
-  "contarAspirantesPorPreparatoria",
   "previsualizarAsignacion",
   "reasignarAspirantes",
   "transferirAspiranteManual",

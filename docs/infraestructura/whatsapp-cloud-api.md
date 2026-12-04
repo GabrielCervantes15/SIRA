@@ -1,198 +1,104 @@
-# EQ-115 / EQ-85 · Guía operativa de WhatsApp Cloud API real y webhook
+# EQ-115 · WhatsApp Business Cloud API: cuenta de pruebas y webhook
 
-**Proyecto:** SIRA
-**Tickets relacionados:** BASE-10 / EQ-114 (puerto y adaptadores), EQ-85 (envío por Cloud API), BASE-11 / EQ-115 (webhook HMAC), HU1 (lotes de reactivación).
-**Endpoint de webhook:** `GET/POST /api/v1/webhooks/whatsapp`
-**Código:** `src/modulos/whatsapp/adaptador-cloud-api.js`, `src/modulos/whatsapp/webhook.js`.
+**Ticket:** EQ-115 · BASE-11
+**Endpoint:** `GET/POST /api/v1/webhooks/whatsapp`
+**Módulo:** `src/modulos/whatsapp/webhook.js`
 
-> Esta guía describe cómo configurar el adaptador real disponible en el repositorio y sus límites actuales. No afirma que el sistema esté listo para producción extremo a extremo: la cola de envíos y el bus son en memoria, y el webhook todavía no tiene un consumidor activo para mensajes entrantes o estados de entrega.
+## 1. Alcance
 
----
+Este ticket prepara la configuración de la cuenta de pruebas y recibe notificaciones autenticadas de Meta. El adaptador de envío Cloud API está implementado en EQ-85 (`adaptador-cloud-api.js`); este ticket no duplica su lógica de envío.
 
-## 1. Qué está implementado
+El endpoint de webhook no requiere sesión de SIRA porque las solicitudes proceden de Meta. La autenticidad se valida con dos mecanismos diferentes:
 
-### Envío saliente
+- **GET:** Verify Token configurado en el panel de Meta; si coincide, responde el valor exacto de `hub.challenge` como texto plano.
+- **POST:** `X-Hub-Signature-256`, calculada como HMAC-SHA256 del cuerpo HTTP original usando el App Secret de Meta. La firma se verifica antes de parsear el JSON y se compara en tiempo constante.
 
-- El puerto `IProveedorWhatsApp` tiene un adaptador simulado y un adaptador real `crearProveedorWhatsAppCloudApi`.
-- El adaptador real usa `fetch` nativo hacia Meta Graph API, por omisión `https://graph.facebook.com/v26.0`.
-- El flujo HU1 envía **plantillas aprobadas**, no texto libre. La plantilla predeterminada es `reactivacion_hu1` en idioma `es_MX`.
-- El adaptador real solo se selecciona si `WHATSAPP_MOCK_ENABLED=false` y existen tanto `WHATSAPP_ACCESS_TOKEN` como `WHATSAPP_PHONE_NUMBER_ID`.
-- Si la bandera no es `false` o falta cualquiera de las dos credenciales, `leerConfiguracionCloudApi()` devuelve `null` y el servidor utiliza el simulador. No se debe asumir que hay envío real únicamente por cambiar la bandera.
+Las notificaciones autenticadas y válidas se publican en el bus interno con la clave `whatsapp.webhook.recibido`. El módulo no registra el contenido del mensaje, el token, el App Secret ni la firma.
 
-### Webhook entrante
+## 2. Variables de entorno
 
-- `GET` valida el Verify Token y devuelve `hub.challenge`.
-- `POST` valida `X-Hub-Signature-256` con HMAC-SHA256 sobre el cuerpo HTTP original antes de parsear el JSON.
-- Las notificaciones válidas se publican como `whatsapp.webhook.recibido` en el bus interno.
-- En el snapshot revisado no existe un consumidor activo que convierta los mensajes entrantes en conversaciones ni que actualice estados `sent`, `delivered`, `read` o `failed` en SIRA.
-
----
-
-## 2. Preparar el archivo de entorno
-
-1. Copiar `.env.example` a `.env`.
-2. Mantener `.env` fuera de Git; el archivo está ignorado por el repositorio.
-3. Sustituir los valores de ejemplo por los datos entregados desde Meta.
-4. No pegar secretos reales en el código, el ZIP, Jira, capturas ni mensajes del equipo.
-
-Variables relevantes:
-
-| Variable | Propósito | Valor predeterminado / regla |
-|---|---|---|
-| `WHATSAPP_MOCK_ENABLED` | Selecciona simulador o adaptador real | `true`; para intentar Cloud API debe ser `false` |
-| `WHATSAPP_ACCESS_TOKEN` | Token Bearer para Graph API | Obligatorio para envío real |
-| `WHATSAPP_PHONE_NUMBER_ID` | ID del número de Cloud API; no es el número visible | Obligatorio para envío real |
-| `WHATSAPP_API_URL` | URL base de Graph API | `https://graph.facebook.com/v26.0` |
-| `WHATSAPP_PLANTILLA_REACTIVACION` | Nombre de la plantilla que usa HU1 | `reactivacion_hu1` |
-| `WHATSAPP_IDIOMA_PLANTILLA` | Código de idioma de la plantilla | `es_MX` |
-| `WHATSAPP_MENSAJES_POR_SEGUNDO` | Ritmo máximo de la cola local | `20` |
-| `WHATSAPP_LIMITE_CONTACTOS_24H` | Máximo de contactos nuevos contabilizados por la cola local en 24 h | `250` |
-| `WHATSAPP_MAX_INTENTOS` | Intentos máximos de la cola ante errores reintentables | `5` |
-| `WHATSAPP_WEBHOOK_VERIFY_TOKEN` | Secreto compartido para el handshake GET | Elegido por el equipo y configurado también en Meta |
-| `WHATSAPP_APP_SECRET` | App Secret de Meta para validar la firma HMAC de POST | Obligatorio para procesar POST |
-| `WHATSAPP_WEBHOOK_MAX_BODY_BYTES` | Tamaño máximo del cuerpo del webhook | `1048576` (1 MiB); el código limita el máximo a 5 MiB |
-
-`WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN` y `WHATSAPP_APP_SECRET` son tres valores distintos y no se sustituyen entre sí.
-
-El archivo `.env.example` incluye placeholders para estas variables. No deben reemplazarse allí por credenciales reales.
-
----
-
-## 3. Selección del adaptador real
-
-Para enviar una plantilla real de prueba, se requieren las tres condiciones siguientes:
+Copiar `.env.example` a `.env` y sustituir los valores de ejemplo. El archivo `.env` está ignorado por Git. El ejemplo actual ya incluye `WHATSAPP_WEBHOOK_VERIFY_TOKEN`; agrega manualmente las dos líneas siguientes al `.env` (no al repositorio):
 
 ```dotenv
-WHATSAPP_MOCK_ENABLED=false
-WHATSAPP_ACCESS_TOKEN=VALOR_REAL_ENTREGADO_POR_META
-WHATSAPP_PHONE_NUMBER_ID=ID_REAL_DEL_NUMERO
+WHATSAPP_APP_SECRET=PEGA_AQUI_EL_APP_SECRET_DE_META
+WHATSAPP_WEBHOOK_MAX_BODY_BYTES=1048576
 ```
 
-`WHATSAPP_API_URL` puede conservar el valor predeterminado si el proyecto usa Graph API v26.0.
+| Variable | Uso |
+|---|---|
+| `WHATSAPP_MOCK_ENABLED` | `true` mantiene el simulador de EQ-114; `false` permite seleccionar Cloud API cuando también existen token y Phone Number ID. |
+| `WHATSAPP_ACCESS_TOKEN` | Token de acceso entregado por Meta. |
+| `WHATSAPP_PHONE_NUMBER_ID` | Identificador del número de teléfono de Cloud API; no es el número telefónico visible. |
+| `WHATSAPP_API_URL` | URL base de Graph API; por defecto `https://graph.facebook.com/v26.0`. |
+| `WHATSAPP_WEBHOOK_VERIFY_TOKEN` | Secreto aleatorio elegido por el equipo y escrito también en la configuración del webhook de Meta. |
+| `WHATSAPP_APP_SECRET` | App Secret de la aplicación de Meta; firma los POST. No es el access token ni el Verify Token. |
+| `WHATSAPP_WEBHOOK_MAX_BODY_BYTES` | Tamaño máximo aceptado para el cuerpo del webhook; por defecto 1 MiB. |
 
-**Verificación previa obligatoria:**
+No pegar tokens ni secretos en el repositorio, tickets, capturas ni mensajes. No sustituir valores de `.env.example` por credenciales reales.
 
-- Confirmar que el token corresponde a la aplicación y al negocio/número configurado.
-- Confirmar que `WHATSAPP_PHONE_NUMBER_ID` es el identificador de Meta y no el número telefónico.
-- Confirmar que la plantilla `reactivacion_hu1` está creada, aprobada y en el idioma `es_MX`, o configurar los valores que correspondan a la plantilla aprobada.
-- Confirmar que el destinatario está habilitado para la cuenta de pruebas de Meta, si se utiliza un número de prueba.
-- Ejecutar una prueba controlada con un destinatario autorizado antes de habilitar lotes.
+## 3. Configuración de contenedores
 
-Si faltan token o Phone Number ID, el backend vuelve al simulador. La bandera por sí sola no confirma que se haya usado Cloud API.
+El archivo `docker-compose.whatsapp.yml` es un override aditivo: no reemplaza `docker-compose.yml` ni modifica la configuración de PostgreSQL, RabbitMQ o los demás servicios.
 
----
-
-## 4. Comportamiento de la cola HU1
-
-La cola `src/modulos/disparo-automatico/aplicacion/cola-envio-whatsapp.js` aplica estos valores por omisión:
-
-| Regla | Valor |
-|---|---:|
-| Ritmo de envío | 20 mensajes/segundo |
-| Intentos máximos | 5 |
-| Espera inicial de reintento | 2 segundos, exponencial |
-| Espera máxima | 60 segundos |
-| Contactos nuevos por ventana móvil local de 24 h | 250 |
-| Caducidad de un envío pendiente | 72 horas |
-| Revisión posterior por horario no permitido | 15 minutos |
-
-- Solo se reintentan errores clasificados como temporales por el adaptador.
-- Los envíos fuera del horario permitido se difieren hasta la siguiente apertura según HU9.
-- Los envíos que rebasan el límite local de contactos nuevos se difieren; no se descartan inmediatamente.
-- Los resultados se publican como `disparo.envio.enviado.whatsapp`, `disparo.envio.fallido.whatsapp` o `disparo.envio.diferido.whatsapp`.
-
-**Límite operativo importante:** la cola, el conjunto de envíos vistos y el contador de contactos viven en memoria del proceso. Un reinicio puede perder pendientes y reiniciar el contador local. El contador no conoce contactos enviados desde otros sistemas o desde otra instancia de SIRA; no equivale al límite global aplicado por Meta a la cuenta/portafolio.
-
----
-
-## 5. Configurar el webhook en Meta
-
-1. Abrir la aplicación correspondiente en Meta for Developers.
-2. Entrar al producto WhatsApp y a la sección de configuración del webhook.
-3. Registrar como Callback URL la ruta pública HTTPS:
-
-   `https://TU-DOMINIO-PUBLICO/api/v1/webhooks/whatsapp`
-
-4. Introducir exactamente el valor de `WHATSAPP_WEBHOOK_VERIFY_TOKEN`.
-5. Guardar y verificar la suscripción. Meta ejecuta un GET con `hub.mode`, `hub.verify_token` y `hub.challenge`.
-6. Suscribirse al campo `messages`.
-7. Copiar el App Secret de la aplicación a `WHATSAPP_APP_SECRET`.
-8. Reiniciar el backend después de modificar variables de entorno.
-
-El callback debe ser accesible públicamente por HTTPS con certificado TLS válido. Para pruebas locales se requiere un túnel HTTPS temporal hacia el puerto 3000; `localhost` no es un callback público válido.
-
-### Contenedores
-
-El archivo `docker-compose.whatsapp.yml` es un override aditivo. Para iniciar el backend con esas variables:
+Para que el backend reciba las variables de `.env`:
 
 ```powershell
 docker compose -f docker-compose.yml -f docker-compose.whatsapp.yml up -d --build backend
 ```
 
-### Node directamente
-
-Con Node 20.6 o posterior, cargar el archivo `.env` explícitamente:
+Para ejecutar Node directamente con el archivo `.env` (Node 20.6 o posterior):
 
 ```powershell
 node --env-file=.env src/index.js
 ```
 
-`node src/index.js` por sí solo no carga automáticamente el archivo `.env`.
+## 4. Configuración en Meta
 
----
+1. En Meta for Developers, abrir la aplicación que tiene agregado el producto WhatsApp.
+2. En WhatsApp > Configuration, registrar como Callback URL:
+   `https://TU-DOMINIO-PUBLICO/api/v1/webhooks/whatsapp`
+3. Escribir exactamente el mismo valor de `WHATSAPP_WEBHOOK_VERIFY_TOKEN`.
+4. Guardar/verificar el webhook. Meta enviará un GET con `hub.mode`, `hub.verify_token` y `hub.challenge`.
+5. Suscribirse al campo `messages` para recibir notificaciones de mensajes y estados.
+6. Copiar el App Secret desde la configuración básica de la aplicación a `WHATSAPP_APP_SECRET`.
 
-## 6. Respuestas HTTP del webhook
+Meta requiere que el callback sea públicamente accesible mediante HTTPS con certificado TLS válido. Para pruebas locales se necesita un túnel HTTPS temporal (por ejemplo, ngrok o Cloudflare Tunnel) hacia el puerto 3000. No se debe configurar `localhost` directamente como callback.
 
-| Solicitud | Respuesta esperada |
+El número de pruebas se obtiene desde la configuración/API Setup de WhatsApp en Meta. Meta muestra un Phone Number ID y un número telefónico de prueba; son datos distintos. El Phone Number ID se configura en `WHATSAPP_PHONE_NUMBER_ID`. Agrega también el teléfono destinatario permitido para pruebas en el panel de Meta. Para probar únicamente el webhook puedes mantener `WHATSAPP_MOCK_ENABLED=true`; para enviar una plantilla real de prueba con EQ-85, usa `false` y configura el token y Phone Number ID reales.
+
+## 5. Respuestas HTTP
+
+| Solicitud | Resultado |
 |---|---|
-| GET `mode=subscribe`, Verify Token correcto y challenge presente | `200 text/plain` con el mismo `hub.challenge` |
-| GET con token o modo incorrecto | `403` |
-| GET sin Verify Token configurado | `503` |
-| POST con firma HMAC válida y objeto `whatsapp_business_account` | `200 {"recibido":true}` y publicación del evento |
-| POST sin firma o con firma inválida | `401`, no se publica el evento |
-| POST con JSON inválido o estructura no reconocida | `400` |
-| POST superior al tamaño máximo | `413` |
-| POST sin App Secret configurado | `503` |
-| Método distinto de GET/POST | `405`, con `Allow: GET, POST` |
+| GET con `mode=subscribe`, Verify Token correcto y challenge | `200 text/plain`, cuerpo igual a `hub.challenge`. |
+| GET con token o modo incorrecto | `403`. |
+| GET sin Verify Token configurado | `503`. |
+| POST con firma HMAC válida y estructura `whatsapp_business_account` | `200 {"recibido":true}` y publicación en el bus. |
+| POST sin firma o con firma inválida | `401`, sin procesar ni publicar el evento. |
+| POST con JSON inválido o estructura ajena a WhatsApp Business | `400`. |
+| POST mayor al límite configurado | `413`. |
+| POST sin App Secret configurado | `503`. |
+| Método distinto de GET/POST | `405`, `Allow: GET, POST`. |
 
-La firma se valida sobre los bytes crudos del cuerpo antes de interpretar el JSON. El código usa comparación en tiempo constante y no registra tokens, App Secret, firmas ni contenido del mensaje.
+Si el callback de recepción falla antes de completar la publicación del evento, el endpoint responde `500` para que Meta pueda reintentar. El bus en memoria de SIRA registra por separado los errores de sus suscriptores y no los propaga al publicador; por tanto, esos fallos posteriores no generan un `500` del webhook.
 
----
+## 6. Pruebas locales
 
-## 7. Pruebas locales y alcance de la evidencia
-
-No se requieren credenciales de Meta para ejecutar las pruebas automatizadas:
+No requieren cuenta de Meta ni credenciales reales:
 
 ```powershell
-node --test test/eq114-whatsapp.test.js
 node --test test/eq115-webhook-whatsapp.test.js
-node --test test/eq85-envio-whatsapp.test.js
 npm test
 npm run lint
 ```
 
-Estas pruebas verifican el contrato del adaptador, la cola, la selección del proveedor, la firma del webhook y los errores simulados. **No demuestran por sí solas que la cuenta de Meta, la plantilla o el número real estén habilitados.** Para eso se requiere una prueba controlada contra la cuenta configurada.
+Las pruebas generan firmas con un secreto ficticio, validan el handshake GET, rechazan firmas incorrectas, verifican el límite de cuerpo y comprueban que solo las notificaciones autenticadas se publican en el bus.
 
----
+## 7. Fuera de alcance
 
-## 8. Limitaciones y pendientes antes de producción
-
-1. **Consumidor del webhook:** implementar y probar un consumidor idempotente para mensajes entrantes y estados de entrega antes de considerar completa la conversación bidireccional.
-2. **Persistencia durable:** la cola de WhatsApp y el bus de eventos son en memoria; se requiere un transporte/cola durable y recuperación de pendientes para operar con reinicios o múltiples instancias.
-3. **Límite de 24 h:** el contador es local al proceso y no refleja el uso del número fuera de esta instancia.
-4. **Plantillas:** confirmar con Meta el estado y el idioma de cada plantilla usada en el entorno real.
-5. **Seguridad de secretos:** utilizar un gestor de secretos del entorno de despliegue; no versionar `.env`.
-6. **Correo de lotes:** el correo de los lotes HU1 usa un servicio simulado en el servidor revisado; no debe tratarse como canal productivo.
-7. **Persistencia PostgreSQL y RabbitMQ:** aunque hay servicios y adaptadores definidos en el repositorio, el arranque predeterminado no inyecta un pool PostgreSQL ni un bus RabbitMQ.
-
----
-
-## 9. Referencias del repositorio
-
-- Adaptador Cloud API: `src/modulos/whatsapp/adaptador-cloud-api.js`.
-- Webhook HMAC: `src/modulos/whatsapp/webhook.js`.
-- Cola de envíos: `src/modulos/disparo-automatico/aplicacion/cola-envio-whatsapp.js`.
-- Contrato de integración: `docs/contratos/whatsapp.md`.
-- Reglas de la cola HU1: `docs/decisiones/HU1-envio-whatsapp.md`.
-- Catálogo de eventos: `docs/eventos/catalogo-eventos-bus.md`.
-- Variables de ejemplo: `.env.example`.
+- No crea ni administra la aplicación de Meta por el usuario.
+- No contiene tokens ni secretos reales.
+- No reemplaza el adaptador Cloud API ni la cola de envíos de EQ-85.
+- No agrega pantallas al frontend.
+- No persiste todavía los eventos del webhook ni implementa deduplicación durable.
+- No procesa el contenido de mensajes entrantes como conversación; publica el evento autenticado para que el consumidor correspondiente lo maneje.

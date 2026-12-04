@@ -129,20 +129,6 @@ export class RepositorioMonitoreoPostgres {
   }
 
   /**
-   * Conteo de aspirantes agrupado por preparatoria de procedencia (HU10-3 / EQ-148 · RN-146-04).
-   * @returns {Promise<Record<string, number>>}
-   */
-  async contarAspirantesPorPreparatoria() {
-    const { rows } = await this.db.query(`
-      SELECT preparatoria_procedencia AS preparatoria, COUNT(*)::int AS total
-      FROM aspirantes.aspirantes
-      WHERE preparatoria_procedencia IS NOT NULL AND length(btrim(preparatoria_procedencia)) > 0
-      GROUP BY preparatoria_procedencia;
-    `);
-    return Object.fromEntries(rows.map((r) => [r.preparatoria, Number(r.total)]));
-  }
-
-  /**
    * Aspirantes que cambiarían de responsable (sin modificar nada) (HU6-17 / EQ-64).
    * @param {{ campus: string, carreras: string[] }} params
    */
