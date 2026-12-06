@@ -49,6 +49,49 @@ export class RepositorioMonitoreoPostgres {
   }
 
   /**
+   * HU4-5 / EQ-131: asocia el teléfono que manda WhatsApp con un aspirante,
+   * comparando solo dígitos; si no hay coincidencia exacta, por los últimos
+   * 10 dígitos (tolera el código de país).
+   * @param {string} telefono
+   * @returns {Promise<Object|null>}
+   */
+  async buscarPorTelefono(telefono) {
+    const soloDigitos = String(telefono ?? "").replace(/\D/g, "");
+    if (!soloDigitos) return null;
+    const sql = `
+      SELECT
+        id, folio_solicitud AS "folioSolicitud", nombre_completo AS "nombreCompleto",
+        correo, telefono, campus, carrera_solicitada AS "carreraSolicitada",
+        preparatoria_procedencia AS "preparatoriaProcedencia", periodo,
+        fecha_solicitud AS "fechaSolicitud", estado_solicitud AS "estadoSolicitud",
+        semaforo, colaborador_id AS "colaboradorId",
+        fecha_ultima_actividad AS "fechaUltimaActividad",
+        fecha_ultima_notificacion AS "fechaUltimaNotificacion", veces_notificado AS "vecesNotificado"
+      FROM aspirantes.aspirantes
+      WHERE regexp_replace(telefono, '\\D', '', 'g') = $1
+      LIMIT 1;
+    `;
+    const { rows } = await this.db.query(sql, [soloDigitos]);
+    if (rows[0]) return rows[0];
+
+    const ultimos10 = soloDigitos.slice(-10);
+    const { rows: porSufijo } = await this.db.query(
+      `SELECT id, folio_solicitud AS "folioSolicitud", nombre_completo AS "nombreCompleto",
+              correo, telefono, campus, carrera_solicitada AS "carreraSolicitada",
+              preparatoria_procedencia AS "preparatoriaProcedencia", periodo,
+              fecha_solicitud AS "fechaSolicitud", estado_solicitud AS "estadoSolicitud",
+              semaforo, colaborador_id AS "colaboradorId",
+              fecha_ultima_actividad AS "fechaUltimaActividad",
+              fecha_ultima_notificacion AS "fechaUltimaNotificacion", veces_notificado AS "vecesNotificado"
+       FROM aspirantes.aspirantes
+       WHERE right(regexp_replace(telefono, '\\D', '', 'g'), 10) = $1
+       LIMIT 1;`,
+      [ultimos10]
+    );
+    return porSufijo[0] || null;
+  }
+
+  /**
    * Obtiene los mensajes de conversación de un aspirante ordenados por fecha ascendente (HU3-5).
    * Aprovecha el índice compuesto `idx_conversacion_aspirante_fecha` sobre (aspirante_id, fecha_envio ASC).
    *
@@ -126,20 +169,6 @@ export class RepositorioMonitoreoPostgres {
       GROUP BY colaborador_id;
     `);
     return Object.fromEntries(rows.map((r) => [r.colaboradorId, Number(r.total)]));
-  }
-
-  /**
-   * Conteo de aspirantes agrupado por preparatoria de procedencia (HU10-3 / EQ-148 · RN-146-04).
-   * @returns {Promise<Record<string, number>>}
-   */
-  async contarAspirantesPorPreparatoria() {
-    const { rows } = await this.db.query(`
-      SELECT preparatoria_procedencia AS preparatoria, COUNT(*)::int AS total
-      FROM aspirantes.aspirantes
-      WHERE preparatoria_procedencia IS NOT NULL AND length(btrim(preparatoria_procedencia)) > 0
-      GROUP BY preparatoria_procedencia;
-    `);
-    return Object.fromEntries(rows.map((r) => [r.preparatoria, Number(r.total)]));
   }
 
   /**

@@ -8,35 +8,7 @@
  * esté disponible, respetando exactamente el mismo contrato (IRepositorioMonitoreo).
  */
 
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { SEVERIDAD } from "../semaforo.js";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(__dirname, "../../../..");
-
-const PREPARATORIAS_FALLBACK = Object.freeze([
-  "CBTIS 37",
-  "COBACH Obregón 1",
-  "CECyTE Esperanza",
-  "CBTIS 188",
-  "CONALEP Navojoa",
-  "COBACH Guaymas",
-]);
-
-function cargarPreparatoriasSemillaConocimiento() {
-  try {
-    const ruta = path.join(ROOT, "datos-semilla/conocimiento.json");
-    const datos = JSON.parse(readFileSync(ruta, "utf8"));
-    const nombres = (datos.preparatorias || [])
-      .filter((p) => p && p.activo !== false && typeof p.alias === "string" && p.alias.trim())
-      .map((p) => p.alias.trim());
-    return nombres.length > 0 ? nombres : [...PREPARATORIAS_FALLBACK];
-  } catch {
-    return [...PREPARATORIAS_FALLBACK];
-  }
-}
 
 /**
  * Normaliza una cadena removiendo acentos y convirtiendo a minúsculas,
@@ -116,14 +88,15 @@ export class RepositorioMonitoreoMemoria {
       ...(opciones.asignacionesCarreras || {}),
     };
 
-    // Catálogos generales de preparatorias y períodos (EQ-148: unificado con Conocimiento)
-    this._obtenerCatalogoPreparatorias =
-      typeof opciones.obtenerCatalogoPreparatorias === "function"
-        ? opciones.obtenerCatalogoPreparatorias
-        : null;
-    this.catalogoPreparatorias = Array.isArray(opciones.catalogoPreparatorias)
-      ? [...opciones.catalogoPreparatorias]
-      : cargarPreparatoriasSemillaConocimiento();
+    // Catálogos generales de preparatorias y períodos
+    this.catalogoPreparatorias = [
+      "CBTIS 37",
+      "COBACH Obregón 1",
+      "CECyTE Esperanza",
+      "CBTIS 188",
+      "CONALEP Navojoa",
+      "COBACH Guaymas",
+    ];
 
     this.catalogoPeriodos = ["2027-1", "2026-2", "2026-1"];
 
@@ -151,22 +124,6 @@ export class RepositorioMonitoreoMemoria {
   }
 
   /**
-   * Obtiene los nombres de preparatorias desde la interfaz pública de Conocimiento
-   * cuando está inyectada, o desde el catálogo semilla local como respaldo.
-   * @private
-   * @returns {Promise<string[]>}
-   */
-  async _obtenerNombresPreparatorias() {
-    if (this._obtenerCatalogoPreparatorias) {
-      const nombres = await this._obtenerCatalogoPreparatorias();
-      if (Array.isArray(nombres)) {
-        return nombres.filter((n) => typeof n === "string" && n.trim()).map((n) => n.trim());
-      }
-    }
-    return this.catalogoPreparatorias;
-  }
-
-  /**
    * Obtiene las opciones de filtros para un colaborador (HU2-7).
    * @param {string} colaboradorId
    * @returns {Promise<import('../dominio/repositorio-monitoreo.js').OpcionesFiltros>}
@@ -190,10 +147,9 @@ export class RepositorioMonitoreoMemoria {
       );
     }
 
-    // 2. Preparatorias únicas presentes en el catálogo unificado (Conocimiento) y aspirantes
-    const catalogoPreparatorias = await this._obtenerNombresPreparatorias();
+    // 2. Preparatorias únicas presentes en el catálogo y aspirantes
     const prepasEnAspirantes = this.aspirantes.map((a) => a.preparatoriaProcedencia).filter(Boolean);
-    const preparatorias = Array.from(new Set([...catalogoPreparatorias, ...prepasEnAspirantes])).sort();
+    const preparatorias = Array.from(new Set([...this.catalogoPreparatorias, ...prepasEnAspirantes])).sort();
 
     // 3. Períodos únicos
     const periodosEnAspirantes = this.aspirantes.map((a) => a.periodo).filter(Boolean);
@@ -346,6 +302,22 @@ export class RepositorioMonitoreoMemoria {
   }
 
   /**
+   * HU4-5 / EQ-131: asocia el teléfono que manda WhatsApp con un aspirante.
+   * Compara solo dígitos (WhatsApp entrega "526441234567"; los datos semilla
+   * guardan "+52 644 123 4567" o variantes), y por los últimos 10 dígitos si
+   * no hay coincidencia exacta, para tolerar el código de país.
+   */
+  async buscarPorTelefono(telefono) {
+    const soloDigitos = (t) => String(t ?? "").replace(/\D/g, "");
+    const buscado = soloDigitos(telefono);
+    if (!buscado) return null;
+    const exacto = this.aspirantes.find((a) => soloDigitos(a.telefono) === buscado);
+    if (exacto) return exacto;
+    const ultimos10 = buscado.slice(-10);
+    return this.aspirantes.find((a) => soloDigitos(a.telefono).slice(-10) === ultimos10) || null;
+  }
+
+  /**
    * Obtiene los mensajes de conversación de un aspirante ordenados cronológicamente (HU3-5).
    */
   async obtenerConversacionAspirante(aspiranteId) {
@@ -401,23 +373,6 @@ export class RepositorioMonitoreoMemoria {
       const id = this.idInstitucionalDe(aspirante.colaboradorId);
       if (!id) continue;
       conteo[id] = (conteo[id] ?? 0) + 1;
-    }
-    return conteo;
-  }
-
-  /**
-   * Cuántos aspirantes provienen de cada preparatoria (HU10-3 / EQ-148 · RN-146-04).
-   * @returns {Promise<Record<string, number>>} Nombre de preparatoria → total
-   */
-  async contarAspirantesPorPreparatoria() {
-    const conteo = {};
-    for (const aspirante of this.aspirantes) {
-      const prepa =
-        typeof aspirante.preparatoriaProcedencia === "string"
-          ? aspirante.preparatoriaProcedencia.trim()
-          : "";
-      if (!prepa) continue;
-      conteo[prepa] = (conteo[prepa] ?? 0) + 1;
     }
     return conteo;
   }

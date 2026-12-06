@@ -94,9 +94,6 @@ export class ConocimientoControlador {
     crearPreparatoriaCasoUso,
     actualizarPreparatoriaCasoUso,
     eliminarPreparatoriaCasoUso,
-    listarFaqCasoUso,
-    gestionarCategoriasFaqCasoUso,
-    gestionarPreguntasFaqCasoUso,
   }) {
     this.repositorio = repositorio;
     this.listarPreparatoriasCasoUso = listarPreparatoriasCasoUso;
@@ -104,9 +101,6 @@ export class ConocimientoControlador {
     this.crearPreparatoriaCasoUso = crearPreparatoriaCasoUso;
     this.actualizarPreparatoriaCasoUso = actualizarPreparatoriaCasoUso;
     this.eliminarPreparatoriaCasoUso = eliminarPreparatoriaCasoUso;
-    this.listarFaqCasoUso = listarFaqCasoUso;
-    this.gestionarCategoriasFaqCasoUso = gestionarCategoriasFaqCasoUso;
-    this.gestionarPreguntasFaqCasoUso = gestionarPreguntasFaqCasoUso;
   }
 
   async listarTiposDocumento(_req, res, contexto = {}) {
@@ -178,114 +172,6 @@ export class ConocimientoControlador {
       return responder(res, 200, resultado);
     } catch (error) {
       return responderError(res, error, "No se pudo eliminar la preparatoria.");
-    }
-  }
-
-  // ---------------------------------------------------------------------------
-  // Preguntas Frecuentes (FAQ) — EQ-152 / HU10-7
-  // ---------------------------------------------------------------------------
-
-  async listarCategoriasFaq(req, res, contexto = {}) {
-    try {
-      const q = new URL(req.url, "http://localhost").searchParams;
-      const resultado = await this.listarFaqCasoUso.listarCategorias(
-        {
-          busqueda: q.get("busqueda") ?? q.get("q") ?? "",
-          alcance: q.get("alcance") ?? undefined,
-        },
-        contexto
-      );
-      return responder(res, 200, resultado);
-    } catch (error) {
-      return responderError(res, error, "No se pudieron consultar las categorías de preguntas frecuentes.");
-    }
-  }
-
-  async crearCategoriaFaq(req, res, contexto = {}) {
-    try {
-      const cuerpo = await leerCuerpoJson(req);
-      const resultado = await this.gestionarCategoriasFaqCasoUso.crearCategoria(cuerpo, contexto);
-      return responder(res, 201, resultado);
-    } catch (error) {
-      return responderError(res, error, "No se pudo crear la categoría de preguntas frecuentes.");
-    }
-  }
-
-  async actualizarCategoriaFaq(req, res, contexto = {}, idCrudo) {
-    try {
-      const id = decodificarId(idCrudo);
-      const cuerpo = await leerCuerpoJson(req);
-      const resultado = await this.gestionarCategoriasFaqCasoUso.actualizarCategoria(
-        id,
-        cuerpo,
-        contexto
-      );
-      return responder(res, 200, resultado);
-    } catch (error) {
-      return responderError(res, error, "No se pudo actualizar la categoría de preguntas frecuentes.");
-    }
-  }
-
-  async eliminarCategoriaFaq(_req, res, contexto = {}, idCrudo) {
-    try {
-      const id = decodificarId(idCrudo);
-      const resultado = await this.gestionarCategoriasFaqCasoUso.eliminarCategoria(id, contexto);
-      return responder(res, 200, resultado);
-    } catch (error) {
-      return responderError(res, error, "No se pudo eliminar la categoría de preguntas frecuentes.");
-    }
-  }
-
-  async listarPreguntasFaq(req, res, contexto = {}) {
-    try {
-      const q = new URL(req.url, "http://localhost").searchParams;
-      const resultado = await this.listarFaqCasoUso.listarPreguntas(
-        {
-          categoriaId: q.get("categoriaId") ?? q.get("categoria_id") ?? undefined,
-          alcance: q.get("alcance") ?? undefined,
-          programaOProceso: q.get("programaOProceso") ?? q.get("programa_o_proceso") ?? undefined,
-          busqueda: q.get("busqueda") ?? q.get("q") ?? undefined,
-        },
-        contexto
-      );
-      return responder(res, 200, resultado);
-    } catch (error) {
-      return responderError(res, error, "No se pudieron consultar las preguntas frecuentes.");
-    }
-  }
-
-  async crearPreguntaFaq(req, res, contexto = {}) {
-    try {
-      const cuerpo = await leerCuerpoJson(req);
-      const resultado = await this.gestionarPreguntasFaqCasoUso.crearPregunta(cuerpo, contexto);
-      return responder(res, 201, resultado);
-    } catch (error) {
-      return responderError(res, error, "No se pudo crear la pregunta frecuente.");
-    }
-  }
-
-  async actualizarPreguntaFaq(req, res, contexto = {}, idCrudo) {
-    try {
-      const id = decodificarId(idCrudo);
-      const cuerpo = await leerCuerpoJson(req);
-      const resultado = await this.gestionarPreguntasFaqCasoUso.actualizarPregunta(
-        id,
-        cuerpo,
-        contexto
-      );
-      return responder(res, 200, resultado);
-    } catch (error) {
-      return responderError(res, error, "No se pudo actualizar la pregunta frecuente.");
-    }
-  }
-
-  async eliminarPreguntaFaq(_req, res, contexto = {}, idCrudo) {
-    try {
-      const id = decodificarId(idCrudo);
-      const resultado = await this.gestionarPreguntasFaqCasoUso.eliminarPregunta(id, contexto);
-      return responder(res, 200, resultado);
-    } catch (error) {
-      return responderError(res, error, "No se pudo eliminar la pregunta frecuente.");
     }
   }
 }

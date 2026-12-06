@@ -49,6 +49,12 @@ export class RepositorioMensajeriaMemoria {
     if (!DIRECCIONES_MENSAJE.includes(datos.direccion)) throw new Error(`direccion inválida: ${datos.direccion}`);
     if (!REMITENTES.includes(datos.remitenteTipo)) throw new Error(`remitenteTipo inválido: ${datos.remitenteTipo}`);
 
+    // Idempotencia del webhook (EQ-131/HU4-5): el mismo whatsappMessageId nunca se inserta dos veces.
+    if (datos.whatsappMessageId) {
+      const existente = this.mensajes.find((m) => m.whatsappMessageId === datos.whatsappMessageId);
+      if (existente) return copiar(existente);
+    }
+
     const ahora = this.reloj().toISOString();
     const mensaje = {
       id: randomUUID(), conversacionId,

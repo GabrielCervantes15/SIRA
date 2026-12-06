@@ -51,56 +51,6 @@ export function crearEnrutadorConocimiento({ controlador }) {
       }
     }
 
-    // FAQ — Categorías (EQ-152 / HU10-7)
-    if (ruta === "/faq/categorias" || ruta === "/faq/categorias/") {
-      if (req.method === "GET") {
-        await controlador.listarCategoriasFaq(req, res, contexto);
-        return true;
-      }
-      if (req.method === "POST") {
-        await controlador.crearCategoriaFaq(req, res, contexto);
-        return true;
-      }
-    }
-
-    const matchCategoriaFaq = ruta.match(/^\/faq\/categorias\/([^/]+)$/);
-    if (matchCategoriaFaq) {
-      const idCrudo = matchCategoriaFaq[1];
-      if (req.method === "PUT") {
-        await controlador.actualizarCategoriaFaq(req, res, contexto, idCrudo);
-        return true;
-      }
-      if (req.method === "DELETE") {
-        await controlador.eliminarCategoriaFaq(req, res, contexto, idCrudo);
-        return true;
-      }
-    }
-
-    // FAQ — Preguntas (EQ-152 / HU10-7)
-    if (ruta === "/faq/preguntas" || ruta === "/faq/preguntas/") {
-      if (req.method === "GET") {
-        await controlador.listarPreguntasFaq(req, res, contexto);
-        return true;
-      }
-      if (req.method === "POST") {
-        await controlador.crearPreguntaFaq(req, res, contexto);
-        return true;
-      }
-    }
-
-    const matchPreguntaFaq = ruta.match(/^\/faq\/preguntas\/([^/]+)$/);
-    if (matchPreguntaFaq) {
-      const idCrudo = matchPreguntaFaq[1];
-      if (req.method === "PUT") {
-        await controlador.actualizarPreguntaFaq(req, res, contexto, idCrudo);
-        return true;
-      }
-      if (req.method === "DELETE") {
-        await controlador.eliminarPreguntaFaq(req, res, contexto, idCrudo);
-        return true;
-      }
-    }
-
     return false;
   };
 }

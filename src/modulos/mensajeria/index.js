@@ -7,13 +7,16 @@
 import { readFileSync, existsSync } from "node:fs";
 import { RepositorioMensajeriaMemoria } from "./infraestructura/repositorio-mensajeria-memoria.js";
 import { migrarLegacyAMensajeria } from "./infraestructura/migrar-legacy.js";
+import { ProcesarWebhookEntranteCasoUso, EVENTO_WEBHOOK_RECIBIDO, EVENTO_RESPUESTA_RECIBIDA } from "./aplicacion/procesar-webhook-entrante.caso-uso.js";
 
 export * from "./dominio/repositorio-mensajeria.js";
 export { RepositorioMensajeriaMemoria } from "./infraestructura/repositorio-mensajeria-memoria.js";
 export { migrarLegacyAMensajeria } from "./infraestructura/migrar-legacy.js";
+export { ProcesarWebhookEntranteCasoUso, EVENTO_WEBHOOK_RECIBIDO, EVENTO_RESPUESTA_RECIBIDA } from "./aplicacion/procesar-webhook-entrante.caso-uso.js";
 
 /**
- * @param {{ repositorio?: any, rutaAspirantesJson?: string, reloj?: () => Date }} [opciones]
+ * @param {{ repositorio?: any, rutaAspirantesJson?: string, reloj?: () => Date,
+ *           repositorioMonitoreo?: any, bus?: any }} [opciones]
  */
 export function crearModuloMensajeria(opciones = {}) {
   let repositorio = opciones.repositorio;
@@ -30,5 +33,19 @@ export function crearModuloMensajeria(opciones = {}) {
     repositorio = new RepositorioMensajeriaMemoria({ conversaciones, mensajes, reloj: opciones.reloj });
   }
 
-  return { repositorio };
+  // HU4-5 / EQ-131: solo se arma si nos dan con qué (necesita el repositorio de
+  // Monitoreo para buscar por teléfono). Sin esto, el módulo sigue sirviendo
+  // para todo lo que no sea procesar el webhook entrante.
+  let procesarWebhookEntrante = null;
+  if (opciones.repositorioMonitoreo) {
+    procesarWebhookEntrante = new ProcesarWebhookEntranteCasoUso({
+      repositorioMensajeria: repositorio,
+      repositorioMonitoreo: opciones.repositorioMonitoreo,
+      bus: opciones.bus,
+      reloj: opciones.reloj,
+    });
+    if (opciones.bus) procesarWebhookEntrante.suscribir(opciones.bus);
+  }
+
+  return { repositorio, procesarWebhookEntrante };
 }

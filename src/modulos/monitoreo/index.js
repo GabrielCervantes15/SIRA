@@ -38,7 +38,6 @@ export function crearModuloMonitoreo(opciones = {}) {
       conversaciones: semilla.conversaciones,
       historial: semilla.historial,
       asignacionesCarreras: opciones.asignacionesCarreras,
-      obtenerCatalogoPreparatorias: opciones.obtenerCatalogoPreparatorias,
     });
 
   const obtenerFiltrosCasoUso = new ObtenerFiltrosCasoUso({
@@ -72,12 +71,11 @@ export function crearModuloMonitoreo(opciones = {}) {
   // EQ-71: enrutador del módulo Monitoreo.
   const enrutador = crearEnrutadorMonitoreo({ controlador });
 
-  // Interfaz pública de la cartera para otros módulos (HU 6 y HU 10). Colaboradores
-  // y Conocimiento no tocan el esquema aspirantes: consultan o piden cambios por aquí.
+  // Interfaz pública de la cartera para otros módulos (HU 6). El módulo Colaboradores
+  // no toca el esquema aspirantes: pide los cambios por aquí.
   const cartera = Object.freeze({
     idInstitucionalDe: (colaboradorId) => repositorio.idInstitucionalDe(colaboradorId),
     contarPorColaborador: () => repositorio.contarAspirantesPorColaborador(),
-    contarAspirantesPorPreparatoria: () => repositorio.contarAspirantesPorPreparatoria(),
     previsualizarAsignacion: (params) => repositorio.previsualizarAsignacion(params),
     asignarCarreras: (params) => repositorio.reasignarAspirantes(params),
     carteraPorCarrera: (colaboradorId) => repositorio.carteraPorCarrera(colaboradorId),
