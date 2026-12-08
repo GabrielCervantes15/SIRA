@@ -3095,7 +3095,7 @@
       "remitenteId": "+526442345678",
       "contenido": "Hola, muchas gracias. Ya subí mi constancia en PDF, ¿cuánto tiempo tarda en revisarse?",
       "tipoContenido": "TEXTO",
-      "estadoEntrega": "RECIBIDO",
+      "estadoEntrega": "ENTREGADO",
       "whatsappMessageId": "wamid.HBgNNTI2NDQyMzQ1Njc4FQIAERgSMTQwMg",
       "fechaEnvio": "2026-10-24T12:05:00Z"
     },
@@ -3131,7 +3131,7 @@
       "remitenteId": "+526442345678",
       "contenido": "¡Excelente noticia, muchas gracias profesor Roberto!",
       "tipoContenido": "TEXTO",
-      "estadoEntrega": "RECIBIDO",
+      "estadoEntrega": "ENTREGADO",
       "whatsappMessageId": "wamid.HBgNNTI2NDQyMzQ1Njc4FQIAERgSMTQwNQ",
       "fechaEnvio": "2026-11-08T16:50:00Z"
     },
@@ -3155,7 +3155,7 @@
       "remitenteId": "+526443456789",
       "contenido": "Hola, disculpe, ¿puedo llevar la constancia en físico directamente al campus para que la revisen?",
       "tipoContenido": "TEXTO",
-      "estadoEntrega": "RECIBIDO",
+      "estadoEntrega": "ENTREGADO",
       "whatsappMessageId": "wamid.HBgNNTI2NDQzNDU2Nzg5FQIAERgSMjEwMg",
       "fechaEnvio": "2026-11-05T09:30:00Z"
     },
@@ -3179,7 +3179,7 @@
       "remitenteId": "+526443456789",
       "contenido": "Enterado licenciada, mañana mismo la tramito nuevamente sellada y la subo en PDF. Gracias.",
       "tipoContenido": "TEXTO",
-      "estadoEntrega": "RECIBIDO",
+      "estadoEntrega": "ENTREGADO",
       "whatsappMessageId": "wamid.HBgNNTI2NDQzNDU2Nzg5FQIAERgSMjEwNA",
       "fechaEnvio": "2026-11-05T09:42:00Z"
     },
@@ -3251,7 +3251,7 @@
       "remitenteId": "+526449710307",
       "contenido": "Entendido, la vuelvo a tramitar y la subo en los próximos días. Gracias.",
       "tipoContenido": "TEXTO",
-      "estadoEntrega": "RECIBIDO",
+      "estadoEntrega": "ENTREGADO",
       "whatsappMessageId": "wamid.HBgN4E1NXLJ6CRJ4EE7RYFSKKSRT",
       "fechaEnvio": "2026-11-12T12:14:00Z"
     },
@@ -3335,7 +3335,7 @@
       "remitenteId": "+526444118774",
       "contenido": "Entendido, la vuelvo a tramitar y la subo en los próximos días. Gracias.",
       "tipoContenido": "TEXTO",
-      "estadoEntrega": "RECIBIDO",
+      "estadoEntrega": "ENTREGADO",
       "whatsappMessageId": "wamid.HBgNB24RLCZY4US3SKQWKIMK8JXS",
       "fechaEnvio": "2026-09-14T09:06:50Z"
     },

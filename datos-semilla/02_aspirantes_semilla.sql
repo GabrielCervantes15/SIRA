@@ -159,7 +159,7 @@ INSERT INTO aspirantes.conversaciones_mensajes (
 (
     'c2000000-0000-0000-0000-000000000002', 'asp-002', 'ENTRANTE', 'ASPIRANTE', '+526442345678',
     'Hola, muchas gracias. Ya subí mi constancia en PDF, ¿cuánto tiempo tarda en revisarse?',
-    'TEXTO', 'RECIBIDO', 'wamid.HBgNNTI2NDQyMzQ1Njc4FQIAERgSMTQwMg', '2026-10-24T12:05:00Z'
+    'TEXTO', 'ENTREGADO', 'wamid.HBgNNTI2NDQyMzQ1Njc4FQIAERgSMTQwMg', '2026-10-24T12:05:00Z'
 ),
 (
     'c2000000-0000-0000-0000-000000000003', 'asp-002', 'SALIENTE', 'BOT_IA', 'bot-itson',
@@ -174,7 +174,7 @@ INSERT INTO aspirantes.conversaciones_mensajes (
 (
     'c2000000-0000-0000-0000-000000000005', 'asp-002', 'ENTRANTE', 'ASPIRANTE', '+526442345678',
     '¡Excelente noticia, muchas gracias profesor Roberto!',
-    'TEXTO', 'RECIBIDO', 'wamid.HBgNNTI2NDQyMzQ1Njc4FQIAERgSMTQwNQ', '2026-11-08T16:50:00Z'
+    'TEXTO', 'ENTREGADO', 'wamid.HBgNNTI2NDQyMzQ1Njc4FQIAERgSMTQwNQ', '2026-11-08T16:50:00Z'
 ),
 
 -- Chat asp-003 (Subsanación de rechazo escolar por foto borrosa)
@@ -186,7 +186,7 @@ INSERT INTO aspirantes.conversaciones_mensajes (
 (
     'c3000000-0000-0000-0000-000000000002', 'asp-003', 'ENTRANTE', 'ASPIRANTE', '+526443456789',
     'Hola, disculpe, ¿puedo llevar la constancia en físico directamente al campus para que la revisen?',
-    'TEXTO', 'RECIBIDO', 'wamid.HBgNNTI2NDQzNDU2Nzg5FQIAERgSMjEwMg', '2026-11-05T09:30:00Z'
+    'TEXTO', 'ENTREGADO', 'wamid.HBgNNTI2NDQzNDU2Nzg5FQIAERgSMjEwMg', '2026-11-05T09:30:00Z'
 ),
 (
     'c3000000-0000-0000-0000-000000000003', 'asp-003', 'SALIENTE', 'COLABORADOR', 'colab-002',
@@ -196,6 +196,6 @@ INSERT INTO aspirantes.conversaciones_mensajes (
 (
     'c3000000-0000-0000-0000-000000000004', 'asp-003', 'ENTRANTE', 'ASPIRANTE', '+526443456789',
     'Enterado licenciada, mañana mismo la tramito nuevamente sellada y la subo en PDF. Gracias.',
-    'TEXTO', 'RECIBIDO', 'wamid.HBgNNTI2NDQzNDU2Nzg5FQIAERgSMjEwNA', '2026-11-05T09:42:00Z'
+    'TEXTO', 'ENTREGADO', 'wamid.HBgNNTI2NDQzNDU2Nzg5FQIAERgSMjEwNA', '2026-11-05T09:42:00Z'
 )
 ON CONFLICT (id) DO NOTHING;
