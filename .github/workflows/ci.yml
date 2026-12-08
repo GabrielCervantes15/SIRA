@@ -6,6 +6,9 @@ on:
       - main
       - develop
       - 'feature/**'
+      - 'feat/**'
+      - 'fix/**'
+      - 'qa/**'
   pull_request:
     branches:
       - main
@@ -22,7 +25,13 @@ jobs:
   lint-and-test:
     name: Lint & Unit Tests (Node ${{ matrix.node-version }})
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WHATSAPP_MOCK_ENABLED: "true"
+      AUTH_MOCK_ENABLED: "true"
+      REGISTRO_ESCOLAR_MOCK_ENABLED: "true"
     strategy:
+      fail-fast: false
       matrix:
         node-version: [20.x, 22.x]
 
@@ -36,15 +45,64 @@ jobs:
           node-version: ${{ matrix.node-version }}
 
       - name: Validar sintaxis y estilo (Lint)
-        run: npm run lint
+        run: |
+          set -o pipefail
+          mkdir -p logs/ci
+          npm run lint 2>&1 | tee logs/ci/lint.log
 
-      - name: Ejecutar pruebas unitarias (Node Test Runner)
-        run: npm test
+      - name: Ejecutar regresión completa (unitarias, integración y E2E HTTP)
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          mkdir -p logs/ci
+          npm test 2>&1 | tee logs/ci/regresion.tap
 
       - name: Probar ejecución de scripts con datos semilla
         run: |
           npm run demo:registro-escolar
           npm run demo:autenticacion
+
+      - name: Publicar evidencia de regresión
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: regresion-node-${{ matrix.node-version }}
+          path: logs/ci/
+          if-no-files-found: warn
+          retention-days: 14
+
+  # PostgreSQL real: verifica migraciones, semillas y restricciones.
+  postgres-regression:
+    name: PostgreSQL 16 - migraciones y smoke SQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: sira_test_db
+          POSTGRES_USER: sira_test_user
+          POSTGRES_PASSWORD: sira_test_password
+        options: >-
+          --health-cmd "pg_isready -U sira_test_user -d sira_test_db"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Aplicar migraciones y verificar restricciones
+        run: |
+          set -o pipefail
+          mkdir -p logs/ci
+          bash scripts/eq174-postgres.sh '${{ job.services.postgres.id }}' 2>&1 | tee logs/ci/postgres.log
+      - name: Publicar evidencia PostgreSQL
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: regresion-postgres-16
+          path: logs/ci/postgres.log
+          if-no-files-found: warn
+          retention-days: 14
 
   # ==========================================================================
   # 2. Validación de Contenedores Docker y Compose
@@ -52,7 +110,8 @@ jobs:
   docker-validation:
     name: Docker & Compose Validation
     runs-on: ubuntu-latest
-    needs: lint-and-test
+    needs: [lint-and-test, postgres-regression]
+    timeout-minutes: 20
 
     steps:
       - name: Descargar repositorio
