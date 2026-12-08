@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {normalizar,cctNormalizada,validarPrepa,validarFaq,validarCategoria,puedeEliminarPregunta,puedeEliminarCategoria,paginar} from '../prototipos/centro-conocimiento/reglas.js';
+import {semilla} from '../prototipos/centro-conocimiento/datos.js';
+const base={alias:'Prepa',nombreCompleto:'Preparatoria Demo'};
+test('CCT opcional y datos generales requeridos',()=>{assert.deepEqual(validarPrepa(base),{});assert.ok(validarPrepa({alias:' ',nombreCompleto:''}).alias);});
+test('CCT se normaliza y valida formato',()=>{assert.equal(cctNormalizada(' 26dct0037g '),'26DCT0037G');assert.ok(validarPrepa({...base,cct:'26XXX'}).cct);});
+test('CCT duplicada se bloquea, excepto al editar el mismo registro',()=>{const p={...base,id:'a',cct:'26DCT0037G'};assert.ok(validarPrepa({...p,id:'b'},[p]).cct);assert.deepEqual(validarPrepa(p,[p]),{});});
+test('FAQ requiere pregunta y respuesta',()=>{assert.deepEqual(Object.keys(validarFaq({})),['pregunta','respuesta']);assert.deepEqual(validarFaq({pregunta:'P',respuesta:'R'}),{});});
+test('FAQ específica requiere programa o proceso',()=>{assert.ok(validarFaq({pregunta:'P',respuesta:'R',alcance:'ESPECIFICO'}).programaOProceso);assert.deepEqual(validarFaq({pregunta:'P',respuesta:'R',alcance:'ESPECIFICO',programaOProceso:'Software'}),{});});
+test('categoría nueva requiere una o más preguntas válidas',()=>{assert.ok(validarCategoria({nombre:'Nueva',preguntas:[]}).preguntas);assert.ok(validarCategoria({nombre:'Nueva',preguntas:[{pregunta:'P'}]}).preguntas);assert.deepEqual(validarCategoria({nombre:'Nueva',preguntas:[{pregunta:'P',respuesta:'R'}]}),{});});
+test('categorías duplicadas se detectan sin acentos ni mayúsculas',()=>{assert.equal(normalizar('  CategorÍA  '),'categoria');assert.ok(validarCategoria({nombre:'categoria'},[{id:'a',nombre:'Categoría'}],false).nombre);});
+test('no se elimina la última FAQ ni categoría con preguntas',()=>{const p={id:'p',categoriaId:'a'};assert.equal(puedeEliminarPregunta(p,[p]),false);assert.equal(puedeEliminarPregunta(p,[p,{id:'q',categoriaId:'a'}]),true);assert.equal(puedeEliminarCategoria('a',[p]),false);assert.equal(puedeEliminarCategoria('b',[p]),true);});
+test('paginación se ajusta cuando disminuye el total',()=>{assert.deepEqual(paginar([],9),{items:[],actual:1,paginas:1,total:0,desde:0,hasta:0});assert.equal(paginar(semilla.preparatorias,2).items.length,2);assert.equal(paginar([1],2).actual,1);});
+test('semilla mantiene 12 planteles, 8 FAQ, dos documentos y categorías válidas',()=>{assert.equal(semilla.preparatorias.length,12);assert.equal(semilla.preguntasFaq.length,8);assert.equal(semilla.tiposDocumento.length,2);assert.ok(semilla.preguntasFaq.every(p=>semilla.categoriasFaq.some(c=>c.id===p.categoriaId)));});
