@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { calcular } from '../prototipos/metricas/reglas.js';
+import { expedientes, ofertas, periodos } from '../prototipos/metricas/datos.js';
+const f={periodo:periodos[0].id};
+const calc=(e=expedientes,o=ofertas,filters=f,config)=>calcular(e,o,filters,config);
+const valores=r=>r.metricas.map(m=>m.porcentaje);
+test('EQ-185: reproduce Figma y las seis fórmulas',()=>{const r=calc();assert.equal(r.total,1000);assert.equal(r.aceptadas,300);assert.equal(r.metricas[0].denominador,2000);assert.deepEqual(valores(r),[15,30,10,40,60,75]);});
+test('EQ-185: no duplica expedientes ni cuenta envíos repetidos',()=>{assert.deepEqual(calc([...expedientes,...expedientes]),calc());});
+test('EQ-185: combina campus, carrera, periodo y colaborador',()=>{const filtros={periodo:f.periodo,campus:'Obregón',carrera:'Ingeniería en Software',colaboradorId:'c1'};const esperado=expedientes.filter(x=>Object.entries(filtros).every(([k,v])=>x[k]===v));const r=calc(expedientes,ofertas,filtros);assert.ok(r.total>0);assert.equal(r.total,esperado.length);assert.equal(r.metricas[0].estado,'NO_APLICA');});
+test('EQ-185: sin asignar y otro semestre',()=>{const r=calc(expedientes,ofertas,{...f,colaboradorId:'sin-asignar'});assert.equal(r.total,expedientes.filter(x=>x.periodo===f.periodo&&x.colaboradorId===null).length);assert.equal(r.metricas[0].porcentaje,null);assert.equal(calc(expedientes,ofertas,{periodo:periodos[1].id}).total,400);});
+test('EQ-185: cupo faltante, incompleto, duplicado o cero',()=>{for(const o of [ofertas.slice(1),ofertas.map(x=>({...x,cupo:null})),[...ofertas,ofertas[0]]])assert.equal(calc(expedientes,o).metricas[0].estado,'CUPO_SIN_CONFIGURAR');assert.equal(calc(expedientes,ofertas,f,{catalogoCompleto:false}).metricas[0].porcentaje,null);assert.equal(calc(expedientes,ofertas.map(x=>({...x,cupo:0}))).metricas[0].estado,'CUPO_CERO');});
+test('EQ-185: vacío conserva cupo de ofertas sin aspirantes',()=>{const r=calc([]);assert.deepEqual(valores(r),[0,null,null,null,null,null]);assert.equal(r.metricas[0].denominador,2000);});
+test('EQ-185: sobrecupo conserva porcentaje real',()=>{const m=calc(expedientes,ofertas.map(x=>({...x,cupo:1}))).metricas[0];assert.equal(m.porcentaje,3750);assert.equal(m.motivo,'Cupo superado');});
+test('EQ-185: estado desconocido y rechazo de constancia',()=>{const r=calc([{...expedientes[0],estado:'DESCONOCIDO'},{...expedientes[1],estado:'CONSTANCIA_RECHAZADA'}]);assert.equal(r.pendientes,1);assert.equal(r.rechazadas,0);assert.equal(r.estadosDesconocidos,1);assert.deepEqual(valores(r).slice(1,5),[null,null,null,null]);});
