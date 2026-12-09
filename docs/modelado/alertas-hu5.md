@@ -2,7 +2,7 @@
 
 **Reglas de origen:** `docs/EQ-161_HU5-1_definicion_funcional.md` (EQ-161), propuesta operativa del equipo.
 **Migración:** `docker/postgres/migrations/12_alertas.sql`. Usa el número 12 porque ya hay dos migraciones 11.
-**Código:** `src/modulos/alertas/`, con el dominio, un repositorio en memoria y otro en PostgreSQL, y el cierre automático (EQ-166).
+**Código:** `src/modulos/alertas/`, con el dominio, un repositorio en memoria y otro en PostgreSQL, el cierre automático (EQ-166) y los endpoints (EQ-167).
 
 El desglose original decía «pendiente, atendida, descartada, eliminada». EQ-161 cambió «eliminada» por **cerrada automáticamente**: la alerta no se borra al aceptar o rechazar al aspirante, se cierra y conserva su trazabilidad.
 
@@ -100,9 +100,28 @@ Los errores son `ErrorAlerta` con `codigo` y `status`: `DATOS_INVALIDOS` y `MOTI
 - **Idempotente:** recuerda los `eventId` procesados. Si falla el guardado, el evento no se marca como procesado y se puede reintentar.
 - **Dónde corre:** `crearServidor` crea el módulo (`servidor.alertas`) y lo suscribe al bus.
 
-## 5. Lo que queda para los siguientes tickets
+## 5. Endpoints (EQ-167 · HU5-7)
+
+Están en `infraestructura/rutas-alertas.js` y también documentados en `docs/api/openapi.yaml`, etiqueta *Alertas*.
+
+| Método y ruta | Qué hace |
+|---|---|
+| `GET /api/v1/alertas?limite=50&desde=0` | Pendientes de la cartera, por prioridad y antigüedad, con el nombre del aspirante, `tiempoTranscurrido` («Hace 2 días») y las fechas en hora de Sonora |
+| `GET /api/v1/alertas/contador` | `{ pendientes }` |
+| `POST /api/v1/alertas/:id/descartar` | Con `{ "confirmado": true }`, la alerta pasa a `DESCARTADA` y responde la alerta y el nuevo contador |
+
+**Reglas:**
+- **Quién puede usarlos:** solo el colaborador, porque las alertas son de su cartera. El administrador recibe 403.
+- **Alertas ajenas:** una alerta de otra cartera responde **404**, igual que una que no existe, para no revelar nada.
+- **Descarte:** sin `confirmado: true` responde 400 `CONFIRMACION_REQUERIDA`. Si la alerta ya no está pendiente, responde 409.
+- **Identificador:** `colaboradorId` de la alerta es el **ID institucional** del colaborador, el mismo de la sesión. Quien cree alertas (EQ-164 y EQ-165) debe convertir el `colaboradorId` del aspirante (por ejemplo `colab-001`) con `cartera.idInstitucionalDe`.
+- **Pendiente:**
+  - El registro del descarte en la línea de tiempo del expediente es EQ-168.
+  - La bandeja sin asignar del administrador queda para cuando se defina quién la atiende (EQ-161 §3.1).
+
+## 6. Lo que queda para los siguientes tickets
 
 - **EQ-164:** el consumidor de eventos usa `crearAlerta` y `registrar`. Hace falta el nombre técnico de los eventos de solicitud humana y contingencia (BASE-14). Todavía no están en `docs/eventos/catalogo-eventos-bus.md`.
 - **EQ-165:** la tarea de inactividad usa `superaUmbralInactividad` y la llave del episodio, y escucha `sistema.reloj.cambiado` (BASE-17).
-- **EQ-167 y EQ-168:** endpoints, contador y descarte con `listarPendientes`, `contarPendientes`, `descartarAlerta` y `guardarTransicion`.
+- **EQ-168:** registrar el descarte en la línea de tiempo del expediente (HU 3).
 - **Sin decidir (EQ-161 §3.1):** el destino de las alertas de contingencia e inactividad cuando el aspirante no tiene colaborador asignado. El modelo ya soporta la bandeja por campus.

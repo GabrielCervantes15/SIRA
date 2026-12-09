@@ -29,7 +29,7 @@ import { crearColaEnvioCorreo } from './modulos/disparo-automatico/aplicacion/co
 import { crearServicioCorreoSimulado } from './modulos/notificaciones/servicio-correo-simulado.js';
 import { crearRelojDesdeEntorno, crearRelojDesdeFuncion } from './compartido/tiempo/reloj.js';
 import { crearEnrutadorReloj } from './compartido/tiempo/rutas-reloj.js';
-import { crearModuloAlertas } from './modulos/alertas/index.js';
+import { crearEnrutadorAlertas, crearModuloAlertas } from './modulos/alertas/index.js';
 import { TIPO_ENVIO_SOLICITADO } from './modulos/disparo-automatico/eventos.js';
 import { crearProveedorWhatsAppCloudApi, crearProveedorWhatsAppSimulado, leerConfiguracionCloudApi } from './modulos/whatsapp/index.js';
 import { crearServicioWebhookWhatsApp, leerConfiguracionWebhookWhatsApp, RUTA_WEBHOOK_WHATSAPP } from './modulos/whatsapp/webhook.js';
@@ -398,12 +398,18 @@ export function crearServidor(opciones = {}) {
   }
 
   const enrutarReloj = crearEnrutadorReloj({ reloj: relojSistema, obtenerSesion, bus: busEventos });
+  // HU5-7 (EQ-167): alertas de la cartera del colaborador.
+  const enrutarAlertas = crearEnrutadorAlertas({
+    repositorio: moduloAlertas.repositorio, obtenerSesion, reloj: obtenerFechaReloj,
+    obtenerAspirante: async (id) => moduloMonitoreo.repositorio.obtenerAspirantePorId?.(id) ?? null,
+  });
 
   const servidor = http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
     try {
       // BASE-17 (EQ-126): estado y control del reloj (los cambios solo con reloj controlable).
       if (await enrutarReloj(req, res, url)) return;
+      if (await enrutarAlertas(req, res, url)) return;
       if ((url.pathname === '/health' || url.pathname === '/api/v1/health') && req.method === 'GET') {
         return responderJson(res, 200, { status: 'UP', service: 'sira-crm-backend', environment: NODE_ENV, timestamp: new Date().toISOString(), uptimeSeconds: Math.floor(process.uptime()), database: { host: process.env.DB_HOST || 'localhost', database: process.env.DB_NAME || 'sira_db', schemasConfigured: ['usuarios', 'aspirantes', 'alertas', 'conocimiento'] }, eventBus: { type: process.env.RABBITMQ_HOST ? 'rabbitmq' : 'memoria', host: process.env.RABBITMQ_HOST || 'memoria' } });
       }
