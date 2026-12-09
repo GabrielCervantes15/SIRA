@@ -1058,6 +1058,122 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorRespuesta'
 
+  /api/v1/chat/conversaciones:
+    get:
+      tags: [Monitoreo]
+      summary: Lista las conversaciones de la cartera con filtros y paginación (EQ-133 · HU4-7)
+      description: |
+        Solo rol `colaborador` (el administrador recibe `403`; su permiso explícito de intervención se define en otro ticket).
+        Orden: actividad más reciente primero. `totalNoLeidos` suma toda la cartera sin importar filtros ni página.
+        También disponible con el prefijo `/api/chat`.
+      operationId: listarConversacionesChat
+      security:
+        - cookieSesion: []
+      parameters:
+        - { name: estado, in: query, description: "ACTIVA, PENDIENTE_ASESOR, EN_ATENCION_HUMANA, CERRADA (varios con coma) o TODAS. Por omisión, las abiertas.", schema: { type: string } }
+        - { name: soloNoLeidos, in: query, schema: { type: boolean } }
+        - { name: busqueda, in: query, description: Parte del nombre del aspirante (sin distinguir acentos ni mayúsculas)., schema: { type: string } }
+        - { name: carrera, in: query, schema: { type: string } }
+        - { name: semaforo, in: query, schema: { type: string, enum: [VERDE, NARANJA, ROJO] } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        '200':
+          description: Página de conversaciones.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  conversaciones:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        estado: { type: string }
+                        noLeidos: { type: integer }
+                        fechaUltimaActividad: { type: string, format: date-time }
+                        aspirante: { type: object, properties: { id: { type: string }, nombre: { type: string }, carrera: { type: string }, semaforo: { type: string }, estadoSolicitud: { type: string } } }
+                        ultimoMensaje: { type: object, nullable: true, description: Contenido recortado a 140 caracteres. }
+                  total: { type: integer }
+                  limit: { type: integer }
+                  offset: { type: integer }
+                  totalNoLeidos: { type: integer }
+        '400': { description: "Parámetro inválido (`PARAMETRO_INVALIDO`).", content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+        '401': { description: Sin sesión., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+        '403': { description: Rol sin permiso (`SIN_PERMISO`)., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+
+  /api/v1/chat/conversaciones/{id}/mensajes:
+    get:
+      tags: [Monitoreo]
+      summary: Historial incremental de una conversación (EQ-133 · HU4-7)
+      description: |
+        Sin cursor: los `limit` mensajes más recientes en orden cronológico. `antes=<mensajeId>`: los anteriores a ese mensaje.
+        `despues=<mensajeId>`: los posteriores (ponerse al día tras perder el tiempo real). No se combinan. No marca como leído.
+      operationId: obtenerMensajesChat
+      security:
+        - cookieSesion: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 30 } }
+        - { name: antes, in: query, schema: { type: string } }
+        - { name: despues, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Página del historial.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  conversacion: { type: object, properties: { id: { type: string }, estado: { type: string }, noLeidos: { type: integer } } }
+                  mensajes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        direccion: { type: string, enum: [ENTRANTE, SALIENTE] }
+                        remitenteTipo: { type: string }
+                        remitenteId: { type: string, nullable: true }
+                        contenido: { type: string }
+                        estadoEntrega: { type: string }
+                        motivoFalla: { type: string, nullable: true, description: Solo si estadoEntrega es FALLIDO. }
+                        fecha: { type: string, format: date-time }
+                  hayMasAntiguos: { type: boolean }
+                  hayMasNuevos: { type: boolean }
+                  cursorAntes: { type: string, nullable: true }
+                  cursorDespues: { type: string, nullable: true }
+        '400': { description: "`PARAMETRO_INVALIDO` o `CURSOR_INVALIDO`.", content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+        '401': { description: Sin sesión., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+        '403': { description: La conversación no es de tu cartera (`SIN_PERMISO`)., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+        '404': { description: No existe (`NO_ENCONTRADO`)., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+
+  /api/v1/chat/conversaciones/{id}/leida:
+    post:
+      tags: [Monitoreo]
+      summary: Marca una conversación como leída (EQ-133 · HU4-7)
+      description: Idempotente. Pone `noLeidos` en 0, devuelve el total de la cartera y publica `chat.conversacion.leida` solo si había no leídos.
+      operationId: marcarLeidaChat
+      security:
+        - cookieSesion: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Conversación leída.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  conversacion: { type: object, properties: { id: { type: string }, noLeidos: { type: integer } } }
+                  totalNoLeidos: { type: integer }
+        '401': { description: Sin sesión., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+        '403': { description: No es de tu cartera., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+        '404': { description: No existe., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+
   /api/v1/colaboradores:
     get:
       tags: [Colaboradores]

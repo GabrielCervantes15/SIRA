@@ -34,6 +34,7 @@ import { TIPO_ENVIO_SOLICITADO } from './modulos/disparo-automatico/eventos.js';
 import { crearProveedorWhatsAppCloudApi, crearProveedorWhatsAppSimulado, leerConfiguracionCloudApi } from './modulos/whatsapp/index.js';
 import { crearServicioWebhookWhatsApp, leerConfiguracionWebhookWhatsApp, RUTA_WEBHOOK_WHATSAPP } from './modulos/whatsapp/webhook.js';
 import { crearModuloMensajeria } from './modulos/mensajeria/index.js';
+import { crearModuloChat } from './modulos/chat/index.js';
 import { crearGeneradorMensajeReactivacion, ErrorMensajeReactivacion, TITULO_FALLO } from './modulos/disparo-automatico/mensaje-reactivacion.js';
 import { crearServicioVistaPreviaLote } from './modulos/disparo-automatico/vista-previa-lote.js';
 
@@ -216,6 +217,10 @@ export function crearServidor(opciones = {}) {
   // HU4-3/HU4-5 (EQ-129/EQ-131): modelo de mensajería y procesamiento del webhook entrante.
   const moduloMensajeria = opciones.moduloMensajeria || crearModuloMensajeria({
     repositorioMonitoreo: moduloMonitoreo.repositorio, bus: busEventos,
+  });
+  // HU4-7 (EQ-133): endpoints REST del chat (lista por cartera, historial incremental, marcar leída).
+  const moduloChat = opciones.moduloChat || crearModuloChat({
+    repositorioMensajeria: moduloMensajeria.repositorio, repositorioMonitoreo: moduloMonitoreo.repositorio, bus: busEventos, reloj: obtenerFechaReloj,
   });
   // EQ-115 (BASE-11): webhook público de Meta. Solo publica eventos después de
   // verificar el Verify Token (GET) o la firma HMAC del cuerpo original (POST).
@@ -593,6 +598,14 @@ export function crearServidor(opciones = {}) {
           codigo: 'NO_ENCONTRADO',
           mensaje: 'Recurso de conocimiento no encontrado.',
         });
+      }
+
+      // HU4-7 (EQ-133): API del chat. Solo colaboradores; el acceso por cartera lo valida el módulo.
+      if (/^\/api\/(?:v1\/)?chat(?:\/|$)/.test(url.pathname)) {
+        const sesion = obtenerSesion(req);
+        const acceso = verificarAccesoRol(sesion, ['colaborador']);
+        if (acceso) return responderJson(res, acceso.status, { codigo: acceso.codigo, mensaje: acceso.mensaje });
+        if (await moduloChat.enrutador(req, res, { usuario: sesion.usuario })) return;
       }
 
       // Listado general de conversaciones reales de la cartera del colaborador (HU 3 / HU 4).
