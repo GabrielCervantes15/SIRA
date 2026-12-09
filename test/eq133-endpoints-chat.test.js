@@ -149,7 +149,7 @@ test("[EQ-133] sin cursor devuelve los más recientes en orden cronológico; ant
   const r3 = await pedir(e, e.c, { limit: 3, antes: r2.cursorAntes });
   assert.deepEqual(textos(r3), ["m1"]);
   assert.equal(r3.hayMasAntiguos, false);
-  assert.deepEqual(r1.conversacion, { id: e.c.id, estado: "ACTIVA", noLeidos: 4 });
+  assert.deepEqual(r1.conversacion, { id: e.c.id, estado: "ACTIVA", noLeidos: 4, caja: { habilitada: false, motivo: "PRIMERA_RESPUESTA_PENDIENTE" } });
 });
 
 test("[EQ-133] despues devuelve solo lo nuevo (para ponerse al día) y no repite ni pierde mensajes", async () => {

@@ -82,10 +82,14 @@ Los identificadores son opacos; `sim-wa-` identifica datos simulados y no es un 
 `ProcesarEstadosEntregaCasoUso` (módulo Mensajería) consume `whatsapp.webhook.recibido` y:
 
 - El estado **solo avanza** (`PENDIENTE → ENVIADO → ENTREGADO → LEIDO`; se permiten saltos; `FALLIDO` es definitivo). Repeticiones o estados viejos no cambian nada ni republican el evento.
-- Publica `mensajeria.estado_entrega_actualizado` (ver catálogo de eventos) con `conversacionId`, `aspiranteId`, `colaboradorId`, `mensajeId`, `whatsappMessageId`, `estadoAnterior`, `estadoNuevo`, `motivoFalla` y `fecha`.
+- Publica `mensajeria.estado_entrega_actualizado` (ver catálogo de eventos) con `conversacionId`, `aspiranteId`, `colaboradorId`, `mensajeId`, `whatsappMessageId`, `estadoAnterior`, `estadoNuevo`, `motivoFalla`, `fecha` y `cajaDesbloqueada` (EQ-134: `true` solo en el cambio que confirma la primera respuesta de la IA).
 - No modifica la última actividad de la conversación ni `noLeidos`.
 - Si el estado llega **antes** de que se guarde el mensaje (o es de un mensaje del lote de HU1, que vive en Monitoreo), queda pendiente (máx. 500) y se aplica con `aplicarPendientes(whatsappMessageId)`, que HU4-9 debe llamar justo después de guardar un saliente.
 - Mantiene al día `proveedor.registrarEstadoEntrega(...)` (Cloud API) para que `obtenerEstadoEntrega` refleje el webhook.
+
+### 2.3 Caja de texto del colaborador (EQ-134 · HU4-8)
+
+El webhook de estado (2.2) es lo que desbloquea la caja: un HTTP 200 de Meta deja el mensaje `PENDIENTE` y no basta. La regla vive en `src/modulos/mensajeria/dominio/regla-caja.js` (funciones puras `evaluarCaja`, `evaluarPrimeraRespuesta`, `controladorActual`) y se consulta en `GET /api/v1/chat/conversaciones/:id/caja`. EQ-135 debe llamar a `evaluarCaja` antes de enviar el texto del asesor: el frontend nunca decide.
 
 ## 3. Uso desde desarrollo o pruebas
 

@@ -14,6 +14,7 @@
  * del ícono global del chat (HU4-14).
  */
 import { ESTADOS_CONVERSACION, ESTADOS_ABIERTOS } from "../../mensajeria/dominio/repositorio-mensajeria.js";
+import { calcularCaja } from "./caja.js";
 import { ErrorChat, idsCartera, conversacionesDeCartera, sumarNoLeidos, nombreDe, carreraDe, normalizar } from "./cartera.js";
 
 const SEMAFOROS = Object.freeze(["VERDE", "NARANJA", "ROJO"]);
@@ -84,10 +85,14 @@ export class ListarConversacionesCasoUso {
     for (const { conversacion, aspirante } of pagina) {
       const mensajes = await this.mensajeria.listarMensajes(conversacion.id);
       const ultimo = mensajes[mensajes.length - 1] ?? null;
+      const caja = await calcularCaja({
+        repositorioMensajeria: this.mensajeria, repositorioMonitoreo: this.monitoreo, conversacion, mensajes, idInstitucional: params.colaboradorId,
+      });
       conversaciones.push({
         id: conversacion.id,
         estado: conversacion.estado,
         noLeidos: conversacion.noLeidos,
+        caja: { habilitada: caja.habilitada, motivo: caja.motivo },
         fechaUltimaActividad: conversacion.fechaUltimaActividad,
         aspirante: {
           id: aspirante.id, nombre: nombreDe(aspirante), carrera: carreraDe(aspirante),

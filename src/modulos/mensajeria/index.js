@@ -11,6 +11,7 @@ import { ProcesarWebhookEntranteCasoUso, EVENTO_WEBHOOK_RECIBIDO, EVENTO_RESPUES
 import { ProcesarEstadosEntregaCasoUso, EVENTO_ESTADO_ENTREGA_ACTUALIZADO } from "./aplicacion/procesar-estados-entrega.caso-uso.js";
 
 export * from "./dominio/repositorio-mensajeria.js";
+export { MOTIVOS_CAJA, evaluarCaja, evaluarPrimeraRespuesta, controladorActual } from "./dominio/regla-caja.js";
 export { RepositorioMensajeriaMemoria } from "./infraestructura/repositorio-mensajeria-memoria.js";
 export { migrarLegacyAMensajeria } from "./infraestructura/migrar-legacy.js";
 export { ProcesarWebhookEntranteCasoUso, EVENTO_WEBHOOK_RECIBIDO, EVENTO_RESPUESTA_RECIBIDA } from "./aplicacion/procesar-webhook-entrante.caso-uso.js";

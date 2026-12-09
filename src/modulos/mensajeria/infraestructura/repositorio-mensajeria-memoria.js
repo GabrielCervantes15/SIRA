@@ -119,6 +119,10 @@ export class RepositorioMensajeriaMemoria {
     return copiar(conversacion);
   }
 
+  async listarIntervenciones(conversacionId) {
+    return this.intervenciones.filter((i) => i.conversacionId === conversacionId).map(copiar);
+  }
+
   async registrarIntervencion(datos) {
     if (!ACCIONES_INTERVENCION.includes(datos.accion)) throw new Error(`accion inválida: ${datos.accion}`);
     const intervencion = {

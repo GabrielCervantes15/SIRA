@@ -1093,6 +1093,7 @@ paths:
                         id: { type: string }
                         estado: { type: string }
                         noLeidos: { type: integer }
+                        caja: { type: object, description: "`{ habilitada, motivo }` (EQ-134)." }
                         fechaUltimaActividad: { type: string, format: date-time }
                         aspirante: { type: object, properties: { id: { type: string }, nombre: { type: string }, carrera: { type: string }, semaforo: { type: string }, estadoSolicitud: { type: string } } }
                         ultimoMensaje: { type: object, nullable: true, description: Contenido recortado a 140 caracteres. }
@@ -1127,7 +1128,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  conversacion: { type: object, properties: { id: { type: string }, estado: { type: string }, noLeidos: { type: integer } } }
+                  conversacion: { type: object, properties: { id: { type: string }, estado: { type: string }, noLeidos: { type: integer }, caja: { type: object, description: "`{ habilitada, motivo }` (EQ-134)." } } }
                   mensajes:
                     type: array
                     items:
@@ -1173,6 +1174,51 @@ paths:
         '401': { description: Sin sesión., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
         '403': { description: No es de tu cartera., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
         '404': { description: No existe., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+
+  /api/v1/chat/conversaciones/{id}/caja:
+    get:
+      tags: [Monitoreo]
+      summary: Estado de la caja de texto del colaborador (EQ-134 · HU4-8)
+      description: |
+        La regla se calcula en servidor (EQ-127 §4.13). La caja se habilita cuando existe una salida `BOT_IA`
+        posterior al primer mensaje del aspirante y WhatsApp la confirmó por webhook (`ENVIADO`, `ENTREGADO` o `LEIDO`).
+        `PENDIENTE` (HTTP 200 de Meta) y `FALLIDO` no desbloquean; tampoco los automáticos del lote que el aspirante
+        nunca contestó. También se bloquea si la conversación está `CERRADA` o si otra persona tiene el control.
+        `ventanaAtencion` es informativa (24 h desde el último mensaje del aspirante) y no altera `habilitada`.
+        La misma información viaja como `caja` en la lista de conversaciones y en `conversacion` del historial.
+      operationId: obtenerCajaChat
+      security:
+        - cookieSesion: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Estado de la caja.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  conversacionId: { type: string }
+                  estadoConversacion: { type: string }
+                  caja:
+                    type: object
+                    properties:
+                      habilitada: { type: boolean }
+                      motivo:
+                        type: string
+                        nullable: true
+                        enum: [SIN_RESPUESTA_DEL_ASPIRANTE, PRIMERA_RESPUESTA_PENDIENTE, PRIMERA_RESPUESTA_FALLIDA, CONVERSACION_CERRADA, OTRO_ACTOR_TIENE_EL_CONTROL, SIN_PERMISO]
+                      mensaje: { type: string, nullable: true, description: Texto para mostrar al colaborador cuando está bloqueada. }
+                  ventanaAtencion:
+                    type: object
+                    properties:
+                      abierta: { type: boolean }
+                      ultimoEntranteEn: { type: string, format: date-time, nullable: true }
+                      cierraEn: { type: string, format: date-time, nullable: true }
+        '401': { description: Sin sesión., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+        '403': { description: Rol sin permiso o conversación de otra cartera (`SIN_PERMISO`)., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+        '404': { description: No existe (`NO_ENCONTRADO`)., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
 
   /api/v1/colaboradores:
     get:

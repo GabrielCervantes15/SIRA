@@ -19,6 +19,7 @@
 import { randomUUID } from "node:crypto";
 import { extraerEstadosEntrega } from "../../whatsapp/estados-entrega.js";
 import { transicionEstadoEntregaValida } from "../../whatsapp/interfaz.js";
+import { evaluarPrimeraRespuesta } from "../dominio/regla-caja.js";
 
 export const EVENTO_WEBHOOK_RECIBIDO = "whatsapp.webhook.recibido";
 export const EVENTO_ESTADO_ENTREGA_ACTUALIZADO = "mensajeria.estado_entrega_actualizado";
@@ -107,6 +108,12 @@ export class ProcesarEstadosEntregaCasoUso {
 
     if (this.bus) {
       const conversacion = await this.mensajeria.obtenerConversacionPorId(mensaje.conversacionId);
+      // EQ-134: ¿este cambio fue el que confirmó la primera respuesta de la IA? (la caja se desbloquea)
+      const mensajesAhora = await this.mensajeria.listarMensajes(mensaje.conversacionId);
+      const despues = evaluarPrimeraRespuesta(mensajesAhora).confirmada;
+      const antes = evaluarPrimeraRespuesta(
+        mensajesAhora.map((m) => (m.id === mensaje.id ? { ...m, estadoEntrega: mensaje.estadoEntrega } : m)),
+      ).confirmada;
       await this.bus.publicar(EVENTO_ESTADO_ENTREGA_ACTUALIZADO, {
         // Determinista: la misma transición del mismo mensaje siempre es el mismo evento.
         eventId: `${whatsappMessageId}:${datos.estadoEntrega}`,
@@ -123,6 +130,9 @@ export class ProcesarEstadosEntregaCasoUso {
           estadoNuevo: datos.estadoEntrega,
           motivoFalla: datos.motivoFalla,
           fecha: datos.fechaActualizacion,
+          // true solo en el cambio que confirmó la primera respuesta de la IA (EQ-134): el SSE puede
+          // avisar «caja habilitada» sin recalcular. Para el estado actual, usar evaluarCaja.
+          cajaDesbloqueada: despues && !antes,
         },
       }).catch(() => {});
     }

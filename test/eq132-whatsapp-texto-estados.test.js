@@ -252,7 +252,7 @@ test("[EQ-132] aplica el estado, publica el evento con la cartera y no toca acti
   assert.equal(eventos.length, 1);
   assert.deepEqual(eventos[0].datos, {
     conversacionId: conv.id, aspiranteId: "asp-1", colaboradorId: "col-1", mensajeId: (await mensaje("wamid.1")).id,
-    whatsappMessageId: "wamid.1", estadoAnterior: "PENDIENTE", estadoNuevo: "ENVIADO", motivoFalla: null, fecha: AHORA.toISOString(),
+    whatsappMessageId: "wamid.1", estadoAnterior: "PENDIENTE", estadoNuevo: "ENVIADO", motivoFalla: null, fecha: AHORA.toISOString(), cajaDesbloqueada: false,
   });
   assert.equal(eventos[0].eventId, "wamid.1:ENVIADO");
   assert.deepEqual(await repo.obtenerConversacionPorId(conv.id), antes, "un estado no es actividad del aspirante");

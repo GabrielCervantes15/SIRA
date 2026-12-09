@@ -4,6 +4,7 @@
  *   GET  /conversaciones                        lista de la cartera (filtros + paginación)
  *   GET  /conversaciones/:id/mensajes           historial incremental (limit, antes, despues)
  *   POST /conversaciones/:id/leida              marcar como leída
+ *   GET  /conversaciones/:id/caja               estado de la caja de texto (EQ-134)
  *
  * La sesión y el rol se verifican en el servidor antes de llegar aquí; este enrutador
  * recibe `contexto.usuario`.
@@ -15,7 +16,7 @@ function responder(res, status, payload) {
   res.end(JSON.stringify(payload));
 }
 
-export function crearEnrutadorChat({ listarConversaciones, obtenerMensajes, marcarLeida }) {
+export function crearEnrutadorChat({ listarConversaciones, obtenerMensajes, marcarLeida, obtenerCaja }) {
   return async function despacharChat(req, res, contexto = {}) {
     const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
     const ruta = url.pathname.replace(/^\/api\/v1\/chat/, "").replace(/^\/api\/chat/, "").replace(/\/+$/, "");
@@ -23,10 +24,11 @@ export function crearEnrutadorChat({ listarConversaciones, obtenerMensajes, marc
 
     const rutaMensajes = ruta.match(/^\/conversaciones\/([^/]+)\/mensajes$/);
     const rutaLeida = ruta.match(/^\/conversaciones\/([^/]+)\/leida$/);
+    const rutaCaja = ruta.match(/^\/conversaciones\/([^/]+)\/caja$/);
     const esLista = ruta === "/conversaciones";
-    if (!(esLista || rutaMensajes || rutaLeida)) return false;
+    if (!(esLista || rutaMensajes || rutaLeida || rutaCaja)) return false;
 
-    const permitido = esLista || rutaMensajes ? "GET" : "POST";
+    const permitido = rutaLeida ? "POST" : "GET";
     if (req.method !== permitido) {
       res.setHeader?.("Allow", permitido);
       responder(res, 405, { codigo: "METODO_NO_PERMITIDO", mensaje: `Usa ${permitido} en esta ruta.` });
@@ -42,11 +44,12 @@ export function crearEnrutadorChat({ listarConversaciones, obtenerMensajes, marc
         }));
       } else {
         let conversacionId;
-        try { conversacionId = decodeURIComponent((rutaMensajes || rutaLeida)[1]); }
+        try { conversacionId = decodeURIComponent((rutaMensajes || rutaLeida || rutaCaja)[1]); }
         catch { throw new ErrorChat(400, "PARAMETRO_INVALIDO", "Identificador de conversación inválido."); }
-        responder(res, 200, rutaMensajes
-          ? await obtenerMensajes.ejecutar({ colaboradorId, conversacionId, limit: q.get("limit"), antes: q.get("antes"), despues: q.get("despues") })
-          : await marcarLeida.ejecutar({ colaboradorId, conversacionId }));
+        if (rutaCaja) responder(res, 200, await obtenerCaja.ejecutar({ colaboradorId, conversacionId, rol: contexto.usuario?.rol }));
+        else if (rutaMensajes) {
+          responder(res, 200, await obtenerMensajes.ejecutar({ colaboradorId, conversacionId, limit: q.get("limit"), antes: q.get("antes"), despues: q.get("despues") }));
+        } else responder(res, 200, await marcarLeida.ejecutar({ colaboradorId, conversacionId }));
       }
     } catch (error) {
       if (error instanceof ErrorChat) responder(res, error.status, { codigo: error.codigo, mensaje: error.message });

@@ -9,6 +9,7 @@
  * así no se pierden ni repiten mensajes con la misma hora. Consultar el historial NO marca como leído.
  */
 import { ErrorChat, cargarConversacionAutorizada } from "./cartera.js";
+import { calcularCaja } from "./caja.js";
 
 export function mensajePublico(m) {
   return {
@@ -61,8 +62,14 @@ export class ObtenerMensajesCasoUso {
     }
     const pagina = todos.slice(inicio, fin);
 
+    const caja = await calcularCaja({
+      repositorioMensajeria: this.mensajeria, repositorioMonitoreo: this.monitoreo, conversacion, mensajes: todos, idInstitucional: params.colaboradorId,
+    });
     return {
-      conversacion: { id: conversacion.id, estado: conversacion.estado, noLeidos: conversacion.noLeidos },
+      conversacion: {
+        id: conversacion.id, estado: conversacion.estado, noLeidos: conversacion.noLeidos,
+        caja: { habilitada: caja.habilitada, motivo: caja.motivo },
+      },
       mensajes: pagina.map(mensajePublico),
       hayMasAntiguos: inicio > 0,
       hayMasNuevos: fin < todos.length,

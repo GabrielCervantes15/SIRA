@@ -70,4 +70,5 @@ export const METODOS_REPOSITORIO_MENSAJERIA = Object.freeze([
   "asignarColaborador",           // (conversacionId, colaboradorId) → Conversacion
   "marcarLeida",                  // (conversacionId) → Conversacion — noLeidos = 0
   "registrarIntervencion",        // (datosIntervencion) → Intervencion
+  "listarIntervenciones",         // (conversacionId) → Intervencion[], de la más antigua a la más reciente (EQ-134)
 ]);
