@@ -19,6 +19,7 @@ export { crearCierreAlertasPorEstado } from "./aplicacion/cerrar-alertas-por-est
 export { presentarAlerta, tiempoTranscurrido } from "./aplicacion/presentar-alerta.js";
 export * from "./aplicacion/consumir-eventos-hu4.js";
 export * from "./aplicacion/detectar-inactividad.js";
+export { demoAlertasActiva, sembrarAlertasDemo } from "./aplicacion/sembrar-alertas-demo.js";
 export { crearEnrutadorAlertas, RUTA_ALERTAS } from "./infraestructura/rutas-alertas.js";
 
 /**

@@ -10,6 +10,7 @@ import { aspiranteDesdeUrl, urlConAspirante } from "./expediente-url.js";
 import { inicialesUsuario } from "./usuario.js";
 import { inicializarConfiguracionMensajes } from "./configuracion-mensajes.js";
 import { inicializarEnvioMensajes } from "./envio-mensajes.js";
+import { inicializarPanelAlertas } from "./panel-alertas.js";
 import {
   botonEnviarDeshabilitado, debeRemarcarse, filtrosDesdeFormulario, resumenEnvio,
   TEXTO_ERROR_VISTA_PREVIA, TEXTO_FUERA_DE_HORARIO, textoConfirmacion, textoConteo,
@@ -626,6 +627,17 @@ async function iniciar() {
 
     inicializarEnvioMensajes({
       esAdministrador: sesion.usuario?.rol === "administrador",
+    });
+
+    // HU5-9 (EQ-169): alertas de la cartera; al dar clic se abre el chat del aspirante.
+    inicializarPanelAlertas({
+      api,
+      contenedor: $("panel-alertas"),
+      esColaborador: sesion.usuario?.rol === "colaborador",
+      abrirConversacion: async (aspiranteId) => {
+        await abrirPanel(aspiranteId);
+        seleccionarPestana("chat");
+      },
     });
 
     // EQ-71: los dos roles ven el listado de colaboradores.

@@ -2,7 +2,7 @@
 
 **Reglas de origen:** `docs/EQ-161_HU5-1_definicion_funcional.md` (EQ-161), propuesta operativa del equipo.
 **Migración:** `docker/postgres/migrations/12_alertas.sql`. Usa el número 12 porque ya hay dos migraciones 11.
-**Código:** `src/modulos/alertas/`, con el dominio, un repositorio en memoria y otro en PostgreSQL, el cierre automático (EQ-166), los endpoints (EQ-167) el consumidor de eventos de HU 4 (EQ-164) y la detección de inactividad (EQ-165).
+**Código:** `src/modulos/alertas/`, con el dominio, un repositorio en memoria y otro en PostgreSQL, el cierre automático (EQ-166), los endpoints (EQ-167) el consumidor de eventos de HU 4 (EQ-164) la detección de inactividad (EQ-165) y el panel de la pantalla principal (EQ-169).
 
 El desglose original decía «pendiente, atendida, descartada, eliminada». EQ-161 cambió «eliminada» por **cerrada automáticamente**: la alerta no se borra al aceptar o rechazar al aspirante, se cierra y conserva su trazabilidad.
 
@@ -160,7 +160,29 @@ Están en `infraestructura/rutas-alertas.js` y también documentados en `docs/ap
   - **Dónde corre:** solo en el servidor real (`src/index.js` usa `programarTareas: true`), no en las pruebas que crean servidores. Se detiene al cerrar el servidor.
 - **Con los datos semilla:** hoy no genera alertas. Los 4 aspirantes semilla con más de 7 días sin escribir ya están aceptados o rechazados. Se verá con mensajes nuevos del webhook o del simulador (EQ-130).
 
-## 8. Lo que queda para los siguientes tickets
+## 8. Panel de alertas en la pantalla principal (EQ-169 · HU5-9)
+
+El panel está en la columna izquierda de **Aspirantes**, debajo de «Mensajes automáticos», con el diseño del prototipo EQ-162.
+- **Código:** `frontend/js/panel-alertas.js` (pantalla), `frontend/js/alertas-logica.js` (textos, contador y tiempo relativo, sin DOM) y `frontend/css/alertas.css`.
+- **Contenido:** encabezado con campana y contador («4 pendientes»), y la lista en el orden del servidor: solicitud humana, contingencia e inactividad, de la más antigua a la más reciente.
+  - **Textos de cada tarjeta:**
+    - Solicitud humana: «**Nombre** solicitó comunicarse con un colaborador.»
+    - Contingencia: «**Nombre** realizó una consulta que el asistente no pudo responder.»
+    - Inactividad: «**Nombre** lleva siete días sin enviar mensajes.»
+  - **Motivo complementario:** se muestra en una línea aparte.
+  - **Tiempo relativo:** se recalcula cada minuto.
+- **Clic:** abre el expediente del aspirante en la pestaña **Chat**. Abrir no atiende la alerta (RN-HU5-13). El menú de cada alerta es EQ-170.
+- **Estados:** «Cargando alertas…», «No tienes alertas pendientes.» y error con **Reintentar**. Si una consulta posterior falla, se queda la última lista.
+- **Quién lo ve:** solo el colaborador. El administrador no tiene cartera, así que el panel se oculta.
+- **Tiempo real:** el canal SSE de HU 4 (EQ-139) todavía no está. Mientras tanto, el panel usa el **sondeo de respaldo** del ADR de BASE-15:
+  - Consulta cada 20 s con la pestaña visible y al volver a la pestaña.
+  - También consulta cuando otra parte de la app dispara `window.dispatchEvent(new Event("sira:alertas-cambiaron"))`.
+  - Las alertas nuevas se resaltan un momento.
+
+  Cuando exista el SSE, basta con llamar a `refrescar()` al recibir el evento.
+- **Alertas de demostración:** con `SIRA_ALERTAS_DEMO=true` en `.env` (nunca en producción), al arrancar se crean hasta 4 alertas por colaborador con aspirantes en trámite: dos solicitudes humanas (una combinada con contingencia), una contingencia y una inactividad. Sirven para revisar el panel en localhost sin WhatsApp real.
+
+## 9. Lo que queda para los siguientes tickets
 
 - **EQ-137 (bot):** publicar `mensajeria.contingencia_bot_registrada` con los datos de la sección 6 para que se creen las alertas de contingencia.
 - **EQ-168:** registrar el descarte en la línea de tiempo del expediente (HU 3).

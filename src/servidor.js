@@ -3,7 +3,7 @@ import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { crearProveedorAutenticacionSimulado, ErrorAutenticacion } from './modulos/autenticacion/index.js';
 import { crearModuloConocimiento } from './modulos/conocimiento/index.js';
 import { crearModuloMonitoreo } from './modulos/monitoreo/index.js';
@@ -29,7 +29,7 @@ import { crearColaEnvioCorreo } from './modulos/disparo-automatico/aplicacion/co
 import { crearServicioCorreoSimulado } from './modulos/notificaciones/servicio-correo-simulado.js';
 import { crearRelojDesdeEntorno, crearRelojDesdeFuncion } from './compartido/tiempo/reloj.js';
 import { crearEnrutadorReloj } from './compartido/tiempo/rutas-reloj.js';
-import { crearEnrutadorAlertas, crearModuloAlertas, programarDeteccionInactividad } from './modulos/alertas/index.js';
+import { crearEnrutadorAlertas, crearModuloAlertas, demoAlertasActiva, programarDeteccionInactividad, sembrarAlertasDemo } from './modulos/alertas/index.js';
 import { TIPO_ENVIO_SOLICITADO } from './modulos/disparo-automatico/eventos.js';
 import { crearProveedorWhatsAppCloudApi, crearProveedorWhatsAppSimulado, leerConfiguracionCloudApi } from './modulos/whatsapp/index.js';
 import { crearServicioWebhookWhatsApp, leerConfiguracionWebhookWhatsApp, RUTA_WEBHOOK_WHATSAPP } from './modulos/whatsapp/webhook.js';
@@ -391,6 +391,16 @@ export function crearServidor(opciones = {}) {
     buscarUltimosEntrantes: (filtro) => moduloMensajeria.repositorio.ultimosEntrantesPorAspirante(filtro),
     zonaHoraria: () => moduloMensajes.obtenerConfiguracionVigente?.()?.zonaHoraria,
   });
+  // HU5-9 (EQ-169): alertas de demostración para revisar el panel (SIRA_ALERTAS_DEMO=true, nunca en producción).
+  if (opciones.alertasDemo ?? demoAlertasActiva(process.env)) {
+    sembrarAlertasDemo({
+      repositorio: moduloAlertas.repositorio,
+      aspirantes: moduloMonitoreo.repositorio.aspirantes || [],
+      idInstitucionalDe: (alias) => moduloMonitoreo.repositorio.idInstitucionalDe?.(alias) ?? alias,
+      reloj: obtenerFechaReloj,
+      generarId: randomUUID,
+    }).catch((error) => console.error(`[alertas] no se pudieron crear las alertas de demostración: ${error.message}`));
+  }
   // La tarea programada solo corre en el servidor real (src/index.js) o si una prueba la pide.
   const tareaInactividad = opciones.programarTareas && moduloAlertas.inactividad
     ? programarDeteccionInactividad(moduloAlertas.inactividad, { bus: busEventos, ...(opciones.tareaInactividad || {}) })

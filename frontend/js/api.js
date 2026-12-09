@@ -88,6 +88,11 @@ export const api = {
     return { nombre: respuesta.usuario?.nombreCompleto ?? "Usuario SIRA", usuario: respuesta.usuario };
   },
   cerrarSesion: () => pedir("/api/v1/auth/logout", {}, { method: "POST" }),
+  // HU 5 (EQ-167/EQ-169): alertas de la cartera del colaborador.
+  alertas: {
+    listar: (params = {}) => pedir("/api/v1/alertas", params),
+    contador: () => pedir("/api/v1/alertas/contador"),
+  },
   // HU 9 (EQ-109, EQ-110): configuración de envío, solo administrador.
   // HU 8 (EQ-98, EQ-99): catálogo de mensajes predefinidos de la IA.
   mensajesIA: {
