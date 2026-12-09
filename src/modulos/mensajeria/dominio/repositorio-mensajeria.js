@@ -54,6 +54,18 @@ export const ACCIONES_INTERVENCION = Object.freeze(["TOMAR", "ENVIAR", "DEVOLVER
  */
 
 /**
+ * @typedef {Object} SolicitudHumana  (EQ-136) Una por ciclo de atención: su `id` es el `cicloId` que usa HU5 para no duplicar alertas.
+ * @property {string} id
+ * @property {string} conversacionId
+ * @property {string} aspiranteId
+ * @property {string} mensajeId             Mensaje entrante que la originó (único: un mensaje no abre dos ciclos).
+ * @property {string|null} expresion        Expresión aprobada que coincidió, o null si la confirmó el aspirante.
+ * @property {"EXPRESION"|"CONFIRMACION"} origen
+ * @property {string} fecha                 ISO 8601 del mensaje del aspirante.
+ * @property {string} registradaEn          ISO 8601 de cuando SIRA la registró.
+ */
+
+/**
  * Métodos que debe cumplir cualquier implementación (memoria o Postgres).
  * Sigue el mismo patrón que dominio/repositorio-colaboradores.js.
  */
@@ -70,5 +82,8 @@ export const METODOS_REPOSITORIO_MENSAJERIA = Object.freeze([
   "asignarColaborador",           // (conversacionId, colaboradorId) → Conversacion
   "marcarLeida",                  // (conversacionId) → Conversacion — noLeidos = 0
   "registrarIntervencion",        // (datosIntervencion) → Intervencion
+  "registrarSolicitudHumana",     // ({ conversacionId, aspiranteId, mensajeId, expresion, origen, fecha }) → SolicitudHumana; idempotente por mensajeId (EQ-136)
+  "obtenerSolicitudHumanaPorMensaje", // (mensajeId) → SolicitudHumana|null (EQ-136)
+  "listarSolicitudesHumanas",     // (conversacionId) → SolicitudHumana[], de la más antigua a la más reciente (EQ-136)
   "listarIntervenciones",         // (conversacionId) → Intervencion[], de la más antigua a la más reciente (EQ-134)
 ]);

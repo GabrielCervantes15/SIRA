@@ -7,10 +7,11 @@ const copiar = (o) => (o ? { ...o } : o);
 
 /** Implementación en memoria del modelo de Mensajería (EQ-129). Ver dominio/repositorio-mensajeria.js. */
 export class RepositorioMensajeriaMemoria {
-  constructor({ conversaciones = [], mensajes = [], intervenciones = [], reloj } = {}) {
+  constructor({ conversaciones = [], mensajes = [], intervenciones = [], solicitudesHumanas = [], reloj } = {}) {
     this.conversaciones = new Map(conversaciones.map((c) => [c.id, { ...c }]));
     this.mensajes = mensajes.map((m) => ({ ...m }));
     this.intervenciones = intervenciones.map((i) => ({ ...i }));
+    this.solicitudesHumanas = solicitudesHumanas.map((x) => ({ ...x }));
     this.reloj = reloj || (() => new Date());
   }
 
@@ -117,6 +118,32 @@ export class RepositorioMensajeriaMemoria {
     if (!conversacion) throw new Error(`No existe la conversación ${conversacionId}.`);
     conversacion.noLeidos = 0;
     return copiar(conversacion);
+  }
+
+  /** Idempotente por mensajeId: registrar dos veces el mismo mensaje devuelve la solicitud original. */
+  async registrarSolicitudHumana(datos) {
+    for (const campo of ["conversacionId", "aspiranteId", "mensajeId"]) {
+      if (!datos?.[campo]) throw new Error(`registrarSolicitudHumana requiere ${campo}.`);
+    }
+    if (!this.conversaciones.has(datos.conversacionId)) throw new Error(`No existe la conversación ${datos.conversacionId}.`);
+    const existente = this.solicitudesHumanas.find((x) => x.mensajeId === datos.mensajeId);
+    if (existente) return copiar(existente);
+    const ahora = this.reloj().toISOString();
+    const solicitud = {
+      id: randomUUID(), conversacionId: datos.conversacionId, aspiranteId: datos.aspiranteId, mensajeId: datos.mensajeId,
+      expresion: datos.expresion ?? null, origen: datos.origen === "CONFIRMACION" ? "CONFIRMACION" : "EXPRESION",
+      fecha: datos.fecha || ahora, registradaEn: ahora,
+    };
+    this.solicitudesHumanas.push(solicitud);
+    return copiar(solicitud);
+  }
+
+  async obtenerSolicitudHumanaPorMensaje(mensajeId) {
+    return copiar(this.solicitudesHumanas.find((x) => x.mensajeId === mensajeId)) ?? null;
+  }
+
+  async listarSolicitudesHumanas(conversacionId) {
+    return this.solicitudesHumanas.filter((x) => x.conversacionId === conversacionId).map(copiar);
   }
 
   async listarIntervenciones(conversacionId) {

@@ -8,6 +8,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { RepositorioMensajeriaMemoria } from "./infraestructura/repositorio-mensajeria-memoria.js";
 import { migrarLegacyAMensajeria } from "./infraestructura/migrar-legacy.js";
 import { ProcesarWebhookEntranteCasoUso, EVENTO_WEBHOOK_RECIBIDO, EVENTO_RESPUESTA_RECIBIDA } from "./aplicacion/procesar-webhook-entrante.caso-uso.js";
+import { RegistrarSolicitudHumanaCasoUso, EVENTO_SOLICITUD_HUMANA_REGISTRADA, EVENTO_SOLICITUD_HUMANA_AMBIGUA } from "./aplicacion/registrar-solicitud-humana.caso-uso.js";
 import { ProcesarEstadosEntregaCasoUso, EVENTO_ESTADO_ENTREGA_ACTUALIZADO } from "./aplicacion/procesar-estados-entrega.caso-uso.js";
 
 export * from "./dominio/repositorio-mensajeria.js";
@@ -15,6 +16,8 @@ export { MOTIVOS_CAJA, evaluarCaja, evaluarPrimeraRespuesta, controladorActual }
 export { RepositorioMensajeriaMemoria } from "./infraestructura/repositorio-mensajeria-memoria.js";
 export { migrarLegacyAMensajeria } from "./infraestructura/migrar-legacy.js";
 export { ProcesarWebhookEntranteCasoUso, EVENTO_WEBHOOK_RECIBIDO, EVENTO_RESPUESTA_RECIBIDA } from "./aplicacion/procesar-webhook-entrante.caso-uso.js";
+export { RegistrarSolicitudHumanaCasoUso, EVENTO_SOLICITUD_HUMANA_REGISTRADA, EVENTO_SOLICITUD_HUMANA_AMBIGUA } from "./aplicacion/registrar-solicitud-humana.caso-uso.js";
+export { detectarSolicitudHumana, normalizarTexto, EXPRESIONES_APROBADAS, RESULTADOS_DETECCION } from "./dominio/detector-solicitud-humana.js";
 export { ProcesarEstadosEntregaCasoUso, EVENTO_ESTADO_ENTREGA_ACTUALIZADO } from "./aplicacion/procesar-estados-entrega.caso-uso.js";
 
 /**
@@ -58,5 +61,11 @@ export function crearModuloMensajeria(opciones = {}) {
   });
   if (opciones.bus) procesarEstadosEntrega.suscribir(opciones.bus);
 
-  return { repositorio, procesarWebhookEntrante, procesarEstadosEntrega };
+  // HU4-10 / EQ-136: solicitud de contacto humano. Reacciona a cada entrante que publica EQ-131.
+  const registrarSolicitudHumana = new RegistrarSolicitudHumanaCasoUso({
+    repositorioMensajeria: repositorio, repositorioMonitoreo: opciones.repositorioMonitoreo, bus: opciones.bus, reloj: opciones.reloj,
+  });
+  if (opciones.bus) registrarSolicitudHumana.suscribir(opciones.bus);
+
+  return { repositorio, procesarWebhookEntrante, procesarEstadosEntrega, registrarSolicitudHumana };
 }

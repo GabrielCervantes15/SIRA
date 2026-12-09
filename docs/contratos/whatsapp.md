@@ -91,6 +91,18 @@ Los identificadores son opacos; `sim-wa-` identifica datos simulados y no es un 
 
 El webhook de estado (2.2) es lo que desbloquea la caja: un HTTP 200 de Meta deja el mensaje `PENDIENTE` y no basta. La regla vive en `src/modulos/mensajeria/dominio/regla-caja.js` (funciones puras `evaluarCaja`, `evaluarPrimeraRespuesta`, `controladorActual`) y se consulta en `GET /api/v1/chat/conversaciones/:id/caja`. EQ-135 debe llamar a `evaluarCaja` antes de enviar el texto del asesor: el frontend nunca decide.
 
+### 2.4 Solicitud de contacto humano (EQ-136 · HU4-10)
+
+`detectarSolicitudHumana(texto)` (`src/modulos/mensajeria/dominio/detector-solicitud-humana.js`) devuelve `SOLICITUD`, `AMBIGUA` o `NINGUNA` según EQ-127 §4.8:
+
+- **Lista blanca de nueve expresiones completas** (`EXPRESIONES_APROBADAS`). Un sinónimo nuevo no se reconoce solo: hay que aprobarlo y agregarlo a esa lista.
+- Se normaliza (mayúsculas, acentos, signos, espacios) y la expresión puede ir dentro de un mensaje más largo. El mensaje original se guarda intacto.
+- **Negación:** «no», «ya no», «nunca», «tampoco» o «sin» justo antes de la expresión la anulan («No necesito hablar con un asesor» no es solicitud); la expresión 7 («No quiero hablar con el asistente automático») sí lo es.
+- **Ambigua:** un término humano (persona, asesor, colaborador, humano, alguien) con un verbo de contacto que no sea expresión aprobada («¿El asesor está disponible?»). No cambia el estado: se publica `mensajeria.solicitud_humana_ambigua` para que el bot pida confirmación.
+- Solo se analizan los primeros 2000 caracteres y solo mensajes de texto del aspirante.
+
+`RegistrarSolicitudHumanaCasoUso` reacciona a `mensajeria.respuesta_recibida` (EQ-131). Con una solicitud desde `ACTIVA`: pasa a `PENDIENTE_ASESOR`, guarda **una** `SolicitudHumana` (su `id` es el `cicloId`) y publica `mensajeria.solicitud_humana_registrada` para HU5. Repetirla mientras está pendiente o con un colaborador atendiendo no duplica nada; tras «Devolver a la IA» una solicitud nueva abre un ciclo nuevo. No envía texto al aspirante (confirmación y FAQ son del bot, EQ-137; la hora de apertura, EQ-138).
+
 ## 3. Uso desde desarrollo o pruebas
 
 ```js
