@@ -2,7 +2,7 @@
 
 **Reglas de origen:** `docs/EQ-161_HU5-1_definicion_funcional.md` (EQ-161), propuesta operativa del equipo.
 **Migración:** `docker/postgres/migrations/12_alertas.sql`. Usa el número 12 porque ya hay dos migraciones 11.
-**Código:** `src/modulos/alertas/`, con el dominio, un repositorio en memoria y otro en PostgreSQL, el cierre automático (EQ-166) y los endpoints (EQ-167).
+**Código:** `src/modulos/alertas/`, con el dominio, un repositorio en memoria y otro en PostgreSQL, el cierre automático (EQ-166), los endpoints (EQ-167) y el consumidor de eventos de HU 4 (EQ-164).
 
 El desglose original decía «pendiente, atendida, descartada, eliminada». EQ-161 cambió «eliminada» por **cerrada automáticamente**: la alerta no se borra al aceptar o rechazar al aspirante, se cierra y conserva su trazabilidad.
 
@@ -119,9 +119,26 @@ Están en `infraestructura/rutas-alertas.js` y también documentados en `docs/ap
   - El registro del descarte en la línea de tiempo del expediente es EQ-168.
   - La bandeja sin asignar del administrador queda para cuando se defina quién la atiende (EQ-161 §3.1).
 
-## 6. Lo que queda para los siguientes tickets
+## 6. Consumidor de eventos de HU 4 (EQ-164 · HU5-4)
 
-- **EQ-164:** el consumidor de eventos usa `crearAlerta` y `registrar`. Hace falta el nombre técnico de los eventos de solicitud humana y contingencia (BASE-14). Todavía no están en `docs/eventos/catalogo-eventos-bus.md`.
+`aplicacion/consumir-eventos-hu4.js` sigue el mismo patrón que el consumidor de resultados de HU 1 (EQ-87): escucha el bus, nunca lo deja caer y no duplica alertas, porque usa las llaves de EQ-163.
+
+| Evento | Qué hace |
+|---|---|
+| `mensajeria.solicitud_humana_registrada` (EQ-136) | Crea `SOLICITUD_HUMANA`, una por `cicloId`. Guarda la expresión y el origen en `detalle`. |
+| `mensajeria.contingencia_bot_registrada` (contrato propuesto; lo publicará EQ-137) | Crea `CONTINGENCIA_BOT`, una por mensaje. Si ese mensaje también pidió atención humana, se combina en la misma alerta. |
+| `chat.conversacion.tomada` (EQ-135) | Atiende la `SOLICITUD_HUMANA` pendiente de esa conversación (`TOMAR_CONVERSACION`). |
+| `mensajeria.estado_entrega_actualizado` (EQ-132) | Si un mensaje del **colaborador** pasa a `ENVIADO` (o `ENTREGADO`/`LEIDO` sin haber pasado por ENVIADO), atiende las de `CONTINGENCIA_BOT` e `INACTIVIDAD` del aspirante cuyo origen sea anterior a la respuesta (`RESPUESTA_ENVIADA`). Un envío fallido o un mensaje del bot no cuentan. |
+
+**Detalles:**
+- **Destino:** el servidor busca al aspirante en Monitoreo y convierte su colaborador (`colab-001`) al ID institucional (`00000252115`) con `idInstitucionalDe`. Si no tiene colaborador, la alerta va a la bandeja del campus del aspirante.
+- **Fechas:** `ocurrioEn` es la hora del mensaje del aspirante; si viene en el futuro por un reloj desfasado, se usa la hora de registro.
+- **Errores:** un evento con datos incompletos se omite. Un fallo del almacenamiento se registra con `console.error` y no detiene el bus.
+- **De punta a punta:** una prueba sigue todo el camino. El aspirante escribe «Quiero hablar con una persona» por el webhook de WhatsApp, la alerta aparece en `GET /api/v1/alertas` y, al tomar la conversación desde el chat, queda atendida.
+
+## 7. Lo que queda para los siguientes tickets
+
+- **EQ-137 (bot):** publicar `mensajeria.contingencia_bot_registrada` con los datos de la sección 6 para que se creen las alertas de contingencia.
 - **EQ-165:** la tarea de inactividad usa `superaUmbralInactividad` y la llave del episodio, y escucha `sistema.reloj.cambiado` (BASE-17).
 - **EQ-168:** registrar el descarte en la línea de tiempo del expediente (HU 3).
 - **Sin decidir (EQ-161 §3.1):** el destino de las alertas de contingencia e inactividad cuando el aspirante no tiene colaborador asignado. El modelo ya soporta la bandeja por campus.

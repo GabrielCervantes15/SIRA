@@ -378,6 +378,15 @@ export function crearServidor(opciones = {}) {
   const moduloAlertas = opciones.moduloAlertas || crearModuloAlertas({
     repositorio: opciones.repositorioAlertas, bus: busEventos, reloj: obtenerFechaReloj,
     registrarError: (mensaje) => console.error(mensaje),
+    // EQ-164: la alerta va al colaborador vigente del aspirante (ID institucional) o a su campus.
+    resolverDestino: async (aspiranteId, colaboradorIdEvento) => {
+      const aspirante = await moduloMonitoreo.repositorio.obtenerAspirantePorId?.(aspiranteId);
+      const alias = aspirante?.colaboradorId ?? colaboradorIdEvento ?? null;
+      const colaboradorId = alias ? (moduloMonitoreo.repositorio.idInstitucionalDe?.(alias) ?? alias) : null;
+      return { colaboradorId, campus: aspirante?.campus ?? null };
+    },
+    obtenerMensaje: async (conversacionId, mensajeId) => (
+      await moduloMensajeria.repositorio.listarMensajes(String(conversacionId))).find((m) => m.id === mensajeId) ?? null,
   });
 
   // EQ-87 (HU1-11): consume los resultados (enviado, fallido, diferido): conteo de notificados,
