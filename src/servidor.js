@@ -3,7 +3,7 @@ import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { crearProveedorAutenticacionSimulado, ErrorAutenticacion } from './modulos/autenticacion/index.js';
 import { crearModuloConocimiento } from './modulos/conocimiento/index.js';
 import { crearModuloMonitoreo } from './modulos/monitoreo/index.js';
@@ -29,7 +29,7 @@ import { crearColaEnvioCorreo } from './modulos/disparo-automatico/aplicacion/co
 import { crearServicioCorreoSimulado } from './modulos/notificaciones/servicio-correo-simulado.js';
 import { crearRelojDesdeEntorno, crearRelojDesdeFuncion } from './compartido/tiempo/reloj.js';
 import { crearEnrutadorReloj } from './compartido/tiempo/rutas-reloj.js';
-import { crearModuloAlertas } from './modulos/alertas/index.js';
+import { crearEnrutadorAlertas, crearModuloAlertas, demoAlertasActiva, programarDeteccionInactividad, sembrarAlertasDemo } from './modulos/alertas/index.js';
 import { TIPO_ENVIO_SOLICITADO } from './modulos/disparo-automatico/eventos.js';
 import { crearProveedorWhatsAppCloudApi, crearProveedorWhatsAppSimulado, leerConfiguracionCloudApi } from './modulos/whatsapp/index.js';
 import { crearServicioWebhookWhatsApp, leerConfiguracionWebhookWhatsApp, RUTA_WEBHOOK_WHATSAPP } from './modulos/whatsapp/webhook.js';
@@ -100,14 +100,39 @@ function leerCuerpoRaw(req, maxBytes = 1_048_576) {
 }
 
 function cookiesDe(req) {
-  return Object.fromEntries((req.headers.cookie || '').split(';').map((part) => {
-    const index = part.indexOf('=');
-    return index < 0 ? ['', ''] : [part.slice(0, index).trim(), decodeURIComponent(part.slice(index + 1).trim())];
-  }).filter(([key]) => key));
+  const cookies = {};
+  for (const parte of (req.headers.cookie || '').split(';')) {
+    const index = parte.indexOf('=');
+    if (index < 0) continue;
+
+    const nombre = parte.slice(0, index).trim();
+    if (!nombre) continue;
+
+    // Una cookie malformada no debe convertir una sesión inválida en HTTP 500.
+    // Se descarta solo ese valor y se siguen procesando las demás cookies.
+    try {
+      cookies[nombre] = decodeURIComponent(parte.slice(index + 1).trim());
+    } catch {
+      continue;
+    }
+  }
+  return cookies;
 }
 
+const CABECERAS_SEGURIDAD = Object.freeze({
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+});
+
 function responderJson(res, status, payload, headers = {}) {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers });
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    ...CABECERAS_SEGURIDAD,
+    ...headers,
+  });
   res.end(JSON.stringify(payload));
 }
 
@@ -173,7 +198,11 @@ function verificarAccesoRol(sesion, rolesPermitidos = []) {
 function servirArchivo(res, ruta) {
   try {
     const contenido = readFileSync(ruta);
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(ruta)] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-cache' });
+    res.writeHead(200, {
+      'Content-Type': MIME[path.extname(ruta)] || 'application/octet-stream',
+      'Cache-Control': 'no-cache',
+      ...CABECERAS_SEGURIDAD,
+    });
     res.end(contenido);
   } catch {
     responderJson(res, 404, { codigo: 'NO_ENCONTRADO', mensaje: 'Recurso no encontrado.' });
@@ -349,7 +378,33 @@ export function crearServidor(opciones = {}) {
   const moduloAlertas = opciones.moduloAlertas || crearModuloAlertas({
     repositorio: opciones.repositorioAlertas, bus: busEventos, reloj: obtenerFechaReloj,
     registrarError: (mensaje) => console.error(mensaje),
+    // EQ-164: la alerta va al colaborador vigente del aspirante (ID institucional) o a su campus.
+    resolverDestino: async (aspiranteId, colaboradorIdEvento) => {
+      const aspirante = await moduloMonitoreo.repositorio.obtenerAspirantePorId?.(aspiranteId);
+      const alias = aspirante?.colaboradorId ?? colaboradorIdEvento ?? null;
+      const colaboradorId = alias ? (moduloMonitoreo.repositorio.idInstitucionalDe?.(alias) ?? alias) : null;
+      return { colaboradorId, campus: aspirante?.campus ?? null, estadoSolicitud: aspirante?.estadoSolicitud ?? null };
+    },
+    obtenerMensaje: async (conversacionId, mensajeId) => (
+      await moduloMensajeria.repositorio.listarMensajes(String(conversacionId))).find((m) => m.id === mensajeId) ?? null,
+    // EQ-165: último mensaje entrante por aspirante y zona horaria leída de HU 9.
+    buscarUltimosEntrantes: (filtro) => moduloMensajeria.repositorio.ultimosEntrantesPorAspirante(filtro),
+    zonaHoraria: () => moduloMensajes.obtenerConfiguracionVigente?.()?.zonaHoraria,
   });
+  // HU5-9 (EQ-169): alertas de demostración para revisar el panel (SIRA_ALERTAS_DEMO=true, nunca en producción).
+  if (opciones.alertasDemo ?? demoAlertasActiva(process.env)) {
+    sembrarAlertasDemo({
+      repositorio: moduloAlertas.repositorio,
+      aspirantes: moduloMonitoreo.repositorio.aspirantes || [],
+      idInstitucionalDe: (alias) => moduloMonitoreo.repositorio.idInstitucionalDe?.(alias) ?? alias,
+      reloj: obtenerFechaReloj,
+      generarId: randomUUID,
+    }).catch((error) => console.error(`[alertas] no se pudieron crear las alertas de demostración: ${error.message}`));
+  }
+  // La tarea programada solo corre en el servidor real (src/index.js) o si una prueba la pide.
+  const tareaInactividad = opciones.programarTareas && moduloAlertas.inactividad
+    ? programarDeteccionInactividad(moduloAlertas.inactividad, { bus: busEventos, ...(opciones.tareaInactividad || {}) })
+    : null;
 
   // EQ-87 (HU1-11): consume los resultados (enviado, fallido, diferido): conteo de notificados,
   // fecha de última notificación, historial y conversación. No toca la última actividad.
@@ -369,12 +424,18 @@ export function crearServidor(opciones = {}) {
   }
 
   const enrutarReloj = crearEnrutadorReloj({ reloj: relojSistema, obtenerSesion, bus: busEventos });
+  // HU5-7 (EQ-167): alertas de la cartera del colaborador.
+  const enrutarAlertas = crearEnrutadorAlertas({
+    repositorio: moduloAlertas.repositorio, obtenerSesion, reloj: obtenerFechaReloj,
+    obtenerAspirante: async (id) => moduloMonitoreo.repositorio.obtenerAspirantePorId?.(id) ?? null,
+  });
 
   const servidor = http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
     try {
       // BASE-17 (EQ-126): estado y control del reloj (los cambios solo con reloj controlable).
       if (await enrutarReloj(req, res, url)) return;
+      if (await enrutarAlertas(req, res, url)) return;
       if ((url.pathname === '/health' || url.pathname === '/api/v1/health') && req.method === 'GET') {
         return responderJson(res, 200, { status: 'UP', service: 'sira-crm-backend', environment: NODE_ENV, timestamp: new Date().toISOString(), uptimeSeconds: Math.floor(process.uptime()), database: { host: process.env.DB_HOST || 'localhost', database: process.env.DB_NAME || 'sira_db', schemasConfigured: ['usuarios', 'aspirantes', 'alertas', 'conocimiento'] }, eventBus: { type: process.env.RABBITMQ_HOST ? 'rabbitmq' : 'memoria', host: process.env.RABBITMQ_HOST || 'memoria' } });
       }
@@ -960,7 +1021,7 @@ export function crearServidor(opciones = {}) {
     whatsappWebhook: servicioWebhookWhatsApp,
     bus: busEventos,
   };
-  servidor.on('close', () => moduloNotificaciones.detener?.());
+  servidor.on('close', () => { moduloNotificaciones.detener?.(); tareaInactividad?.detener(); });
   // Para pruebas y diagnóstico: permite esperar a que la cola termine de enviar.
   servidor.colaEnvioWhatsApp = colaEnvioWhatsApp;
   servidor.colaEnvioCorreo = colaEnvioCorreo;
