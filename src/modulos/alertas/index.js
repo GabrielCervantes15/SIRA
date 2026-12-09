@@ -2,8 +2,8 @@
  * HU 5 · Módulo Alertas.
  * - EQ-163 (HU5-3): modelo y almacenamiento.
  * - EQ-166 (HU5-6): cierre automático al aceptar o rechazar la solicitud.
- * El consumidor (EQ-164), la tarea de inactividad (EQ-165) y los endpoints (EQ-167)
- * se construyen sobre esto.
+ * - EQ-167 (HU5-7): endpoints de listado, contador y descarte (infraestructura/rutas-alertas.js).
+ * El consumidor (EQ-164) y la tarea de inactividad (EQ-165) se construyen sobre esto.
  */
 import { RepositorioAlertasMemoria } from "./infraestructura/repositorio-alertas-memoria.js";
 import { crearCierreAlertasPorEstado, TIPO_ESTADO_CAMBIADO } from "./aplicacion/cerrar-alertas-por-estado.js";
@@ -13,6 +13,8 @@ export * from "./dominio/repositorio-alertas.js";
 export { RepositorioAlertasMemoria } from "./infraestructura/repositorio-alertas-memoria.js";
 export { RepositorioAlertasPostgres } from "./infraestructura/repositorio-alertas-postgres.js";
 export { crearCierreAlertasPorEstado } from "./aplicacion/cerrar-alertas-por-estado.js";
+export { presentarAlerta, tiempoTranscurrido } from "./aplicacion/presentar-alerta.js";
+export { crearEnrutadorAlertas, RUTA_ALERTAS } from "./infraestructura/rutas-alertas.js";
 
 /**
  * @param {{ repositorio?: object, bus?: { suscribir: Function }, reloj?: () => Date,
