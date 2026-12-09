@@ -1,0 +1,88 @@
+{
+  "ticket": "EQ-175",
+  "generadoEn": "2026-12-09T17:06:11.286Z",
+  "runtime": {
+    "node": "v24.13.0",
+    "plataforma": "win32 10.0.26300",
+    "arquitectura": "x64"
+  },
+  "metodologia": {
+    "repositorio": "RepositorioMonitoreoMemoria",
+    "persistencia": "memoria; no PostgreSQL",
+    "protocolo": "invocaciones secuenciales directas; no HTTP ni concurrencia",
+    "calentamiento": 5,
+    "muestrasPorOperacion": 30,
+    "percentiles": "p50 y p95 calculados sobre las muestras medidas",
+    "advertencia": "Resultados comparativos locales; no son SLA ni certificación de producción."
+  },
+  "resultados": [
+    {
+      "aspirantes": 2000,
+      "cartera": "un colaborador con todos los registros sintéticos",
+      "operaciones": {
+        "listadoPaginado": {
+          "muestras": 30,
+          "p50Ms": 1.385,
+          "p95Ms": 1.676,
+          "maxMs": 1.743,
+          "elementosDevueltos": 20
+        },
+        "filtrosCombinados": {
+          "muestras": 30,
+          "p50Ms": 2.381,
+          "p95Ms": 3.169,
+          "maxMs": 3.511,
+          "elementosDevueltos": 20
+        },
+        "busquedaPorNombre": {
+          "muestras": 30,
+          "p50Ms": 0.988,
+          "p95Ms": 1.264,
+          "maxMs": 1.292,
+          "elementosDevueltos": 1
+        },
+        "detallePorId": {
+          "muestras": 30,
+          "p50Ms": 0.034,
+          "p95Ms": 0.048,
+          "maxMs": 0.068,
+          "elementosDevueltos": 1
+        }
+      }
+    },
+    {
+      "aspirantes": 10000,
+      "cartera": "un colaborador con todos los registros sintéticos",
+      "operaciones": {
+        "listadoPaginado": {
+          "muestras": 30,
+          "p50Ms": 7.377,
+          "p95Ms": 8.293,
+          "maxMs": 8.77,
+          "elementosDevueltos": 20
+        },
+        "filtrosCombinados": {
+          "muestras": 30,
+          "p50Ms": 11.528,
+          "p95Ms": 12.189,
+          "maxMs": 13.054,
+          "elementosDevueltos": 20
+        },
+        "busquedaPorNombre": {
+          "muestras": 30,
+          "p50Ms": 4.94,
+          "p95Ms": 6.056,
+          "maxMs": 6.459,
+          "elementosDevueltos": 1
+        },
+        "detallePorId": {
+          "muestras": 30,
+          "p50Ms": 0.159,
+          "p95Ms": 0.238,
+          "maxMs": 0.239,
+          "elementosDevueltos": 1
+        }
+      }
+    }
+  ]
+}
