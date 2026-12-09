@@ -5,6 +5,9 @@
  *   GET  /conversaciones/:id/mensajes           historial incremental (limit, antes, despues)
  *   POST /conversaciones/:id/leida              marcar como leída
  *   GET  /conversaciones/:id/caja               estado de la caja de texto (EQ-134)
+ *   POST /conversaciones/:id/mensajes           el asesor envía un mensaje (EQ-135); toma la conversación y pausa la IA
+ *   POST /conversaciones/:id/tomar              botón «Tomar conversación» (EQ-135)
+ *   POST /conversaciones/:id/devolver-ia        «Devolver a la IA» (EQ-135)
  *
  * La sesión y el rol se verifican en el servidor antes de llegar aquí; este enrutador
  * recibe `contexto.usuario`.
@@ -16,7 +19,30 @@ function responder(res, status, payload) {
   res.end(JSON.stringify(payload));
 }
 
-export function crearEnrutadorChat({ listarConversaciones, obtenerMensajes, marcarLeida, obtenerCaja }) {
+const MAXIMO_CUERPO_BYTES = 32_768;
+
+/** Lee un cuerpo JSON (objeto). Exige Content-Type application/json para que un formulario de otro sitio no pueda enviarlo. */
+async function leerCuerpoJson(req) {
+  if (!/^application\/json\b/i.test(String(req.headers["content-type"] ?? ""))) {
+    throw new ErrorChat(415, "TIPO_NO_SOPORTADO", "El cuerpo debe enviarse como application/json.");
+  }
+  const trozos = [];
+  let total = 0;
+  for await (const trozo of req) {
+    total += trozo.length;
+    if (total > MAXIMO_CUERPO_BYTES) throw new ErrorChat(413, "CUERPO_DEMASIADO_GRANDE", "El cuerpo de la solicitud es demasiado grande.");
+    trozos.push(trozo);
+  }
+  try {
+    const cuerpo = JSON.parse(Buffer.concat(trozos).toString("utf8") || "{}");
+    if (!cuerpo || typeof cuerpo !== "object" || Array.isArray(cuerpo)) throw new Error("no es un objeto");
+    return cuerpo;
+  } catch {
+    throw new ErrorChat(400, "CUERPO_INVALIDO", "El cuerpo de la solicitud no es un JSON válido.");
+  }
+}
+
+export function crearEnrutadorChat({ listarConversaciones, obtenerMensajes, marcarLeida, obtenerCaja, intervencion }) {
   return async function despacharChat(req, res, contexto = {}) {
     const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
     const ruta = url.pathname.replace(/^\/api\/v1\/chat/, "").replace(/^\/api\/chat/, "").replace(/\/+$/, "");
@@ -25,13 +51,16 @@ export function crearEnrutadorChat({ listarConversaciones, obtenerMensajes, marc
     const rutaMensajes = ruta.match(/^\/conversaciones\/([^/]+)\/mensajes$/);
     const rutaLeida = ruta.match(/^\/conversaciones\/([^/]+)\/leida$/);
     const rutaCaja = ruta.match(/^\/conversaciones\/([^/]+)\/caja$/);
+    const rutaTomar = ruta.match(/^\/conversaciones\/([^/]+)\/tomar$/);
+    const rutaDevolver = ruta.match(/^\/conversaciones\/([^/]+)\/devolver-ia$/);
     const esLista = ruta === "/conversaciones";
-    if (!(esLista || rutaMensajes || rutaLeida || rutaCaja)) return false;
+    const coincide = rutaMensajes || rutaLeida || rutaCaja || rutaTomar || rutaDevolver;
+    if (!(esLista || coincide)) return false;
 
-    const permitido = rutaLeida ? "POST" : "GET";
-    if (req.method !== permitido) {
-      res.setHeader?.("Allow", permitido);
-      responder(res, 405, { codigo: "METODO_NO_PERMITIDO", mensaje: `Usa ${permitido} en esta ruta.` });
+    const permitidos = rutaMensajes ? ["GET", "POST"] : (rutaLeida || rutaTomar || rutaDevolver) ? ["POST"] : ["GET"];
+    if (!permitidos.includes(req.method)) {
+      res.setHeader?.("Allow", permitidos.join(", "));
+      responder(res, 405, { codigo: "METODO_NO_PERMITIDO", mensaje: `Usa ${permitidos.join(" o ")} en esta ruta.` });
       return true;
     }
 
@@ -44,15 +73,22 @@ export function crearEnrutadorChat({ listarConversaciones, obtenerMensajes, marc
         }));
       } else {
         let conversacionId;
-        try { conversacionId = decodeURIComponent((rutaMensajes || rutaLeida || rutaCaja)[1]); }
+        try { conversacionId = decodeURIComponent(coincide[1]); }
         catch { throw new ErrorChat(400, "PARAMETRO_INVALIDO", "Identificador de conversación inválido."); }
         if (rutaCaja) responder(res, 200, await obtenerCaja.ejecutar({ colaboradorId, conversacionId, rol: contexto.usuario?.rol }));
+        else if (rutaMensajes && req.method === "POST") {
+          const cuerpo = await leerCuerpoJson(req);
+          const claveIdempotencia = cuerpo.claveIdempotencia ?? req.headers["idempotency-key"] ?? undefined;
+          const { duplicado, ...resultado } = await intervencion.enviar({ colaboradorId, conversacionId, contenido: cuerpo.contenido, claveIdempotencia });
+          responder(res, duplicado ? 200 : 201, { ...resultado, duplicado });
+        } else if (rutaTomar) responder(res, 200, await intervencion.tomar({ colaboradorId, conversacionId }));
+        else if (rutaDevolver) responder(res, 200, await intervencion.devolverIA({ colaboradorId, conversacionId }));
         else if (rutaMensajes) {
           responder(res, 200, await obtenerMensajes.ejecutar({ colaboradorId, conversacionId, limit: q.get("limit"), antes: q.get("antes"), despues: q.get("despues") }));
         } else responder(res, 200, await marcarLeida.ejecutar({ colaboradorId, conversacionId }));
       }
     } catch (error) {
-      if (error instanceof ErrorChat) responder(res, error.status, { codigo: error.codigo, mensaje: error.message });
+      if (error instanceof ErrorChat) responder(res, error.status, { codigo: error.codigo, mensaje: error.message, ...error.detalle });
       else {
         console.error("[chat] error inesperado:", error);
         responder(res, 500, { codigo: "ERROR_INTERNO", mensaje: "No se pudo procesar la solicitud del chat." });

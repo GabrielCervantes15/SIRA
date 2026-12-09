@@ -6,11 +6,13 @@
  * actualizó, el colaborador anterior ya no debe ver el chat.
  */
 export class ErrorChat extends Error {
-  constructor(status, codigo, mensaje) {
+  /** @param {Object} [detalle] Campos extra para el cuerpo de la respuesta (p. ej. `motivo` de la caja). */
+  constructor(status, codigo, mensaje, detalle = {}) {
     super(mensaje);
     this.name = "ErrorChat";
     this.status = status;
     this.codigo = codigo;
+    this.detalle = detalle;
   }
 }
 

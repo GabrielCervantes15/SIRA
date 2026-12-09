@@ -100,39 +100,14 @@ function leerCuerpoRaw(req, maxBytes = 1_048_576) {
 }
 
 function cookiesDe(req) {
-  const cookies = {};
-  for (const parte of (req.headers.cookie || '').split(';')) {
-    const index = parte.indexOf('=');
-    if (index < 0) continue;
-
-    const nombre = parte.slice(0, index).trim();
-    if (!nombre) continue;
-
-    // Una cookie malformada no debe convertir una sesión inválida en HTTP 500.
-    // Se descarta solo ese valor y se siguen procesando las demás cookies.
-    try {
-      cookies[nombre] = decodeURIComponent(parte.slice(index + 1).trim());
-    } catch {
-      continue;
-    }
-  }
-  return cookies;
+  return Object.fromEntries((req.headers.cookie || '').split(';').map((part) => {
+    const index = part.indexOf('=');
+    return index < 0 ? ['', ''] : [part.slice(0, index).trim(), decodeURIComponent(part.slice(index + 1).trim())];
+  }).filter(([key]) => key));
 }
 
-const CABECERAS_SEGURIDAD = Object.freeze({
-  'X-Content-Type-Options': 'nosniff',
-  'X-Frame-Options': 'DENY',
-  'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-});
-
 function responderJson(res, status, payload, headers = {}) {
-  res.writeHead(status, {
-    'Content-Type': 'application/json; charset=utf-8',
-    'Cache-Control': 'no-store',
-    ...CABECERAS_SEGURIDAD,
-    ...headers,
-  });
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers });
   res.end(JSON.stringify(payload));
 }
 
@@ -198,11 +173,7 @@ function verificarAccesoRol(sesion, rolesPermitidos = []) {
 function servirArchivo(res, ruta) {
   try {
     const contenido = readFileSync(ruta);
-    res.writeHead(200, {
-      'Content-Type': MIME[path.extname(ruta)] || 'application/octet-stream',
-      'Cache-Control': 'no-cache',
-      ...CABECERAS_SEGURIDAD,
-    });
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(ruta)] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-cache' });
     res.end(contenido);
   } catch {
     responderJson(res, 404, { codigo: 'NO_ENCONTRADO', mensaje: 'Recurso no encontrado.' });
@@ -246,10 +217,6 @@ export function crearServidor(opciones = {}) {
   // HU4-3/HU4-5 (EQ-129/EQ-131): modelo de mensajería y procesamiento del webhook entrante.
   const moduloMensajeria = opciones.moduloMensajeria || crearModuloMensajeria({
     repositorioMonitoreo: moduloMonitoreo.repositorio, bus: busEventos,
-  });
-  // HU4-7 (EQ-133): endpoints REST del chat (lista por cartera, historial incremental, marcar leída).
-  const moduloChat = opciones.moduloChat || crearModuloChat({
-    repositorioMensajeria: moduloMensajeria.repositorio, repositorioMonitoreo: moduloMonitoreo.repositorio, bus: busEventos, reloj: obtenerFechaReloj,
   });
   // EQ-115 (BASE-11): webhook público de Meta. Solo publica eventos después de
   // verificar el Verify Token (GET) o la firma HMAC del cuerpo original (POST).
@@ -364,6 +331,12 @@ export function crearServidor(opciones = {}) {
   busEventos.suscribir(`${TIPO_ENVIO_SOLICITADO}.whatsapp`, (evento) => { colaEnvioWhatsApp.encolar(evento); });
   // EQ-132 (HU4-6): los estados de entrega del webhook también actualizan el último estado conocido del proveedor.
   moduloMensajeria.procesarEstadosEntrega?.conectarProveedor?.(proveedorWhatsApp);
+
+  // HU4-7/8/9 (EQ-133..135): endpoints REST del chat. Va después del proveedor de WhatsApp porque el asesor envía por él.
+  const moduloChat = opciones.moduloChat || crearModuloChat({
+    repositorioMensajeria: moduloMensajeria.repositorio, repositorioMonitoreo: moduloMonitoreo.repositorio, bus: busEventos, reloj: obtenerFechaReloj,
+    proveedorWhatsApp, procesarEstadosEntrega: moduloMensajeria.procesarEstadosEntrega,
+  });
 
   // Canal de correo del lote (opcional, EQ-77 §8.2): SMTP simulado de EQ-61 hasta que exista BASE-9.
   const servicioCorreoDisparo = opciones.servicioCorreoDisparo || crearServicioCorreoSimulado();

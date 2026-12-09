@@ -1150,6 +1150,55 @@ paths:
         '401': { description: Sin sesión., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
         '403': { description: La conversación no es de tu cartera (`SIN_PERMISO`)., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
         '404': { description: No existe (`NO_ENCONTRADO`)., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+    post:
+      tags: [Monitoreo]
+      summary: El asesor envía un mensaje por WhatsApp (EQ-135 · HU4-9)
+      description: |
+        Evalúa en servidor la regla de la caja (EQ-134) y la ventana de 24 h (EQ-132). Si pasa, **toma la conversación
+        automáticamente** (pausa la IA: `EN_ATENCION_HUMANA`, registra `TOMAR` y `ENVIAR`); si ya la tenía, solo registra `ENVIAR`.
+        Si WhatsApp rechaza o no responde, no se guarda nada y la conversación vuelve a su estado anterior.
+        Requiere `Content-Type: application/json`. `claveIdempotencia` (o la cabecera `Idempotency-Key`) evita duplicar el
+        mensaje ante un doble clic o un reintento: la repetición responde `200` con `duplicado: true`.
+      operationId: enviarMensajeAsesor
+      security:
+        - cookieSesion: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [contenido]
+              properties:
+                contenido: { type: string, minLength: 1, maxLength: 4096 }
+                claveIdempotencia: { type: string, maxLength: 64, pattern: '^[\w.:-]{1,64}$' }
+      responses:
+        '201':
+          description: Mensaje enviado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mensaje: { type: object, description: Mismo formato que el historial. }
+                  conversacion: { type: object, properties: { id: { type: string }, estado: { type: string }, noLeidos: { type: integer } } }
+                  caja: { type: object, properties: { habilitada: { type: boolean }, motivo: { type: string, nullable: true } } }
+                  totalNoLeidos: { type: integer }
+                  tomoConversacion: { type: boolean }
+                  duplicado: { type: boolean }
+        '200': { description: "Repetición de una `claveIdempotencia` ya procesada (`duplicado: true`)." }
+        '400': { description: "`MENSAJE_VACIO`, `MENSAJE_DEMASIADO_LARGO`, `PARAMETRO_INVALIDO`, `CUERPO_INVALIDO`.", content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+        '401': { description: Sin sesión., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+        '403': { description: Rol sin permiso o conversación de otra cartera (`SIN_PERMISO`)., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+        '409': { description: "`CAJA_BLOQUEADA` (con `motivo`, ver `/caja`) o `VENTANA_CERRADA` (con `ventanaAtencion`).", content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+        '413': { description: Cuerpo demasiado grande., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+        '415': { description: Falta Content-Type application/json., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+        '422': { description: "`TELEFONO_INVALIDO`: el aspirante no tiene teléfono internacional válido.", content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+        '501': { description: Envío por WhatsApp no configurado., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+        '502': { description: "`ENVIO_RECHAZADO`: WhatsApp rechazó el mensaje.", content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+        '503': { description: "`WHATSAPP_NO_DISPONIBLE`: no se envió; reintentar.", content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
 
   /api/v1/chat/conversaciones/{id}/leida:
     post:
@@ -1219,6 +1268,40 @@ paths:
         '401': { description: Sin sesión., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
         '403': { description: Rol sin permiso o conversación de otra cartera (`SIN_PERMISO`)., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
         '404': { description: No existe (`NO_ENCONTRADO`)., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+
+  /api/v1/chat/conversaciones/{id}/tomar:
+    post:
+      tags: [Monitoreo]
+      summary: Botón «Tomar conversación» (EQ-135 · HU4-9)
+      description: "Pausa la IA (`EN_ATENCION_HUMANA`) y registra `TOMAR` sin enviar nada. Misma regla de caja que el envío. Idempotente para quien ya la tiene (`yaLaTenia: true`)."
+      operationId: tomarConversacionChat
+      security:
+        - cookieSesion: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: "`{ conversacion: { id, estado }, yaLaTenia }`." }
+        '401': { description: Sin sesión., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+        '403': { description: Rol sin permiso o conversación de otra cartera., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+        '404': { description: No existe., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+        '409': { description: "Caja bloqueada (otra persona tiene el control o la IA aún no respondió) o, al devolver, `SIN_CONTROL_HUMANO`.", content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+
+  /api/v1/chat/conversaciones/{id}/devolver-ia:
+    post:
+      tags: [Monitoreo]
+      summary: «Devolver a la IA» (EQ-135 · HU4-9)
+      description: "Solo quien tiene el control y solo desde `EN_ATENCION_HUMANA`: vuelve a `ACTIVA`, registra `DEVOLVER_IA` y libera el control. La IA no se reactiva por tiempo ni por enviar un mensaje (EQ-127 §4.2)."
+      operationId: devolverIaChat
+      security:
+        - cookieSesion: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: "`{ conversacion: { id, estado: ACTIVA } }`." }
+        '401': { description: Sin sesión., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+        '403': { description: Rol sin permiso o conversación de otra cartera., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+        '404': { description: No existe., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+        '409': { description: "Caja bloqueada (otra persona tiene el control o la IA aún no respondió) o, al devolver, `SIN_CONTROL_HUMANO`.", content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
 
   /api/v1/colaboradores:
     get:

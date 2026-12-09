@@ -6,7 +6,9 @@
 import { ListarConversacionesCasoUso } from "./aplicacion/listar-conversaciones.caso-uso.js";
 import { ObtenerMensajesCasoUso } from "./aplicacion/obtener-mensajes.caso-uso.js";
 import { MarcarLeidaCasoUso, EVENTO_CONVERSACION_LEIDA } from "./aplicacion/marcar-leida.caso-uso.js";
+import { ErrorChat } from "./aplicacion/cartera.js";
 import { ObtenerCajaCasoUso } from "./aplicacion/obtener-caja.caso-uso.js";
+import { IntervencionAsesorCasoUso } from "./aplicacion/intervencion-asesor.caso-uso.js";
 import { crearEnrutadorChat } from "./rutas.js";
 
 export { ListarConversacionesCasoUso } from "./aplicacion/listar-conversaciones.caso-uso.js";
@@ -15,17 +17,27 @@ export { MarcarLeidaCasoUso, EVENTO_CONVERSACION_LEIDA } from "./aplicacion/marc
 export { ErrorChat } from "./aplicacion/cartera.js";
 export { ObtenerCajaCasoUso } from "./aplicacion/obtener-caja.caso-uso.js";
 export { calcularCaja } from "./aplicacion/caja.js";
+export {
+  IntervencionAsesorCasoUso, EVENTO_MENSAJE_ENVIADO, EVENTO_CONVERSACION_TOMADA, EVENTO_CONVERSACION_DEVUELTA_IA, telefonoParaEnvio,
+} from "./aplicacion/intervencion-asesor.caso-uso.js";
 export { crearEnrutadorChat } from "./rutas.js";
 
-/** @param {{ repositorioMensajeria: any, repositorioMonitoreo: any, bus?: any, reloj?: () => Date }} opciones */
-export function crearModuloChat({ repositorioMensajeria, repositorioMonitoreo, bus, reloj }) {
+/**
+ * @param {{ repositorioMensajeria: any, repositorioMonitoreo: any, bus?: any, reloj?: () => Date,
+ *           proveedorWhatsApp?: any, procesarEstadosEntrega?: any }} opciones
+ *   `proveedorWhatsApp` habilita el envío del asesor (EQ-135); sin él (o si no sabe enviar texto, como un proveedor de pruebas solo de plantillas), enviar responde 501.
+ */
+export function crearModuloChat({ repositorioMensajeria, repositorioMonitoreo, bus, reloj, proveedorWhatsApp, procesarEstadosEntrega }) {
   const dependencias = { repositorioMensajeria, repositorioMonitoreo };
   const listarConversaciones = new ListarConversacionesCasoUso(dependencias);
   const obtenerMensajes = new ObtenerMensajesCasoUso(dependencias);
   const marcarLeida = new MarcarLeidaCasoUso({ ...dependencias, bus, reloj });
   const obtenerCaja = new ObtenerCajaCasoUso({ ...dependencias, reloj });
+  const intervencion = typeof proveedorWhatsApp?.enviarTexto === "function"
+    ? new IntervencionAsesorCasoUso({ ...dependencias, proveedorWhatsApp, procesarEstadosEntrega, bus, reloj })
+    : { async enviar() { throw new ErrorChat(501, "NO_IMPLEMENTADO", "El envío por WhatsApp no está configurado."); }, tomar() { return this.enviar(); }, devolverIA() { return this.enviar(); } };
   return {
-    listarConversaciones, obtenerMensajes, marcarLeida, obtenerCaja,
-    enrutador: crearEnrutadorChat({ listarConversaciones, obtenerMensajes, marcarLeida, obtenerCaja }),
+    listarConversaciones, obtenerMensajes, marcarLeida, obtenerCaja, intervencion,
+    enrutador: crearEnrutadorChat({ listarConversaciones, obtenerMensajes, marcarLeida, obtenerCaja, intervencion }),
   };
 }
