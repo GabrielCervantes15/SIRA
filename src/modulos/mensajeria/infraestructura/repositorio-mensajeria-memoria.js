@@ -77,11 +77,23 @@ export class RepositorioMensajeriaMemoria {
       .map(copiar);
   }
 
-  async actualizarEstadoEntrega(whatsappMessageId, estadoEntrega) {
+  async obtenerMensajePorWhatsappId(whatsappMessageId) {
+    if (!whatsappMessageId) return null;
+    return copiar(this.mensajes.find((m) => m.whatsappMessageId === whatsappMessageId)) ?? null;
+  }
+
+  /**
+   * Cambia el estado de entrega. Este repositorio solo guarda; la regla «no retroceder» la aplica
+   * quien llama (ProcesarEstadosEntregaCasoUso, EQ-132). `motivoFalla` y `fecha` son opcionales.
+   */
+  async actualizarEstadoEntrega(whatsappMessageId, estadoEntrega, { motivoFalla = null, fecha } = {}) {
     if (!ESTADOS_ENTREGA.includes(estadoEntrega)) throw new Error(`estadoEntrega inválido: ${estadoEntrega}`);
     const mensaje = this.mensajes.find((m) => m.whatsappMessageId === whatsappMessageId);
     if (!mensaje) return null;
     mensaje.estadoEntrega = estadoEntrega;
+    if (estadoEntrega === "FALLIDO") mensaje.motivoFalla = motivoFalla ?? null;
+    else delete mensaje.motivoFalla;
+    if (fecha) mensaje.estadoActualizadoEn = fecha;
     return copiar(mensaje);
   }
 

@@ -39,6 +39,8 @@ export const ACCIONES_INTERVENCION = Object.freeze(["TOMAR", "ENVIAR", "DEVOLVER
  * @property {"PENDIENTE"|"ENVIADO"|"ENTREGADO"|"LEIDO"|"FALLIDO"} estadoEntrega
  * @property {string|null} whatsappMessageId  Llave de idempotencia del webhook (EQ-131).
  * @property {string} fechaEnvio              ISO 8601.
+ * @property {string|null} [motivoFalla]      Solo si estadoEntrega es FALLIDO (EQ-132).
+ * @property {string} [estadoActualizadoEn]   ISO 8601 del último cambio de estado informado por WhatsApp (EQ-132).
  */
 
 /**
@@ -62,7 +64,8 @@ export const METODOS_REPOSITORIO_MENSAJERIA = Object.freeze([
   "listarPorColaborador",         // (colaboradorId) → Conversacion[] — solo su cartera
   "agregarMensaje",               // (conversacionId, datosMensaje) → Mensaje
   "listarMensajes",               // (conversacionId) → Mensaje[], del más antiguo al más reciente
-  "actualizarEstadoEntrega",      // (whatsappMessageId, estadoEntrega) → Mensaje|null
+  "obtenerMensajePorWhatsappId",  // (whatsappMessageId) → Mensaje|null (EQ-132)
+  "actualizarEstadoEntrega",      // (whatsappMessageId, estadoEntrega, { motivoFalla?, fecha? }?) → Mensaje|null
   "cambiarEstado",                // (conversacionId, nuevoEstado) → Conversacion
   "asignarColaborador",           // (conversacionId, colaboradorId) → Conversacion
   "marcarLeida",                  // (conversacionId) → Conversacion — noLeidos = 0

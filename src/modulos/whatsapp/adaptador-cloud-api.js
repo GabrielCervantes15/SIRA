@@ -15,7 +15,10 @@
  *   WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID y WHATSAPP_API_URL
  *   (por omisión https://graph.facebook.com/v26.0).
  */
-import { ErrorWhatsApp, ESTADOS_ENTREGA_WHATSAPP as E, validarSolicitudPlantilla } from "./interfaz.js";
+import {
+  ErrorWhatsApp, ESTADOS_ENTREGA_WHATSAPP as E, errorVentanaCerrada, evaluarVentanaAtencion,
+  transicionEstadoEntregaValida, validarSolicitudPlantilla, validarSolicitudTexto,
+} from "./interfaz.js";
 
 export const URL_API_POR_OMISION = "https://graph.facebook.com/v26.0";
 
@@ -34,6 +37,7 @@ const MOTIVOS = Object.freeze({
   10: "La app no tiene permiso para enviar mensajes.",
   100: "Meta rechazó un parámetro de la petición.",
   190: "El token de acceso de Meta expiró.",
+  131047: "Fuera de la ventana de atención de 24 h: solo se puede enviar una plantilla aprobada.",
   131026: "El número no puede recibir el mensaje (no tiene WhatsApp o no aceptó los términos).",
   131048: "Meta restringió los envíos de este número por calidad.",
   131049: "Meta no entregó el mensaje para cuidar la experiencia del usuario; reintentar en al menos 24 h.",
@@ -78,6 +82,17 @@ export function cuerpoMensajePlantilla({ telefono, plantilla, idioma, parametros
   };
 }
 
+/** Cuerpo de un mensaje de texto libre (EQ-132). Sin vista previa de enlaces. */
+export function cuerpoMensajeTexto({ telefono, texto }) {
+  return {
+    messaging_product: "whatsapp",
+    recipient_type: "individual",
+    to: telefono.replace(/^\+/, ""),
+    type: "text",
+    text: { preview_url: false, body: texto },
+  };
+}
+
 /** Convierte una respuesta de error de Meta en ErrorWhatsApp. */
 export function errorDesdeRespuestaMeta(status, cuerpo) {
   const error = cuerpo?.error ?? {};
@@ -111,39 +126,70 @@ export function crearProveedorWhatsAppCloudApi({
   // Último estado conocido por mensaje; el webhook de EQ-115 lo irá actualizando.
   const estados = new Map();
 
+  /** POST común a plantilla y texto: clasifica errores y deja el mensaje PENDIENTE hasta el webhook. */
+  async function publicarMensaje(cuerpoMensaje) {
+    let respuesta;
+    try {
+      respuesta = await fetchFn(url, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(cuerpoMensaje),
+        signal: AbortSignal.timeout(tiempoLimiteMs),
+      });
+    } catch (error) {
+      const tiempo = error?.name === "TimeoutError" || error?.name === "AbortError";
+      throw new ErrorWhatsApp(tiempo ? "TIEMPO_AGOTADO" : "RED_NO_DISPONIBLE",
+        tiempo ? "WhatsApp Cloud API no respondió a tiempo." : "No se pudo conectar con WhatsApp Cloud API.",
+        { reintentable: true });
+    }
+
+    const cuerpo = await respuesta.json().catch(() => null);
+    if (!respuesta.ok) throw errorDesdeRespuestaMeta(respuesta.status, cuerpo);
+
+    const whatsappMessageId = cuerpo?.messages?.[0]?.id;
+    if (typeof whatsappMessageId !== "string" || !whatsappMessageId) {
+      throw new ErrorWhatsApp("RESPUESTA_INVALIDA", "WhatsApp Cloud API no devolvió el id del mensaje.");
+    }
+    const resultado = {
+      whatsappMessageId,
+      estadoEntrega: E.PENDIENTE,
+      fechaActualizacion: reloj().toISOString(),
+      motivoFalla: null,
+    };
+    estados.set(whatsappMessageId, resultado);
+    return { ...resultado };
+  }
+
   return {
     async enviarPlantilla(solicitud) {
-      const valida = validarSolicitudPlantilla(solicitud);
-      let respuesta;
-      try {
-        respuesta = await fetchFn(url, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-          body: JSON.stringify(cuerpoMensajePlantilla(valida)),
-          signal: AbortSignal.timeout(tiempoLimiteMs),
-        });
-      } catch (error) {
-        const tiempo = error?.name === "TimeoutError" || error?.name === "AbortError";
-        throw new ErrorWhatsApp(tiempo ? "TIEMPO_AGOTADO" : "RED_NO_DISPONIBLE",
-          tiempo ? "WhatsApp Cloud API no respondió a tiempo." : "No se pudo conectar con WhatsApp Cloud API.",
-          { reintentable: true });
-      }
+      return publicarMensaje(cuerpoMensajePlantilla(validarSolicitudPlantilla(solicitud)));
+    },
 
-      const cuerpo = await respuesta.json().catch(() => null);
-      if (!respuesta.ok) throw errorDesdeRespuestaMeta(respuesta.status, cuerpo);
+    /**
+     * EQ-132: texto libre. Se valida la ventana de 24 h ANTES de llamar a Meta (así no se gasta una
+     * petición ni se espera un error); si Meta igualmente responde 131047, se traduce a VENTANA_CERRADA.
+     */
+    async enviarTexto(solicitud) {
+      const valida = validarSolicitudTexto(solicitud);
+      const ventana = evaluarVentanaAtencion(valida.ultimoEntranteEn, reloj());
+      if (!ventana.abierta) throw errorVentanaCerrada(ventana);
+      return publicarMensaje(cuerpoMensajeTexto(valida));
+    },
 
-      const whatsappMessageId = cuerpo?.messages?.[0]?.id;
-      if (typeof whatsappMessageId !== "string" || !whatsappMessageId) {
-        throw new ErrorWhatsApp("RESPUESTA_INVALIDA", "WhatsApp Cloud API no devolvió el id del mensaje.");
-      }
-      const resultado = {
-        whatsappMessageId,
-        estadoEntrega: E.PENDIENTE,
-        fechaActualizacion: reloj().toISOString(),
-        motivoFalla: null,
+    /**
+     * EQ-132: aplica un estado informado por el webhook (EQ-115) al «último estado conocido».
+     * No retrocede ni repite; FALLIDO exige motivo. Devuelve el estado vigente o null si el id no es de este proceso.
+     */
+    registrarEstadoEntrega(whatsappMessageId, estadoEntrega, { fecha = reloj().toISOString(), motivoFalla = null } = {}) {
+      const anterior = estados.get(whatsappMessageId);
+      if (!anterior) return null;
+      if (!transicionEstadoEntregaValida(anterior.estadoEntrega, estadoEntrega)) return { ...anterior };
+      const actualizado = {
+        ...anterior, estadoEntrega, fechaActualizacion: fecha,
+        motivoFalla: estadoEntrega === E.FALLIDO ? (motivoFalla || "WhatsApp no pudo entregar el mensaje.") : null,
       };
-      estados.set(whatsappMessageId, resultado);
-      return { ...resultado };
+      estados.set(whatsappMessageId, actualizado);
+      return { ...actualizado };
     },
 
     async obtenerEstadoEntrega(whatsappMessageId) {

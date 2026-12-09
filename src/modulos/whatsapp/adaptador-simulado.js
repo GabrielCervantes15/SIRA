@@ -1,14 +1,9 @@
 /** EQ-114 · BASE-10: proveedor de WhatsApp en memoria, sin red ni credenciales. */
 import { randomUUID } from "node:crypto";
-import { ErrorWhatsApp, ESTADOS_ENTREGA_WHATSAPP as E, validarSolicitudPlantilla } from "./interfaz.js";
-
-const TRANSICIONES = Object.freeze({
-  [E.PENDIENTE]: [E.ENVIADO, E.ENTREGADO, E.LEIDO, E.FALLIDO],
-  [E.ENVIADO]: [E.ENTREGADO, E.LEIDO, E.FALLIDO],
-  [E.ENTREGADO]: [E.LEIDO],
-  [E.LEIDO]: [],
-  [E.FALLIDO]: [],
-});
+import {
+  ErrorWhatsApp, ESTADOS_ENTREGA_WHATSAPP as E, errorVentanaCerrada, evaluarVentanaAtencion,
+  transicionEstadoEntregaValida, validarSolicitudPlantilla, validarSolicitudTexto,
+} from "./interfaz.js";
 
 /** @returns {import('./interfaz.js').IProveedorWhatsApp & Object} */
 export function crearProveedorWhatsAppSimulado({ indisponible = false, reloj = () => new Date(), generarId = randomUUID } = {}) {
@@ -33,6 +28,23 @@ export function crearProveedorWhatsAppSimulado({ indisponible = false, reloj = (
     return (valor instanceof Date ? valor : new Date(valor)).toISOString();
   }
 
+  /** Registra un envío aceptado (plantilla o texto) y devuelve su estado inicial. */
+  function aceptarEnvio() {
+    // Prefijo deliberadamente distinto a un wamid real de Meta.
+    const whatsappMessageId = `sim-wa-${generarId()}`;
+    if (mensajes.has(whatsappMessageId)) {
+      throw new ErrorWhatsApp("RESPUESTA_INVALIDA", "El simulador generó un identificador duplicado.");
+    }
+    const resultado = {
+      whatsappMessageId,
+      estadoEntrega: E.ENVIADO,
+      fechaActualizacion: fecha(),
+      motivoFalla: null,
+    };
+    mensajes.set(whatsappMessageId, resultado);
+    return { ...resultado };
+  }
+
   return {
     async enviarPlantilla(solicitud) {
       validarSolicitudPlantilla(solicitud);
@@ -41,19 +53,20 @@ export function crearProveedorWhatsAppSimulado({ indisponible = false, reloj = (
         rechazoSiguiente = false;
         throw new ErrorWhatsApp("ENVIO_RECHAZADO", "El proveedor simulado rechazó la plantilla.");
       }
-      // Prefijo deliberadamente distinto a un wamid real de Meta.
-      const whatsappMessageId = `sim-wa-${generarId()}`;
-      if (mensajes.has(whatsappMessageId)) {
-        throw new ErrorWhatsApp("RESPUESTA_INVALIDA", "El simulador generó un identificador duplicado.");
+      return aceptarEnvio();
+    },
+
+    /** EQ-132: texto libre; solo dentro de la ventana de atención de 24 h (no gasta el rechazo simulado de plantillas). */
+    async enviarTexto(solicitud) {
+      const { ultimoEntranteEn } = validarSolicitudTexto(solicitud);
+      comprobarDisponibilidad();
+      const ventana = evaluarVentanaAtencion(ultimoEntranteEn, fecha());
+      if (!ventana.abierta) throw errorVentanaCerrada(ventana);
+      if (rechazoSiguiente) {
+        rechazoSiguiente = false;
+        throw new ErrorWhatsApp("ENVIO_RECHAZADO", "El proveedor simulado rechazó el texto.");
       }
-      const resultado = {
-        whatsappMessageId,
-        estadoEntrega: E.ENVIADO,
-        fechaActualizacion: fecha(),
-        motivoFalla: null,
-      };
-      mensajes.set(whatsappMessageId, resultado);
-      return { ...resultado };
+      return aceptarEnvio();
     },
 
     async obtenerEstadoEntrega(whatsappMessageId) {
@@ -77,7 +90,7 @@ export function crearProveedorWhatsAppSimulado({ indisponible = false, reloj = (
       const anterior = mensajes.get(whatsappMessageId);
       if (!anterior) throw new ErrorWhatsApp("MENSAJE_NO_ENCONTRADO", "No existe ese mensaje simulado.");
       if (estadoEntrega === anterior.estadoEntrega) return { ...anterior };
-      if (!TRANSICIONES[anterior.estadoEntrega].includes(estadoEntrega)) {
+      if (!transicionEstadoEntregaValida(anterior.estadoEntrega, estadoEntrega)) {
         throw new ErrorWhatsApp("ESTADO_INVALIDO", "La transición de estado no es válida.");
       }
       if (estadoEntrega === E.FALLIDO && (typeof motivoFalla !== "string" || !motivoFalla.trim())) {

@@ -328,6 +328,8 @@ export function crearServidor(opciones = {}) {
     ...(opciones.colaEnvioWhatsApp || {}),
   });
   busEventos.suscribir(`${TIPO_ENVIO_SOLICITADO}.whatsapp`, (evento) => { colaEnvioWhatsApp.encolar(evento); });
+  // EQ-132 (HU4-6): los estados de entrega del webhook también actualizan el último estado conocido del proveedor.
+  moduloMensajeria.procesarEstadosEntrega?.conectarProveedor?.(proveedorWhatsApp);
 
   // Canal de correo del lote (opcional, EQ-77 §8.2): SMTP simulado de EQ-61 hasta que exista BASE-9.
   const servicioCorreoDisparo = opciones.servicioCorreoDisparo || crearServicioCorreoSimulado();

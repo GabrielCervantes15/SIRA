@@ -8,11 +8,13 @@ import { readFileSync, existsSync } from "node:fs";
 import { RepositorioMensajeriaMemoria } from "./infraestructura/repositorio-mensajeria-memoria.js";
 import { migrarLegacyAMensajeria } from "./infraestructura/migrar-legacy.js";
 import { ProcesarWebhookEntranteCasoUso, EVENTO_WEBHOOK_RECIBIDO, EVENTO_RESPUESTA_RECIBIDA } from "./aplicacion/procesar-webhook-entrante.caso-uso.js";
+import { ProcesarEstadosEntregaCasoUso, EVENTO_ESTADO_ENTREGA_ACTUALIZADO } from "./aplicacion/procesar-estados-entrega.caso-uso.js";
 
 export * from "./dominio/repositorio-mensajeria.js";
 export { RepositorioMensajeriaMemoria } from "./infraestructura/repositorio-mensajeria-memoria.js";
 export { migrarLegacyAMensajeria } from "./infraestructura/migrar-legacy.js";
 export { ProcesarWebhookEntranteCasoUso, EVENTO_WEBHOOK_RECIBIDO, EVENTO_RESPUESTA_RECIBIDA } from "./aplicacion/procesar-webhook-entrante.caso-uso.js";
+export { ProcesarEstadosEntregaCasoUso, EVENTO_ESTADO_ENTREGA_ACTUALIZADO } from "./aplicacion/procesar-estados-entrega.caso-uso.js";
 
 /**
  * @param {{ repositorio?: any, rutaAspirantesJson?: string, reloj?: () => Date,
@@ -47,5 +49,13 @@ export function crearModuloMensajeria(opciones = {}) {
     if (opciones.bus) procesarWebhookEntrante.suscribir(opciones.bus);
   }
 
-  return { repositorio, procesarWebhookEntrante };
+  // HU4-6 / EQ-132: estados de entrega (sent/delivered/read/failed). Solo necesita el repositorio,
+  // así que se arma siempre; el último estado conocido del proveedor se conecta después
+  // (`procesarEstadosEntrega.conectarProveedor(proveedor)`).
+  const procesarEstadosEntrega = new ProcesarEstadosEntregaCasoUso({
+    repositorioMensajeria: repositorio, bus: opciones.bus, reloj: opciones.reloj,
+  });
+  if (opciones.bus) procesarEstadosEntrega.suscribir(opciones.bus);
+
+  return { repositorio, procesarWebhookEntrante, procesarEstadosEntrega };
 }

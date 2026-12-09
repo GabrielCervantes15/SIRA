@@ -14,6 +14,7 @@ EQ-115 se ocupa de la cuenta de pruebas y webhook; EQ-85 consume el evento y con
 | Método | Resultado |
 |---|---|
 | `enviarPlantilla(solicitud)` | `Promise<EstadoEntregaWhatsApp>`: aceptación del envío o error tipado; aceptación no equivale a entrega. |
+| `enviarTexto(solicitud)` | `Promise<EstadoEntregaWhatsApp>`: texto libre (EQ-132). Solo dentro de la ventana de atención de 24 h; si no, `VENTANA_CERRADA`. |
 | `obtenerEstadoEntrega(whatsappMessageId)` | `Promise<EstadoEntregaWhatsApp\|null>`: último estado conocido, `null` para ID desconocido. |
 
 No se presupone que Meta exponga una consulta directa de estado por ID. El adaptador real puede obtener su último estado conocido desde un registro alimentado por webhooks.
@@ -54,6 +55,37 @@ Los identificadores son opacos; `sim-wa-` identifica datos simulados y no es un 
 | `MENSAJE_NO_ENCONTRADO` | No | ID desconocido al simular una transición. |
 
 `ErrorWhatsApp` incluye `codigo`, `message`, `reintentable`. Un fallo posterior a la aceptación se representa mediante `estadoEntrega: FALLIDO`, no como una excepción de la consulta. El contrato no autoriza reintentos automáticos de envíos de resultado incierto; la estrategia de idempotencia y reintentos pertenece a EQ-85.
+
+### 2.1 Texto libre y ventana de atención de 24 h (EQ-132 · HU4-6)
+
+`enviarTexto({ telefono, texto, ultimoEntranteEn })` manda un mensaje sin plantilla. WhatsApp solo lo permite durante las **24 h posteriores al último mensaje que el aspirante envió**; fuera de ese plazo hay que usar una plantilla aprobada (`enviarPlantilla`, que no se ve afectada).
+
+| Campo | Regla |
+|---|---|
+| `telefono` | Igual que en plantillas. |
+| `texto` | Cadena no vacía (se rechaza si solo hay espacios), máximo 4096 caracteres. |
+| `ultimoEntranteEn` | Fecha ISO/`Date` del último mensaje **entrante** del aspirante, o `null` si nunca escribió. Lo aporta quien llama (HU4-9 lo lee de la conversación). |
+
+- La ventana está abierta mientras `ahora < ultimoEntranteEn + 24 h`; a las 24 h exactas ya está cerrada (`evaluarVentanaAtencion`).
+- Se valida **antes** de llamar a Meta, con el reloj del proveedor (el reloj controlable de BASE-17 en el simulador). Si aun así Meta responde `131047` (mensaje fuera de ventana), se informa como `META_131047` no reintentable.
+- Es distinta del **límite de contactos nuevos en 24 h** de la cola de HU1 (`WHATSAPP_LIMITE_CONTACTOS_24H`): aquel limita a cuántas personas se puede iniciar contacto; esta decide si se puede escribir libremente a una persona concreta.
+- Resultado: el simulador devuelve `ENVIADO`; Cloud API devuelve `PENDIENTE` y el webhook confirma el avance.
+
+| Código nuevo | Reintentable | Significado |
+|---|---|---|
+| `VENTANA_CERRADA` | No | El aspirante no ha escrito, o su último mensaje tiene 24 h o más. |
+
+### 2.2 Estados de entrega por webhook (EQ-132 · HU4-6)
+
+`extraerEstadosEntrega(payload)` (`src/modulos/whatsapp/estados-entrega.js`) traduce los `statuses[]` de Meta: `sent`→`ENVIADO`, `delivered`→`ENTREGADO`, `read`→`LEIDO`, `failed`→`FALLIDO` (con el motivo del primer error de Meta, nunca vacío). Cualquier otro status (p. ej. `deleted`) se ignora. `crearPayloadEstadoMeta(...)` genera esa misma forma para pruebas y para el simulador de WhatsApp.
+
+`ProcesarEstadosEntregaCasoUso` (módulo Mensajería) consume `whatsapp.webhook.recibido` y:
+
+- El estado **solo avanza** (`PENDIENTE → ENVIADO → ENTREGADO → LEIDO`; se permiten saltos; `FALLIDO` es definitivo). Repeticiones o estados viejos no cambian nada ni republican el evento.
+- Publica `mensajeria.estado_entrega_actualizado` (ver catálogo de eventos) con `conversacionId`, `aspiranteId`, `colaboradorId`, `mensajeId`, `whatsappMessageId`, `estadoAnterior`, `estadoNuevo`, `motivoFalla` y `fecha`.
+- No modifica la última actividad de la conversación ni `noLeidos`.
+- Si el estado llega **antes** de que se guarde el mensaje (o es de un mensaje del lote de HU1, que vive en Monitoreo), queda pendiente (máx. 500) y se aplica con `aplicarPendientes(whatsappMessageId)`, que HU4-9 debe llamar justo después de guardar un saliente.
+- Mantiene al día `proveedor.registrarEstadoEntrega(...)` (Cloud API) para que `obtenerEstadoEntrega` refleje el webhook.
 
 ## 3. Uso desde desarrollo o pruebas
 
