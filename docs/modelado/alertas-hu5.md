@@ -2,7 +2,7 @@
 
 **Reglas de origen:** `docs/EQ-161_HU5-1_definicion_funcional.md` (EQ-161), propuesta operativa del equipo.
 **Migración:** `docker/postgres/migrations/12_alertas.sql`. Usa el número 12 porque ya hay dos migraciones 11.
-**Código:** `src/modulos/alertas/`, con el dominio, un repositorio en memoria y otro en PostgreSQL, el cierre automático (EQ-166), los endpoints (EQ-167) y el consumidor de eventos de HU 4 (EQ-164).
+**Código:** `src/modulos/alertas/`, con el dominio, un repositorio en memoria y otro en PostgreSQL, el cierre automático (EQ-166), los endpoints (EQ-167) el consumidor de eventos de HU 4 (EQ-164) y la detección de inactividad (EQ-165).
 
 El desglose original decía «pendiente, atendida, descartada, eliminada». EQ-161 cambió «eliminada» por **cerrada automáticamente**: la alerta no se borra al aceptar o rechazar al aspirante, se cierra y conserva su trazabilidad.
 
@@ -136,9 +136,32 @@ Están en `infraestructura/rutas-alertas.js` y también documentados en `docs/ap
 - **Errores:** un evento con datos incompletos se omite. Un fallo del almacenamiento se registra con `console.error` y no detiene el bus.
 - **De punta a punta:** una prueba sigue todo el camino. El aspirante escribe «Quiero hablar con una persona» por el webhook de WhatsApp, la alerta aparece en `GET /api/v1/alertas` y, al tomar la conversación desde el chat, queda atendida.
 
-## 7. Lo que queda para los siguientes tickets
+## 7. Detección de inactividad (EQ-165 · HU5-5)
+
+`aplicacion/detectar-inactividad.js` aplica las reglas de EQ-161 §3.3 y RN-HU5-07:
+
+- **Umbral:** 168 h exactas desde el **último mensaje entrante** del aspirante, en todas sus conversaciones.
+  - Los mensajes del bot, del colaborador o los envíos de HU 1 no reinician el conteo.
+  - No se usan las 48 h de HU 1 ni la «última actividad» del semáforo.
+- **Excluidos:**
+  - Quien nunca ha escrito (no tiene episodio).
+  - Los aspirantes `ACEPTADA` o `RECHAZADA`.
+  - Los aspirantes desconocidos.
+
+  Si el aspirante no tiene colaborador, la alerta va a la bandeja de su campus.
+- **Episodio:** la llave es `INACTIVIDAD:<aspirante>:<último entrante>`.
+  - Otra ejecución no duplica la alerta, y la descartada no reaparece.
+  - Si el aspirante vuelve a escribir y pasan otros 7 días, es un episodio nuevo.
+- **Datos de la alerta:** `ocurrioEn` es el momento en que se cumplieron las 168 h. `detalle` guarda el último entrante en UTC y en la hora local, con la zona horaria **leída de HU 9**. El umbral es fijo: no se agregó un parámetro a HU 9 (EQ-161 §10).
+- **Escala:** Mensajería agrega `ultimosEntrantesPorAspirante({ hasta })`, que recorre los mensajes una sola vez y devuelve solo los candidatos. La prueba con 5 000 aspirantes y 15 000 mensajes corre en una revisión, dentro de las pruebas normales. En PostgreSQL la misma consulta sería `DISTINCT ON (c.aspirante_id) … WHERE m.direccion = 'ENTRANTE' ORDER BY c.aspirante_id, m.fecha_envio DESC`.
+- **Programación:** `programarDeteccionInactividad` revisa 5 s después de arrancar y luego cada 15 min. El temporizador no mantiene vivo el proceso.
+  - **Reloj controlable:** también revisa en cuanto se mueve el reloj (`sistema.reloj.cambiado`, BASE-17). Así se prueba con `POST /api/v1/reloj/avanzar { "dias": 7 }` sin esperar.
+  - **Ejecuciones simultáneas:** dos ejecuciones nunca se enciman.
+  - **Dónde corre:** solo en el servidor real (`src/index.js` usa `programarTareas: true`), no en las pruebas que crean servidores. Se detiene al cerrar el servidor.
+- **Con los datos semilla:** hoy no genera alertas. Los 4 aspirantes semilla con más de 7 días sin escribir ya están aceptados o rechazados. Se verá con mensajes nuevos del webhook o del simulador (EQ-130).
+
+## 8. Lo que queda para los siguientes tickets
 
 - **EQ-137 (bot):** publicar `mensajeria.contingencia_bot_registrada` con los datos de la sección 6 para que se creen las alertas de contingencia.
-- **EQ-165:** la tarea de inactividad usa `superaUmbralInactividad` y la llave del episodio, y escucha `sistema.reloj.cambiado` (BASE-17).
 - **EQ-168:** registrar el descarte en la línea de tiempo del expediente (HU 3).
 - **Sin decidir (EQ-161 §3.1):** el destino de las alertas de contingencia e inactividad cuando el aspirante no tiene colaborador asignado. El modelo ya soporta la bandeja por campus.

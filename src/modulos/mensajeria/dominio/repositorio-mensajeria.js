@@ -7,6 +7,9 @@
  * de negocio (desbloqueo de caja EQ-134, pausa/reanudación de IA EQ-135,
  * detección de solicitud EQ-136, fuera de horario EQ-138) son de otros
  * tickets y se construyen ENCIMA de este repositorio, no dentro de él.
+ *
+ * Consulta agregada por HU5-5 (EQ-165): `ultimosEntrantesPorAspirante({ hasta })` devuelve el último
+ * mensaje ENTRANTE de cada aspirante (solo los de antes de `hasta`), para detectar inactividad.
  */
 
 export const ESTADOS_CONVERSACION = Object.freeze(["ACTIVA", "PENDIENTE_ASESOR", "EN_ATENCION_HUMANA", "CERRADA"]);

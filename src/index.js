@@ -7,7 +7,8 @@ const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || "0.0.0.0";
 const NODE_ENV = process.env.NODE_ENV || "development";
 
-const server = crearServidor();
+// programarTareas: arranca las tareas periódicas (detección de inactividad de HU 5, EQ-165).
+const server = crearServidor({ programarTareas: true });
 
 server.listen(PORT, HOST, () => {
   console.log(`====================================================`);
