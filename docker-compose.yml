@@ -93,6 +93,7 @@ services:
       AUTH_MOCK_ENABLED: "true"
       REGISTRO_ESCOLAR_MOCK_ENABLED: "true"
       JWT_SECRET: ${JWT_SECRET:-super_secret_jwt_key_para_desarrollo_local_min_32_chars}
+      SIRA_FAQ_UMBRAL: ${SIRA_FAQ_UMBRAL:-0.70}
     ports:
       - "${PORT:-3000}:3000"
     volumes:

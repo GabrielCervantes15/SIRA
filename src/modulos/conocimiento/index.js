@@ -32,6 +32,15 @@ import { CrearPreparatoriaCasoUso } from "./aplicacion/crear-preparatoria.caso-u
 import { ActualizarPreparatoriaCasoUso } from "./aplicacion/actualizar-preparatoria.caso-uso.js";
 import { EliminarPreparatoriaCasoUso } from "./aplicacion/eliminar-preparatoria.caso-uso.js";
 import { ListarFaqCasoUso } from "./aplicacion/listar-faq.caso-uso.js";
+import {
+  ConsultarFaqBotCasoUso,
+  UMBRAL_COINCIDENCIA_FAQ_PREDETERMINADO,
+} from "./aplicacion/consultar-faq-bot.caso-uso.js";
+import {
+  ALGORITMO_PUNTUACION_FAQ,
+  puntuarCoincidenciaFaq,
+  tokenizarPreguntaFaq,
+} from "./dominio/puntuacion-faq.js";
 import { GestionarCategoriasFaqCasoUso } from "./aplicacion/gestionar-categorias-faq.caso-uso.js";
 import { GestionarPreguntasFaqCasoUso } from "./aplicacion/gestionar-preguntas-faq.caso-uso.js";
 import { RepositorioConocimientoMemoria } from "./infraestructura/repositorio-conocimiento-memoria.js";
@@ -46,6 +55,7 @@ import { crearEnrutadorConocimiento } from "./rutas.js";
  * @param {Object} [opciones.datosSemilla]
  * @param {() => Promise<Record<string, number>>} [opciones.contarAspirantesPorPreparatoria]
  * @param {() => Date|number} [opciones.reloj]
+ * @param {number|string} [opciones.umbralCoincidenciaFaq]
  */
 export function crearModuloConocimiento(opciones = {}) {
   const repositorio =
@@ -112,6 +122,24 @@ export function crearModuloConocimiento(opciones = {}) {
   const sincronizadorHu8 = opciones.sincronizadorHu8 ?? null;
 
   const listarFaqCasoUso = new ListarFaqCasoUso({ repositorio });
+  const umbralConfigurado =
+    opciones.umbralCoincidenciaFaq ??
+    process.env.SIRA_FAQ_UMBRAL ??
+    UMBRAL_COINCIDENCIA_FAQ_PREDETERMINADO;
+  const umbralCoincidenciaFaq =
+    typeof umbralConfigurado === "string" && umbralConfigurado.trim() === ""
+      ? UMBRAL_COINCIDENCIA_FAQ_PREDETERMINADO
+      : Number(umbralConfigurado);
+  const consultarFaqBotCasoUso = new ConsultarFaqBotCasoUso({
+    repositorio,
+    umbral: umbralCoincidenciaFaq,
+  });
+  // API interna en proceso: solo la consumen otros módulos del monolito (p. ej. HU4/EQ-137).
+  // No se publica como endpoint HTTP anónimo ni se mezcla con la administración FAQ.
+  const consultaBot = Object.freeze({
+    umbral: consultarFaqBotCasoUso.umbral,
+    consultar: (entrada) => consultarFaqBotCasoUso.ejecutar(entrada),
+  });
   const gestionarCategoriasFaqCasoUso = new GestionarCategoriasFaqCasoUso({
     repositorio,
     sincronizadorHu8,
@@ -129,6 +157,8 @@ export function crearModuloConocimiento(opciones = {}) {
     actualizarPreparatoriaCasoUso,
     eliminarPreparatoriaCasoUso,
     listarFaqCasoUso,
+    consultarFaqBotCasoUso,
+    consultaBot,
     gestionarCategoriasFaqCasoUso,
     gestionarPreguntasFaqCasoUso,
   });
@@ -145,6 +175,8 @@ export function crearModuloConocimiento(opciones = {}) {
     actualizarPreparatoriaCasoUso,
     eliminarPreparatoriaCasoUso,
     listarFaqCasoUso,
+    consultarFaqBotCasoUso,
+    consultaBot,
     gestionarCategoriasFaqCasoUso,
     gestionarPreguntasFaqCasoUso,
     controlador,
@@ -173,6 +205,11 @@ export {
   ActualizarPreparatoriaCasoUso,
   EliminarPreparatoriaCasoUso,
   ListarFaqCasoUso,
+  ConsultarFaqBotCasoUso,
+  UMBRAL_COINCIDENCIA_FAQ_PREDETERMINADO,
+  ALGORITMO_PUNTUACION_FAQ,
+  puntuarCoincidenciaFaq,
+  tokenizarPreguntaFaq,
   GestionarCategoriasFaqCasoUso,
   GestionarPreguntasFaqCasoUso,
   RepositorioConocimientoMemoria,
