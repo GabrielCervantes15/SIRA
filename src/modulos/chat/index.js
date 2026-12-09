@@ -9,6 +9,7 @@ import { MarcarLeidaCasoUso, EVENTO_CONVERSACION_LEIDA } from "./aplicacion/marc
 import { ErrorChat } from "./aplicacion/cartera.js";
 import { ObtenerCajaCasoUso } from "./aplicacion/obtener-caja.caso-uso.js";
 import { IntervencionAsesorCasoUso } from "./aplicacion/intervencion-asesor.caso-uso.js";
+import { CanalEventosChat } from "./canal-eventos.js";
 import { crearEnrutadorChat } from "./rutas.js";
 
 export { ListarConversacionesCasoUso } from "./aplicacion/listar-conversaciones.caso-uso.js";
@@ -20,6 +21,7 @@ export { calcularCaja } from "./aplicacion/caja.js";
 export {
   IntervencionAsesorCasoUso, EVENTO_MENSAJE_ENVIADO, EVENTO_CONVERSACION_TOMADA, EVENTO_CONVERSACION_DEVUELTA_IA, telefonoParaEnvio,
 } from "./aplicacion/intervencion-asesor.caso-uso.js";
+export { CanalEventosChat, CLAVES_TIEMPO_REAL } from "./canal-eventos.js";
 export { crearEnrutadorChat } from "./rutas.js";
 
 /**
@@ -27,7 +29,7 @@ export { crearEnrutadorChat } from "./rutas.js";
  *           proveedorWhatsApp?: any, procesarEstadosEntrega?: any }} opciones
  *   `proveedorWhatsApp` habilita el envío del asesor (EQ-135); sin él (o si no sabe enviar texto, como un proveedor de pruebas solo de plantillas), enviar responde 501.
  */
-export function crearModuloChat({ repositorioMensajeria, repositorioMonitoreo, bus, reloj, proveedorWhatsApp, procesarEstadosEntrega }) {
+export function crearModuloChat({ repositorioMensajeria, repositorioMonitoreo, bus, reloj, proveedorWhatsApp, procesarEstadosEntrega, opcionesCanal = {} }) {
   const dependencias = { repositorioMensajeria, repositorioMonitoreo };
   const listarConversaciones = new ListarConversacionesCasoUso(dependencias);
   const obtenerMensajes = new ObtenerMensajesCasoUso(dependencias);
@@ -36,8 +38,11 @@ export function crearModuloChat({ repositorioMensajeria, repositorioMonitoreo, b
   const intervencion = typeof proveedorWhatsApp?.enviarTexto === "function"
     ? new IntervencionAsesorCasoUso({ ...dependencias, proveedorWhatsApp, procesarEstadosEntrega, bus, reloj })
     : { async enviar() { throw new ErrorChat(501, "NO_IMPLEMENTADO", "El envío por WhatsApp no está configurado."); }, tomar() { return this.enviar(); }, devolverIA() { return this.enviar(); } };
+  // EQ-139: tiempo real (SSE). Sin bus no hay de dónde recibir eventos, así que el canal responde 501.
+  const canal = bus ? new CanalEventosChat({ ...dependencias, ...opcionesCanal }) : null;
+  canal?.suscribir(bus);
   return {
-    listarConversaciones, obtenerMensajes, marcarLeida, obtenerCaja, intervencion,
-    enrutador: crearEnrutadorChat({ listarConversaciones, obtenerMensajes, marcarLeida, obtenerCaja, intervencion }),
+    listarConversaciones, obtenerMensajes, marcarLeida, obtenerCaja, intervencion, canal,
+    enrutador: crearEnrutadorChat({ listarConversaciones, obtenerMensajes, marcarLeida, obtenerCaja, intervencion, canal }),
   };
 }

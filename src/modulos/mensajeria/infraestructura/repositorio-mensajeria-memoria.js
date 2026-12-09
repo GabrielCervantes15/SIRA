@@ -71,31 +71,6 @@ export class RepositorioMensajeriaMemoria {
     return copiar(mensaje);
   }
 
-  /**
-   * HU5-5 (EQ-165): último mensaje ENTRANTE de cada aspirante, en todas sus conversaciones.
-   * Con `hasta`, devuelve solo los aspirantes cuyo último entrante es igual o anterior a ese
-   * instante (los candidatos a inactividad). Una sola pasada por los mensajes.
-   * En PostgreSQL: DISTINCT ON (c.aspirante_id) … WHERE m.direccion = 'ENTRANTE'
-   * ORDER BY c.aspirante_id, m.fecha_envio DESC, filtrado después por fecha_envio <= hasta.
-   * @param {{ hasta?: Date|string }} [filtro]
-   * @returns {Promise<Array<{ aspiranteId: string, conversacionId: string, mensajeId: string, fechaEnvio: string }>>}
-   */
-  async ultimosEntrantesPorAspirante({ hasta } = {}) {
-    const ultimos = new Map();
-    for (const m of this.mensajes) {
-      if (m.direccion !== "ENTRANTE") continue;
-      const aspiranteId = this.conversaciones.get(m.conversacionId)?.aspiranteId;
-      if (!aspiranteId) continue;
-      const actual = ultimos.get(aspiranteId);
-      const fecha = Date.parse(m.fechaEnvio);
-      if (!actual || fecha > actual.ms || (fecha === actual.ms && m.id > actual.mensajeId)) {
-        ultimos.set(aspiranteId, { aspiranteId, conversacionId: m.conversacionId, mensajeId: m.id, fechaEnvio: m.fechaEnvio, ms: fecha });
-      }
-    }
-    const limite = hasta === undefined ? Infinity : new Date(hasta).getTime();
-    return [...ultimos.values()].filter((u) => u.ms <= limite).map(({ ms, ...u }) => u);
-  }
-
   async listarMensajes(conversacionId) {
     return this.mensajes
       .filter((m) => m.conversacionId === conversacionId)

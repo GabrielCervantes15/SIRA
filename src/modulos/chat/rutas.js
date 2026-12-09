@@ -8,6 +8,7 @@
  *   POST /conversaciones/:id/mensajes           el asesor envía un mensaje (EQ-135); toma la conversación y pausa la IA
  *   POST /conversaciones/:id/tomar              botón «Tomar conversación» (EQ-135)
  *   POST /conversaciones/:id/devolver-ia        «Devolver a la IA» (EQ-135)
+ *   GET  /eventos                               tiempo real por SSE: mensajes, estados de entrega y no leídos (EQ-139)
  *
  * La sesión y el rol se verifican en el servidor antes de llegar aquí; este enrutador
  * recibe `contexto.usuario`.
@@ -42,7 +43,7 @@ async function leerCuerpoJson(req) {
   }
 }
 
-export function crearEnrutadorChat({ listarConversaciones, obtenerMensajes, marcarLeida, obtenerCaja, intervencion }) {
+export function crearEnrutadorChat({ listarConversaciones, obtenerMensajes, marcarLeida, obtenerCaja, intervencion, canal }) {
   return async function despacharChat(req, res, contexto = {}) {
     const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
     const ruta = url.pathname.replace(/^\/api\/v1\/chat/, "").replace(/^\/api\/chat/, "").replace(/\/+$/, "");
@@ -54,6 +55,22 @@ export function crearEnrutadorChat({ listarConversaciones, obtenerMensajes, marc
     const rutaTomar = ruta.match(/^\/conversaciones\/([^/]+)\/tomar$/);
     const rutaDevolver = ruta.match(/^\/conversaciones\/([^/]+)\/devolver-ia$/);
     const esLista = ruta === "/conversaciones";
+    if (ruta === "/eventos") {
+      if (req.method !== "GET") {
+        res.setHeader?.("Allow", "GET");
+        responder(res, 405, { codigo: "METODO_NO_PERMITIDO", mensaje: "Usa GET en esta ruta." });
+      } else if (!canal) {
+        responder(res, 501, { codigo: "NO_IMPLEMENTADO", mensaje: "El canal de tiempo real no está configurado." });
+      } else {
+        try { await canal.conectar(req, res, { usuario: contexto.usuario, sesionVigente: contexto.sesionVigente }); }
+        catch (error) {
+          if (res.headersSent) res.end();
+          else if (error instanceof ErrorChat) responder(res, error.status, { codigo: error.codigo, mensaje: error.message });
+          else { console.error("[chat] error al abrir el canal de tiempo real:", error); responder(res, 500, { codigo: "ERROR_INTERNO", mensaje: "No se pudo abrir el canal de tiempo real." }); }
+        }
+      }
+      return true;
+    }
     const coincide = rutaMensajes || rutaLeida || rutaCaja || rutaTomar || rutaDevolver;
     if (!(esLista || coincide)) return false;
 

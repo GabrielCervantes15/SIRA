@@ -32,8 +32,6 @@ tags:
     description: Vista previa, creación idempotente de lotes de reactivación y consulta de resultados (HU 1 · EQ-81, EQ-82, EQ-83, EQ-87).
   - name: Webhooks WhatsApp
     description: Verificación de suscripción y recepción firmada HMAC-SHA256 de WhatsApp Cloud API (BASE-11 · EQ-115).
-  - name: Alertas
-    description: Alertas de la cartera del colaborador; listado por prioridad, contador y descarte (HU 5 · EQ-163, EQ-166, EQ-167).
 
 components:
   securitySchemes:
@@ -63,39 +61,6 @@ components:
         example: '00000252115'
 
   schemas:
-    Alerta:
-      type: object
-      description: Alerta de HU 5 tal como la devuelve la API (EQ-167).
-      properties:
-        id: { type: string, format: uuid }
-        estado: { type: string, enum: [PENDIENTE, ATENDIDA, DESCARTADA, CERRADA_AUTOMATICAMENTE] }
-        motivo: { type: string, enum: [SOLICITUD_HUMANA, CONTINGENCIA_BOT, INACTIVIDAD] }
-        motivoTexto: { type: string, example: Solicitud de atención humana }
-        motivosComplementarios:
-          type: array
-          items:
-            type: object
-            properties:
-              motivo: { type: string }
-              texto: { type: string }
-        prioridad: { type: integer, minimum: 1, maximum: 3 }
-        aspirante:
-          type: object
-          properties:
-            id: { type: string }
-            nombreCompleto: { type: string, nullable: true }
-        conversacionId: { type: string, nullable: true }
-        tiempoTranscurrido:
-          type: object
-          properties:
-            minutos: { type: integer }
-            texto: { type: string, example: Hace 2 días }
-        creadaEn: { type: string, format: date-time }
-        creadaEnLocal: { type: string, example: 'lunes 07/12/2026 08:00 (America/Hermosillo)' }
-        ocurrioEn: { type: string, format: date-time }
-        ocurrioEnLocal: { type: string }
-        descartadaEn: { type: string, format: date-time, description: Solo en alertas descartadas. }
-        descartadaPor: { type: string, description: Solo en alertas descartadas. }
     ErrorRespuesta:
       type: object
       required:
@@ -1337,6 +1302,24 @@ paths:
         '403': { description: Rol sin permiso o conversación de otra cartera., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
         '404': { description: No existe., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
         '409': { description: "Caja bloqueada (otra persona tiene el control o la IA aún no respondió) o, al devolver, `SIN_CONTROL_HUMANO`.", content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+
+  /api/v1/chat/eventos:
+    get:
+      tags: [Monitoreo]
+      summary: "Canal de tiempo real (SSE) del chat (EQ-139 · HU4-13)"
+      description: "Server-Sent Events con la sesión por cookie (`EventSource`). Solo colaboradores. Envía `mensaje.nuevo`, `estado.entrega`, `no_leidos` y `conversacion.actualizada` solo de la cartera de la conexión, `: ping` cada 25 s y `resincronizar` o `cerrado` cuando corresponde. Acepta `Last-Event-ID` para recuperar lo perdido. Detalle de eventos en docs/contratos/chat-tiempo-real.md."
+      operationId: canalEventosChat
+      security:
+        - cookieSesion: []
+      responses:
+        '200':
+          description: "Flujo `text/event-stream` que permanece abierto."
+          content:
+            text/event-stream:
+              schema: { type: string }
+        '401': { description: Sin sesión., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+        '403': { description: Rol sin permiso., content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
+        '503': { description: "`CAPACIDAD_AGOTADA`: demasiadas conexiones abiertas; reintentar según `Retry-After`.", content: { application/json: { schema: { $ref: '#/components/schemas/ErrorRespuesta' } } } }
 
   /api/v1/colaboradores:
     get:
@@ -2655,150 +2638,3 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorRespuesta'
-
-  /api/v1/alertas:
-    get:
-      tags: [Alertas]
-      summary: Alertas pendientes de la cartera del colaborador, por prioridad y antigüedad (HU5-7 · EQ-167)
-      description: |
-        Orden de EQ-161: solicitud humana (1), contingencia del bot (2) e inactividad (3); dentro de cada prioridad, la más antigua primero.
-        `tiempoTranscurrido` se calcula desde `creadaEn` con el reloj del servidor; `creadaEnLocal` y `ocurrioEnLocal` están en `America/Hermosillo`.
-      operationId: listarAlertasPendientes
-      security:
-        - cookieSesion: []
-      parameters:
-        - name: limite
-          in: query
-          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
-        - name: desde
-          in: query
-          schema: { type: integer, minimum: 0, default: 0 }
-      responses:
-        '200':
-          description: Página de alertas pendientes.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  alertas:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Alerta'
-                  total: { type: integer }
-                  limite: { type: integer }
-                  desde: { type: integer }
-        '400':
-          description: '`limite` o `desde` fuera de rango (`PARAMETRO_INVALIDO`).'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorRespuesta'
-        '401':
-          description: Sin sesión activa (`SESION_NO_VALIDA`).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorRespuesta'
-        '403':
-          description: El usuario no es colaborador (`SIN_PERMISO`).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorRespuesta'
-
-  /api/v1/alertas/contador:
-    get:
-      tags: [Alertas]
-      summary: Número de alertas pendientes del colaborador (HU5-7 · EQ-167)
-      operationId: contarAlertasPendientes
-      security:
-        - cookieSesion: []
-      responses:
-        '200':
-          description: Contador.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  pendientes: { type: integer, example: 3 }
-        '401':
-          description: Sin sesión activa (`SESION_NO_VALIDA`).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorRespuesta'
-        '403':
-          description: El usuario no es colaborador (`SIN_PERMISO`).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorRespuesta'
-
-  /api/v1/alertas/{id}/descartar:
-    post:
-      tags: [Alertas]
-      summary: Descarta una alerta pendiente de la cartera del colaborador; no vuelve a aparecer (HU5-7 · EQ-167)
-      operationId: descartarAlerta
-      security:
-        - cookieSesion: []
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [confirmado]
-              properties:
-                confirmado:
-                  type: boolean
-                  enum: [true]
-                  description: Confirmación explícita del descarte (RN-HU5-16).
-      responses:
-        '200':
-          description: Alerta descartada y contador actualizado.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  alerta:
-                    $ref: '#/components/schemas/Alerta'
-                  pendientes: { type: integer }
-        '400':
-          description: Falta la confirmación (`CONFIRMACION_REQUERIDA`) o el JSON no es válido (`JSON_INVALIDO`).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorRespuesta'
-        '401':
-          description: Sin sesión activa (`SESION_NO_VALIDA`).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorRespuesta'
-        '403':
-          description: El usuario no es colaborador (`SIN_PERMISO`).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorRespuesta'
-        '404':
-          description: La alerta no existe o es de otra cartera (`ALERTA_NO_ENCONTRADA`); la respuesta es la misma en ambos casos.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorRespuesta'
-        '409':
-          description: La alerta ya no está pendiente (`ALERTA_NO_PENDIENTE`).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorRespuesta'
-
