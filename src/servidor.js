@@ -29,7 +29,7 @@ import { crearColaEnvioCorreo } from './modulos/disparo-automatico/aplicacion/co
 import { crearServicioCorreoSimulado } from './modulos/notificaciones/servicio-correo-simulado.js';
 import { crearRelojDesdeEntorno, crearRelojDesdeFuncion } from './compartido/tiempo/reloj.js';
 import { crearEnrutadorReloj } from './compartido/tiempo/rutas-reloj.js';
-import { crearEnrutadorAlertas, crearModuloAlertas } from './modulos/alertas/index.js';
+import { crearEnrutadorAlertas, crearModuloAlertas, programarDeteccionInactividad } from './modulos/alertas/index.js';
 import { TIPO_ENVIO_SOLICITADO } from './modulos/disparo-automatico/eventos.js';
 import { crearProveedorWhatsAppCloudApi, crearProveedorWhatsAppSimulado, leerConfiguracionCloudApi } from './modulos/whatsapp/index.js';
 import { crearServicioWebhookWhatsApp, leerConfiguracionWebhookWhatsApp, RUTA_WEBHOOK_WHATSAPP } from './modulos/whatsapp/webhook.js';
@@ -383,11 +383,18 @@ export function crearServidor(opciones = {}) {
       const aspirante = await moduloMonitoreo.repositorio.obtenerAspirantePorId?.(aspiranteId);
       const alias = aspirante?.colaboradorId ?? colaboradorIdEvento ?? null;
       const colaboradorId = alias ? (moduloMonitoreo.repositorio.idInstitucionalDe?.(alias) ?? alias) : null;
-      return { colaboradorId, campus: aspirante?.campus ?? null };
+      return { colaboradorId, campus: aspirante?.campus ?? null, estadoSolicitud: aspirante?.estadoSolicitud ?? null };
     },
     obtenerMensaje: async (conversacionId, mensajeId) => (
       await moduloMensajeria.repositorio.listarMensajes(String(conversacionId))).find((m) => m.id === mensajeId) ?? null,
+    // EQ-165: último mensaje entrante por aspirante y zona horaria leída de HU 9.
+    buscarUltimosEntrantes: (filtro) => moduloMensajeria.repositorio.ultimosEntrantesPorAspirante(filtro),
+    zonaHoraria: () => moduloMensajes.obtenerConfiguracionVigente?.()?.zonaHoraria,
   });
+  // La tarea programada solo corre en el servidor real (src/index.js) o si una prueba la pide.
+  const tareaInactividad = opciones.programarTareas && moduloAlertas.inactividad
+    ? programarDeteccionInactividad(moduloAlertas.inactividad, { bus: busEventos, ...(opciones.tareaInactividad || {}) })
+    : null;
 
   // EQ-87 (HU1-11): consume los resultados (enviado, fallido, diferido): conteo de notificados,
   // fecha de última notificación, historial y conversación. No toca la última actividad.
@@ -1004,7 +1011,7 @@ export function crearServidor(opciones = {}) {
     whatsappWebhook: servicioWebhookWhatsApp,
     bus: busEventos,
   };
-  servidor.on('close', () => moduloNotificaciones.detener?.());
+  servidor.on('close', () => { moduloNotificaciones.detener?.(); tareaInactividad?.detener(); });
   // Para pruebas y diagnóstico: permite esperar a que la cola termine de enviar.
   servidor.colaEnvioWhatsApp = colaEnvioWhatsApp;
   servidor.colaEnvioCorreo = colaEnvioCorreo;
