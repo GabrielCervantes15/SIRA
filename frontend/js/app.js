@@ -510,8 +510,33 @@ function configurarEventos() {
     if (esColaboradorChat && estado.aspiranteId) window.location.assign(urlChat(estado.aspiranteId));
     else seleccionarPestana("chat");
   });
-  $("desde").addEventListener("change", cargarActividades);
-  $("hasta").addEventListener("change", cargarActividades);
+  const sincronizarRangoFechas = () => {
+    const desde = $("desde");
+    const hasta = $("hasta");
+    hasta.min = desde.value || "";
+
+    // Si el inicio se mueve después del fin, se limpia el fin inválido.
+    // El atributo min también impide elegir un fin anterior desde el calendario.
+    if (desde.value && hasta.value && hasta.value < desde.value) {
+      hasta.value = "";
+    }
+  };
+
+  sincronizarRangoFechas();
+  $("desde").addEventListener("change", () => {
+    sincronizarRangoFechas();
+    cargarActividades();
+  });
+  $("hasta").addEventListener("change", () => {
+    sincronizarRangoFechas();
+    cargarActividades();
+  });
+  $("limpiar-fechas").addEventListener("click", () => {
+    $("desde").value = "";
+    $("hasta").value = "";
+    sincronizarRangoFechas();
+    cargarActividades();
+  });
   $("cerrar-panel").addEventListener("click", cerrarPanel);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("panel").hidden) cerrarPanel(); });
 }

@@ -1,0 +1,56 @@
+diff --git a/frontend/css/estilos.css b/frontend/css/estilos.css
+index 0000000..0000000 100644
+--- a/frontend/css/estilos.css
++++ b/frontend/css/estilos.css
+@@ -129,7 +129,7 @@
+ 
+ /* Panel lateral */
+ .panel {
+-  width: 360px; height: min(680px, max(280px, calc(100vh - 220px))); min-height: 280px;
++  width: 360px; height: auto; max-height: min(680px, calc(100vh - 220px)); min-height: 0;
+   align-self: flex-start; flex: 0 0 360px; border-left: 1px solid var(--borde); background: var(--blanco);
+   display: flex; flex-direction: column; overflow: hidden;
+ }
+@@ -141,7 +141,7 @@
+ .pestanas { display: grid; grid-template-columns: 1fr 1fr 1fr; margin: 4px 14px 0; border: 1px solid var(--borde); border-radius: 8px; }
+ .pestana { background: none; border: 0; padding: 10px; font: inherit; cursor: pointer; color: var(--texto); }
+ .pestana.activa, .pestana[aria-selected="true"] { background: var(--azul-tabla); color: #fff; font-weight: 600; }
+-.vista-panel { flex: 1; min-height: 0; padding: 14px 18px; overflow-y: auto; overscroll-behavior: contain; }
++.vista-panel { flex: 0 1 auto; min-height: 0; padding: 14px 18px; overflow-y: auto; overscroll-behavior: contain; }
+ 
+ .campo { margin-bottom: 14px; }
+ .campo dt { font-weight: 700; color: var(--azul); margin-bottom: 2px; }
+@@ -181,7 +181,7 @@
+ 
+ @media (max-width: 1000px) {
+   .cuerpo-monitoreo { flex-direction: column; min-height: 0; }
+-  .panel { width: 100%; height: min(620px, 65vh); min-height: 320px; flex: none; border-left: 0; border-top: 1px solid var(--borde); }
++  .panel { width: 100%; height: auto; max-height: 65vh; min-height: 0; flex: none; border-left: 0; border-top: 1px solid var(--borde); }
+ }
+ 
+ /* HU 8 (EQ-98, EQ-99): mensajes predefinidos de la IA, con los colores del prototipo de Figma. */
+@@ -242,18 +242,19 @@
+ 
+ /* Tarjetas */
+ .mia-tarjetas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; padding: 18px; align-items: start; }
+-.mia-tarjeta { border: 1px solid var(--mia-borde); border-radius: 8px; padding: 16px 18px; background: var(--blanco); }
+-.mia-fila-llaves { display: grid; grid-template-columns: auto 1fr; gap: 12px 18px; align-items: start; margin-bottom: 14px; }
++.mia-tarjeta { min-width: 0; max-width: 100%; border: 1px solid var(--mia-borde); border-radius: 8px; padding: 16px 18px; background: var(--blanco); }
++.mia-fila-llaves { display: grid; grid-template-columns: max-content minmax(0, 1fr); min-width: 0; gap: 12px 18px; align-items: start; margin-bottom: 14px; }
+ .mia-etiqueta { font-weight: 700; font-size: 14px; margin: 0 0 10px; color: var(--texto); }
+ .mia-fila-llaves .mia-etiqueta { margin: 6px 0 0; }
+-.mia-llaves { display: flex; flex-wrap: wrap; gap: 8px; }
++.mia-llaves { display: flex; flex-wrap: wrap; min-width: 0; max-width: 100%; gap: 8px; }
+ .mia-llave {
+-  display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
++  display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%;
+   padding: 3px; border: 1px solid var(--mia-borde); border-radius: 7px; background: var(--blanco); font-size: 12px;
+ }
+ .mia-llave-tipo { padding: 0 4px 0 6px; color: var(--texto); line-height: 1.2; }
+ .mia-llave-valor {
+-  padding: 5px 10px; border-radius: 6px; background: var(--mia-pastilla); color: var(--blanco); white-space: nowrap;
++  min-width: 0; max-width: 100%; padding: 5px 10px; border-radius: 6px;
++  background: var(--mia-pastilla); color: var(--blanco); white-space: normal; overflow-wrap: anywhere;
+ }
+ .mia-mensaje { margin: 0; font-size: 14px; line-height: 1.45; color: var(--texto); text-align: justify; }
+ .mia-mensaje strong { font-weight: 700; }
