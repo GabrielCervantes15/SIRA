@@ -19,6 +19,57 @@
   border-bottom: 1px solid #eef1f5;
 }
 
+.intro-conocimiento-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.banner-hu8 {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  border: 1px solid #bfd7f2;
+  background: #eef5fc;
+  color: #083e75;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.texto-banner-hu8 {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.enlace-banner-hu8 {
+  color: var(--azul-tabla);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.btn-cerrar-banner-hu8 {
+  border: 0;
+  background: transparent;
+  color: #083e75;
+  font-size: 18px;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.btn-cerrar-banner-hu8:hover {
+  background: rgba(15, 76, 138, 0.12);
+}
+
 .intro-conocimiento h1 {
   margin: 0 0 6px;
   font-size: 22px;

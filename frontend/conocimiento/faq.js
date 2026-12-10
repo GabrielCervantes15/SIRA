@@ -3,6 +3,7 @@
  * Diseño alineado al prototipo Figma: tarjetas planas clicables, modal azul y edición al clic.
  * Construye todo el DOM con createElement y textContent (sin asignación HTML directa).
  */
+import { mostrarAvisoMensajesHu8 } from "./aviso-hu8.js";
 import {
   normalizarTextoComparacion,
   puedeEliminarCategoriaCliente,
@@ -426,6 +427,7 @@ async function guardarCategoria(evento) {
       ),
       "exito"
     );
+    mostrarAvisoMensajesHu8(respuesta?.mensajesHu8);
     await cargarFaq();
   } catch (error) {
     mostrarError("error-modal-categoria", error.message);
@@ -608,6 +610,7 @@ async function guardarPregunta(evento) {
       ),
       "exito"
     );
+    mostrarAvisoMensajesHu8(respuesta?.mensajesHu8);
     await cargarFaq();
   } catch (error) {
     mostrarError("error-modal-pregunta", error.message);
@@ -644,6 +647,7 @@ function pedirEliminarPregunta(categoria, pregunta) {
         { method: "DELETE" }
       );
       cerrarCapa("capa-modal-pregunta");
+      mostrarAvisoMensajesHu8(respuesta?.mensajesHu8);
       return textoExito("Pregunta eliminada correctamente.", respuesta);
     }
   );

@@ -688,8 +688,16 @@ async function iniciar() {
     }
   });
   cargarTabla();
-  // Desde la pantalla de Colaboradores, «Mensajes» llega como /app?vista=mensajes.
-  if (new URLSearchParams(window.location.search).get("vista") === "mensajes") mostrarVista("mensajes-ia");
+  // Desde la pantalla de Colaboradores o Conocimiento, «Mensajes» llega como /app?vista=mensajes.
+  const paramsUrl = new URLSearchParams(window.location.search);
+  if (paramsUrl.get("vista") === "mensajes") {
+    const categoriaUrl = String(paramsUrl.get("categoria") || "").trim().toUpperCase();
+    if (categoriaUrl === "RESPUESTA" || categoriaUrl === "ENVIO") {
+      estadoMensajesIA.categoria = categoriaUrl;
+      estadoMensajesIA.pagina = 1;
+    }
+    mostrarVista("mensajes-ia");
+  }
   // EQ-36: si la URL trae ?aspirante=ID se abre su expediente (403/404 se informan en el panel).
   const aspiranteInicial = aspiranteDesdeUrl(window.location.href);
   if (aspiranteInicial) abrirPanel(aspiranteInicial);

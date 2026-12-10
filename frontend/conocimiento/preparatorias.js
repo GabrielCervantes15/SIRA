@@ -3,6 +3,7 @@
  * Conecta con los endpoints reales administrativos de /api/v1/conocimiento/preparatorias.
  */
 import { inicialesUsuario } from "../js/usuario.js";
+import { inicializarBannerHu8, mostrarAvisoMensajesHu8 } from "./aviso-hu8.js";
 import { crearEditorDocumentosTramites } from "./editor-documentos-tramites.js";
 import {
   inicialesPreparatoria,
@@ -602,6 +603,7 @@ async function manejarGuardarPreparatoria(evento) {
         : "Preparatoria registrada correctamente.",
       "exito"
     );
+    mostrarAvisoMensajesHu8(respuestaPrep?.mensajesHu8);
     await cargarPreparatorias();
   } catch (error) {
     const aviso = $("error-modal-preparatoria");
@@ -739,6 +741,9 @@ async function iniciar() {
   }
 
   configurarEventos();
+  inicializarBannerHu8({
+    alError: (mensaje) => mostrarEstadoGeneral(mensaje, "error"),
+  });
   await cargarPreparatorias();
 }
 

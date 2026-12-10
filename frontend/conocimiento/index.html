@@ -27,9 +27,23 @@
   <main class="contenedor">
     <section class="centro-conocimiento" aria-labelledby="titulo-conocimiento">
       <header class="intro-conocimiento">
-        <h1 id="titulo-conocimiento">Centro de Conocimiento</h1>
-        <p>Gestione el centro de conocimiento para potenciar las respuestas automáticas del asistente de Inteligencia
-          Artificial</p>
+        <div class="intro-conocimiento-fila">
+          <div>
+            <h1 id="titulo-conocimiento">Centro de Conocimiento</h1>
+            <p>Gestione el centro de conocimiento para potenciar las respuestas automáticas del asistente de Inteligencia
+              Artificial</p>
+          </div>
+          <button type="button" id="btn-regenerar-hu8" class="btn-secundario-conocimiento btn-compacto">
+            Regenerar mensajes en catálogo
+          </button>
+        </div>
+        <div id="aviso-mensajes-hu8" class="banner-hu8" role="status" aria-live="polite" hidden>
+          <p class="texto-banner-hu8">
+            <span id="texto-aviso-hu8"></span>
+            <a id="enlace-aviso-hu8" class="enlace-banner-hu8" href="/app?vista=mensajes&categoria=RESPUESTA">Ver catálogo de mensajes (HU 8)</a>
+          </p>
+          <button type="button" id="cerrar-aviso-hu8" class="btn-cerrar-banner-hu8" aria-label="Cerrar aviso">×</button>
+        </div>
       </header>
 
       <div class="layout-conocimiento">

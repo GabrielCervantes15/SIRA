@@ -509,3 +509,83 @@ export function puedeEliminarCategoriaCliente(categoria) {
   }
   return { permitido: true, codigo: "", mensaje: "" };
 }
+
+
+// ---------------------------------------------------------------------------
+// Aviso de mensajes predefinidos hacia HU 8 (EQ-158 / HU10-13)
+// ---------------------------------------------------------------------------
+
+export const ENLACE_CATALOGO_HU8_DEFECTO = "/app?vista=mensajes&categoria=RESPUESTA";
+
+/**
+ * Valida que el enlace al catálogo de HU 8 sea una ruta relativa segura bajo `/app`.
+ * @param {unknown} enlace
+ * @returns {string}
+ */
+export function sanitizarEnlaceCatalogoHu8(enlace) {
+  if (typeof enlace !== "string") return ENLACE_CATALOGO_HU8_DEFECTO;
+  const limpio = enlace.trim();
+  if (!limpio || /[\s\r\n\0]/.test(limpio) || limpio.startsWith("//")) {
+    return ENLACE_CATALOGO_HU8_DEFECTO;
+  }
+  if (limpio === "/app" || limpio.startsWith("/app/") || limpio.startsWith("/app?")) {
+    return limpio;
+  }
+  return ENLACE_CATALOGO_HU8_DEFECTO;
+}
+
+/**
+ * Formatea el resumen de sincronización HU 10 -> HU 8 en texto legible en español.
+ * @param {{ creados?: number, actualizados?: number, desactivados?: number, total?: number, regenerados?: number, enlaceCatalogo?: string }|null|undefined} mensajesHu8
+ */
+export function formatearAvisoMensajesHu8(mensajesHu8) {
+  const enlace = sanitizarEnlaceCatalogoHu8(mensajesHu8?.enlaceCatalogo);
+  const textoEnlace = "Ver catálogo de mensajes (HU 8)";
+
+  if (!mensajesHu8 || typeof mensajesHu8 !== "object") {
+    return {
+      mostrar: false,
+      totalCambios: 0,
+      texto: "",
+      enlace,
+      textoEnlace,
+    };
+  }
+
+  const creados = Math.max(0, Number(mensajesHu8.creados) || 0);
+  const actualizados = Math.max(0, Number(mensajesHu8.actualizados) || 0);
+  const desactivados = Math.max(0, Number(mensajesHu8.desactivados) || 0);
+  const totalCambios = creados + actualizados + desactivados;
+
+  if (totalCambios === 0) {
+    const regenerados = Math.max(0, Number(mensajesHu8.regenerados ?? mensajesHu8.total) || 0);
+    return {
+      mostrar: false,
+      totalCambios: 0,
+      texto: regenerados > 0
+        ? `El catálogo de mensajes predefinidos ya está sincronizado (${regenerados} revisados, sin cambios pendientes).`
+        : "El catálogo de mensajes predefinidos no requirió cambios.",
+      enlace,
+      textoEnlace,
+    };
+  }
+
+  const partes = [];
+  if (creados > 0) {
+    partes.push(creados === 1 ? "1 creado" : `${creados} creados`);
+  }
+  if (actualizados > 0) {
+    partes.push(actualizados === 1 ? "1 actualizado" : `${actualizados} actualizados`);
+  }
+  if (desactivados > 0) {
+    partes.push(desactivados === 1 ? "1 desactivado" : `${desactivados} desactivados`);
+  }
+
+  return {
+    mostrar: true,
+    totalCambios,
+    texto: `Se actualizaron los mensajes predefinidos en el catálogo (${partes.join(", ")}).`,
+    enlace,
+    textoEnlace,
+  };
+}
