@@ -1,0 +1,28 @@
+/* HU4-14 (EQ-140) · Ícono global del chat (Figma «Nav Tab Bar · Chat trigger»: 36×36, ícono message-filled azul). */
+.chat-global {
+  position: relative; width: 36px; height: 36px; padding: 2px; margin-right: 6px;
+  border: 0; border-radius: 8px; background: none; color: var(--azul, #0b5cad); cursor: pointer;
+  display: inline-grid; place-items: center; flex: none;
+}
+.chat-global:hover { background: #e3eefa; }
+.chat-global svg { width: 32px; height: 32px; fill: currentColor; }
+
+.chat-global-contador {
+  position: absolute; top: -4px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 9px; border: 2px solid #fff; background: var(--rojo, #e51d1d); color: #fff;
+  font-size: 11px; font-weight: 700; line-height: 14px; text-align: center; box-sizing: border-box;
+}
+
+/* Indicador de conexión: solo aparece si algo no va bien. */
+.chat-global-conexion {
+  position: absolute; bottom: 1px; right: 1px; width: 10px; height: 10px; border-radius: 50%;
+  border: 2px solid #fff; display: none;
+}
+.chat-global-conexion[data-estado="reconectando"] {
+  display: block; background: var(--naranja, #f5821f); animation: chat-global-latido 1.2s ease-in-out infinite;
+}
+.chat-global-conexion[data-estado="inactivo"] { display: block; background: #9aa5ab; }
+@keyframes chat-global-latido { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) {
+  .chat-global-conexion[data-estado="reconectando"] { animation: none; }
+}
