@@ -15,6 +15,8 @@
       <a href="#" id="nav-colaboradores" aria-disabled="true" title="Listado de colaboradores">Colaboradores</a>
       <a href="#" id="nav-mensajes">Mensajes</a>
       <a href="/app/conocimiento/index.html" id="nav-conocimiento" hidden>Conocimiento</a>
+      <!-- HU4-4 (EQ-130): solo aparece donde el simulador está disponible (lo decide js/enlace-simulador.js). -->
+      <a href="/app/simulador.html" id="nav-simulador" target="_blank" rel="noopener" hidden>Simulador WhatsApp</a>
     </nav>
     <div class="usuario" id="usuario">
       <span class="avatar" id="avatar-usuario" aria-hidden="true"></span>
@@ -341,5 +343,6 @@
   </div>
 
   <script src="/app/js/app.js" type="module"></script>
+  <script src="/app/js/enlace-simulador.js" type="module"></script>
 </body>
 </html>
