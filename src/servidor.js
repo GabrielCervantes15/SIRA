@@ -647,8 +647,10 @@ export function crearServidor(opciones = {}) {
         });
       }
 
-      // HU 10 (EQ-149 / EQ-152 / CA-146-13): Centro de Conocimiento, exclusivo de administrador.
-      if (/^\/api\/(?:v1\/)?conocimiento(?:\/|$)/.test(url.pathname)) {
+      // HU 10 (EQ-149 / EQ-152 / EQ-155 / CA-146-13): Centro de Conocimiento, exclusivo de administrador.
+      const rutaConocimientoApi = /^\/api\/(?:v1\/)?conocimiento(?:\/|$)/.test(url.pathname);
+      const rutaConocimientoFrontend = /^\/app\/conocimiento(?:\/|$)/.test(url.pathname);
+      if (rutaConocimientoApi || rutaConocimientoFrontend) {
         const sesion = obtenerSesion(req);
         const acceso = verificarAccesoRol(sesion, ['administrador']);
         if (acceso) {
@@ -658,7 +660,27 @@ export function crearServidor(opciones = {}) {
           });
         }
 
-        if (await moduloConocimiento.enrutador(req, res, { usuario: sesion.usuario })) return;
+        if (rutaConocimientoFrontend && req.method === 'GET') {
+          const recursosConocimiento = new Set([
+            'index.html',
+            'preparatorias.js',
+            'conocimiento.css',
+            'validaciones.js',
+          ]);
+          const recursoConocimiento =
+            url.pathname === '/app/conocimiento' || url.pathname === '/app/conocimiento/'
+              ? 'index.html'
+              : url.pathname.replace(/^\/app\/conocimiento\//, '');
+          if (recursosConocimiento.has(recursoConocimiento)) {
+            return servirArchivo(res, path.join(FRONTEND_GABRIEL, 'conocimiento', recursoConocimiento));
+          }
+          return responderJson(res, 404, {
+            codigo: 'NO_ENCONTRADO',
+            mensaje: 'Recurso de conocimiento no encontrado.',
+          });
+        }
+
+        if (rutaConocimientoApi && await moduloConocimiento.enrutador(req, res, { usuario: sesion.usuario })) return;
 
         return responderJson(res, 404, {
           codigo: 'NO_ENCONTRADO',

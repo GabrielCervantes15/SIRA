@@ -654,6 +654,11 @@ async function iniciar() {
     enlace.title = esAdministrador
       ? "Listado y registro de colaboradores"
       : "Listado de colaboradores";
+
+    const navConocimiento = $("nav-conocimiento");
+    if (navConocimiento) {
+      navConocimiento.hidden = !esAdministrador;
+    }
   } catch (error) {
     console.error("[SIRA] ERROR AL INICIALIZAR LA APLICACIÓN:", error);
     console.error("[SIRA] DETALLES:", error?.stack);

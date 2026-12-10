@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="es">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administrador · Centro de Conocimiento · SIRA</title>
+  <link rel="stylesheet" href="/app/css/estilos.css">
+  <link rel="stylesheet" href="/app/conocimiento/conocimiento.css">
+</head>
+
+<body class="pagina-conocimiento">
+  <header class="barra-superior">
+    <nav class="menu-principal" aria-label="Principal">
+      <a href="/app" id="nav-aspirantes">Aspirantes</a>
+      <a href="/app/colaboradores/registro.html" id="nav-colaboradores">Colaboradores</a>
+      <a href="/app?vista=mensajes" id="nav-mensajes">Mensajes</a>
+      <a href="/app/conocimiento/index.html" id="nav-conocimiento" class="activo" aria-current="page">Conocimiento</a>
+    </nav>
+    <div class="usuario" id="usuario">
+      <span class="avatar" id="avatar-usuario" aria-hidden="true"></span>
+      <span id="nombre-usuario">Cargando…</span>
+      <button type="button" class="boton" id="cerrar-sesion">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main class="contenedor">
+    <section class="centro-conocimiento" aria-labelledby="titulo-conocimiento">
+      <header class="intro-conocimiento">
+        <h1 id="titulo-conocimiento">Centro de Conocimiento</h1>
+        <p>Gestione el centro de conocimiento para potenciar las respuestas automáticas del asistente de Inteligencia
+          Artificial</p>
+      </header>
+
+      <div class="layout-conocimiento">
+        <aside class="panel-tipos" aria-label="Secciones del centro de conocimiento">
+          <h2 class="titulo-tipos">Tipo</h2>
+          <div class="lista-tabs-tipo" role="tablist" aria-label="Pestañas de conocimiento">
+            <button type="button" id="tab-preparatorias" class="tab-tipo activo" role="tab" aria-selected="true"
+              aria-controls="panel-preparatorias">Preparatorias</button>
+            <button type="button" id="tab-faq" class="tab-tipo" role="tab" aria-selected="false"
+              aria-controls="panel-faq">FAQ</button>
+          </div>
+        </aside>
+
+        <section class="panel-contenido-conocimiento">
+          <p id="estado-conocimiento" class="aviso-estado-conocimiento" role="status" aria-live="polite" hidden></p>
+
+          <!-- Pestaña Preparatorias (EQ-155 / HU10-10) -->
+          <section id="panel-preparatorias" role="tabpanel" aria-labelledby="tab-preparatorias">
+            <div class="barra-conocimiento" role="toolbar" aria-label="Herramientas de preparatorias">
+              <label class="control-select-barra">
+                <span class="sr-only">Ordenar preparatorias</span>
+                <select id="ordenar-preparatorias" aria-label="Ordenar preparatorias">
+                  <option value="alias">Ordenar: Nombre corto</option>
+                  <option value="nombreCompleto">Ordenar: Nombre completo</option>
+                  <option value="numeroAspirantes">Ordenar: Núm. aspirantes</option>
+                </select>
+              </label>
+
+              <label class="buscador-conocimiento">
+                <span class="sr-only">Buscar preparatoria por alias, nombre o CCT</span>
+                <svg class="icono-buscar-conocimiento" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" />
+                </svg>
+                <input id="buscar-preparatoria" type="search" autocomplete="off"
+                  placeholder="Buscar por alias, nombre o CCT">
+              </label>
+
+              <span class="barra-espaciador" aria-hidden="true"></span>
+
+              <button type="button" id="btn-nueva-preparatoria" class="btn-barra-blanco">
+                <span class="icono-mas" aria-hidden="true">＋</span> Agregar preparatoria
+              </button>
+
+              <div class="paginacion-conocimiento" aria-label="Paginación de preparatorias">
+                <button type="button" id="btn-pag-anterior" aria-label="Página anterior">‹</button>
+                <span id="texto-paginacion" class="indicador-paginacion">0 - 0 de 0</span>
+                <button type="button" id="btn-pag-siguiente" aria-label="Página siguiente">›</button>
+              </div>
+            </div>
+
+            <div class="zona-tarjetas-conocimiento">
+              <div id="lista-preparatorias" class="cuadricula-preparatorias" aria-live="polite"></div>
+              <p id="resumen-preparatorias" class="pie-listado-conocimiento"></p>
+            </div>
+          </section>
+
+          <!-- Pestaña FAQ (diseño visual alineado al prototipo; sin lógica nueva hasta EQ-157) -->
+          <section id="panel-faq" role="tabpanel" aria-labelledby="tab-faq" hidden>
+            <div class="barra-conocimiento" role="toolbar" aria-label="Herramientas de preguntas frecuentes">
+              <label class="control-select-barra">
+                <span class="sr-only">Filtrar por categoría</span>
+                <select id="faq-filtro-categoria" aria-label="Filtrar por categoría" disabled>
+                  <option value="">Categoría</option>
+                </select>
+              </label>
+
+              <label class="control-select-barra">
+                <span class="sr-only">Filtrar por alcance</span>
+                <select id="faq-filtro-alcance" aria-label="Filtrar por alcance" disabled>
+                  <option value="todos">Todos</option>
+                </select>
+              </label>
+
+              <label class="buscador-conocimiento">
+                <span class="sr-only">Buscar pregunta frecuente</span>
+                <svg class="icono-buscar-conocimiento" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" />
+                </svg>
+                <input id="faq-buscar" type="search" autocomplete="off" placeholder="Buscar pregunta" disabled>
+              </label>
+
+              <span class="barra-espaciador" aria-hidden="true"></span>
+
+
+              <div class="paginacion-conocimiento" aria-label="Paginación de preguntas frecuentes">
+                <button type="button" id="faq-pag-anterior" aria-label="Página anterior" disabled>‹</button>
+                <span id="faq-texto-paginacion" class="indicador-paginacion">0 - 0 de 0</span>
+                <button type="button" id="faq-pag-siguiente" aria-label="Página siguiente" disabled>›</button>
+              </div>
+            </div>
+
+            <div class="zona-tarjetas-conocimiento">
+              <div class="faq-pendiente" id="contenedor-faq">
+                <h2>Preguntas frecuentes (FAQ)</h2>
+
+              </div>
+            </div>
+          </section>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal de alta y edición de preparatoria -->
+  <div class="capa-modal-conocimiento" id="capa-modal-preparatoria" hidden>
+    <section class="modal-conocimiento" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-preparatoria">
+      <div class="modal-cabecera-conocimiento">
+        <h2 id="titulo-modal-preparatoria">Agregar preparatoria</h2>
+        <button type="button" id="cerrar-modal-preparatoria" class="btn-cerrar-modal-conocimiento"
+          aria-label="Cerrar formulario">×</button>
+      </div>
+
+      <p id="error-modal-preparatoria" class="aviso-estado-conocimiento error" role="alert" hidden></p>
+
+      <form id="form-preparatoria" class="formulario-conocimiento" novalidate>
+        <div class="fila-dos-columnas">
+          <div class="grupo-campo-conocimiento">
+            <label for="campo-alias">Alias <span class="requerido">*</span></label>
+            <input id="campo-alias" name="alias" type="text" maxlength="120" required autocomplete="off"
+              placeholder="Ej. CBTIS 37">
+            <p id="error-campo-alias" class="error-campo" hidden></p>
+          </div>
+
+          <div class="grupo-campo-conocimiento">
+            <label for="campo-cct">CCT (opcional)</label>
+            <input id="campo-cct" name="cct" type="text" maxlength="10" autocomplete="off" placeholder="Ej. 26DCT0037I">
+            <p id="error-campo-cct" class="error-campo" hidden></p>
+          </div>
+        </div>
+
+        <div class="grupo-campo-conocimiento">
+          <label for="campo-nombre-completo">Nombre completo <span class="requerido">*</span></label>
+          <input id="campo-nombre-completo" name="nombreCompleto" type="text" maxlength="220" required
+            autocomplete="off" placeholder="Ej. Centro de Bachillerato Tecnológico Industrial y de Servicios No. 37">
+          <p id="error-campo-nombre" class="error-campo" hidden></p>
+        </div>
+
+        <div class="fila-dos-columnas">
+          <div class="grupo-campo-conocimiento">
+            <label for="campo-direccion">Dirección</label>
+            <input id="campo-direccion" name="direccion" type="text" maxlength="300" autocomplete="off"
+              placeholder="Calle, colonia y ciudad">
+          </div>
+
+          <div class="grupo-campo-conocimiento" id="grupo-aspirantes-lectura" hidden>
+            <label for="campo-numero-aspirantes">Num. Aspirantes (solo lectura)</label>
+            <input id="campo-numero-aspirantes" type="text" value="0" readonly tabindex="-1">
+          </div>
+        </div>
+
+        <div class="grupo-campo-conocimiento">
+          <label for="campo-info-adicional">Información adicional</label>
+          <textarea id="campo-info-adicional" name="informacionAdicional" rows="3"
+            placeholder="Horarios de ventanilla, notas relevantes o indicaciones generales"></textarea>
+        </div>
+
+        <div class="grupo-campo-conocimiento">
+          <label for="campo-logo-archivo">Logotipo opcional (PNG, JPEG o WebP · máx. 1 MB)</label>
+          <div class="caja-logo-editor">
+            <div class="vista-previa-logo" id="vista-previa-logo" aria-hidden="true"></div>
+            <div class="controles-logo">
+              <div class="botones-logo">
+                <input id="campo-logo-archivo" type="file" accept="image/png,image/jpeg,image/webp">
+                <button type="button" id="btn-quitar-logo" class="btn-peligro-conocimiento" hidden>Quitar
+                  logotipo</button>
+              </div>
+              <p class="ayuda-campo" id="estado-archivo-logo">Sin logotipo seleccionado.</p>
+              <p id="error-campo-logo" class="error-campo" hidden></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="acciones-modal-conocimiento">
+          <button type="button" id="cancelar-modal-preparatoria" class="btn-secundario-conocimiento">Cancelar</button>
+          <button type="submit" id="guardar-preparatoria" class="btn-primario-conocimiento">Guardar
+            preparatoria</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <script type="module" src="/app/conocimiento/preparatorias.js"></script>
+</body>
+
+</html>

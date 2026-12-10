@@ -1,0 +1,712 @@
+/* Centro de Conocimiento · Administrador (EQ-155 / HU10-10) */
+
+.pagina-conocimiento {
+  background: var(--fondo);
+}
+
+.centro-conocimiento {
+  background: var(--blanco);
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  min-height: calc(100vh - 96px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.intro-conocimiento {
+  padding: 18px 22px 16px;
+  border-bottom: 1px solid #eef1f5;
+}
+
+.intro-conocimiento h1 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  color: var(--texto);
+}
+
+.intro-conocimiento p {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 13px;
+}
+
+.layout-conocimiento {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  flex: 1;
+  gap: 0;
+  padding: 0;
+  align-items: stretch;
+}
+
+/* Barra lateral "Tipo" */
+.panel-tipos {
+  border-right: 1px solid var(--borde);
+  background: var(--blanco);
+  display: flex;
+  flex-direction: column;
+}
+
+.titulo-tipos {
+  margin: 0;
+  background: var(--azul-tabla);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  min-height: 52px;
+  display: grid;
+  place-items: center;
+  border-right: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.lista-tabs-tipo {
+  display: flex;
+  flex-direction: column;
+}
+
+.tab-tipo {
+  width: 100%;
+  text-align: center;
+  padding: 12px 10px;
+  border: 0;
+  border-bottom: 1px solid #eef1f5;
+  background: #ffffff;
+  color: var(--texto);
+  font: inherit;
+  font-weight: 400;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.tab-tipo:hover {
+  background: #f4f7fb;
+}
+
+.tab-tipo.activo,
+.tab-tipo[aria-selected="true"] {
+  background: #e9eef8;
+  color: var(--azul-oscuro);
+  font-weight: 600;
+}
+
+/* Zona principal */
+.panel-contenido-conocimiento {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.barra-conocimiento {
+  background: var(--azul-tabla);
+  color: #ffffff;
+  min-height: 52px;
+  padding: 8px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.control-select-barra select {
+  background: #195d9f;
+  color: #ffffff;
+  border: 0;
+  border-radius: 5px;
+  height: 36px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.control-select-barra select option {
+  background: #ffffff;
+  color: var(--texto);
+}
+
+.control-select-barra select:disabled {
+  opacity: 0.78;
+  cursor: not-allowed;
+}
+
+.buscador-conocimiento {
+  position: relative;
+  width: 240px;
+  max-width: 100%;
+}
+
+.buscador-conocimiento input {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px 0 32px;
+  border: 0;
+  border-radius: 5px;
+  background: #195d9f;
+  color: #ffffff;
+  font: inherit;
+  font-size: 13px;
+}
+
+.buscador-conocimiento input::placeholder {
+  color: #dce8f5;
+}
+
+.buscador-conocimiento input:disabled {
+  opacity: 0.78;
+  cursor: not-allowed;
+}
+
+.icono-buscar-conocimiento {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px;
+  height: 15px;
+  color: #dce8f5;
+  pointer-events: none;
+}
+
+.barra-espaciador {
+  flex: 1;
+}
+
+.btn-barra-blanco {
+  background: #f9fafb;
+  color: #222222;
+  border: 0;
+  border-radius: 5px;
+  height: 36px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.btn-barra-blanco .icono-mas {
+  color: var(--azul-tabla);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.btn-barra-blanco:hover:not(:disabled) {
+  background: #ffffff;
+  filter: brightness(0.96);
+}
+
+.btn-barra-blanco:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.paginacion-conocimiento {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.paginacion-conocimiento button {
+  width: 34px;
+  height: 36px;
+  border: 0;
+  border-radius: 5px;
+  background: #195d9f;
+  color: #ffffff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.paginacion-conocimiento button:hover:not(:disabled) {
+  background: #1e6cb8;
+}
+
+.paginacion-conocimiento button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.indicador-paginacion {
+  background: #195d9f;
+  color: #ffffff;
+  border-radius: 5px;
+  height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.aviso-estado-conocimiento {
+  margin: 12px 18px 0;
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  border: 1px solid #bfd7f2;
+  background: #eef5fc;
+  color: #083e75;
+}
+
+.aviso-estado-conocimiento.error {
+  border-color: #f3b8b3;
+  background: #fef3f2;
+  color: #9e1c14;
+}
+
+.aviso-estado-conocimiento.exito {
+  border-color: #b7e4c7;
+  background: #eefaf3;
+  color: #166534;
+}
+
+.zona-tarjetas-conocimiento {
+  padding: 16px 20px 20px;
+  flex: 1;
+}
+
+/* Cuadrícula de tarjetas Figma (3 columnas) */
+.cuadricula-preparatorias {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 20px;
+  align-items: stretch;
+}
+
+.tarjeta-preparatoria {
+  border: 1px solid #d8d8d8;
+  border-radius: 6px;
+  background: #ffffff;
+  padding: 16px;
+  min-height: 186px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.tarjeta-preparatoria:hover {
+  border-color: #9bb8d9;
+  box-shadow: 0 3px 10px rgba(15, 76, 138, 0.08);
+}
+
+.identidad-prepa {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+}
+
+.miniatura-logo-prepa {
+  width: 84px;
+  height: 72px;
+  flex: 0 0 84px;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #4a5568;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 20px;
+  overflow: hidden;
+}
+
+.miniatura-logo-prepa.sin-logo {
+  background: #f1f4f8;
+  border: 1px solid #e2e8f0;
+  color: var(--azul-tabla);
+}
+
+.miniatura-logo-prepa img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.titulos-tarjeta-prepa {
+  min-width: 0;
+  flex: 1;
+}
+
+.titulos-tarjeta-prepa h3 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #222222;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nombre-completo-prepa {
+  margin: 0 0 7px;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: #333333;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.conteo-aspirantes-prepa {
+  margin: 0;
+  font-size: 12.5px;
+  color: #666666;
+}
+
+.conteo-aspirantes-prepa strong {
+  color: #222222;
+  margin-left: 6px;
+}
+
+.pie-tarjeta-prepa {
+  margin-top: auto;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.ubicacion-prepa {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #333333;
+}
+
+.fila-dato-prepa {
+  margin: 4px 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.fila-dato-prepa svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  margin-top: 1px;
+  color: #333333;
+}
+
+.texto-cct-prepa {
+  text-decoration: underline;
+  word-break: break-word;
+}
+
+.btn-doc-prepa {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--azul-tabla);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.btn-doc-prepa:hover {
+  background: #0c3d70;
+}
+
+.btn-doc-prepa svg {
+  width: 20px;
+  height: 20px;
+}
+
+.estado-vacio-conocimiento {
+  grid-column: 1 / -1;
+  border: 1px dashed var(--borde);
+  border-radius: 8px;
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--texto-suave);
+}
+
+.pie-listado-conocimiento {
+  margin: 14px 0 0;
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+/* Panel FAQ placeholder */
+.faq-pendiente {
+  border: 1px dashed var(--borde);
+  border-radius: 8px;
+  padding: 36px 20px;
+  text-align: center;
+  color: var(--texto-suave);
+}
+
+.faq-pendiente h2 {
+  margin: 0 0 8px;
+  color: var(--texto);
+  font-size: 17px;
+}
+
+.faq-pendiente p {
+  margin: 0;
+}
+
+/* Modal de alta y edición */
+.btn-primario-conocimiento {
+  background: var(--azul-tabla);
+  color: #ffffff;
+  border: 1px solid var(--azul-tabla);
+  border-radius: 6px;
+  padding: 9px 16px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-primario-conocimiento:hover:not(:disabled) {
+  background: #0c3d70;
+}
+
+.btn-primario-conocimiento:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-secundario-conocimiento {
+  background: #ffffff;
+  color: var(--texto);
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  padding: 8px 14px;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btn-secundario-conocimiento:hover:not(:disabled) {
+  background: #f5f7fa;
+}
+
+.btn-peligro-conocimiento {
+  background: #ffffff;
+  color: #b42318;
+  border: 1px solid #f0b4ae;
+  border-radius: 6px;
+  padding: 7px 12px;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.capa-modal-conocimiento {
+  position: fixed;
+  inset: 0;
+  background: rgba(16, 24, 40, 0.52);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 40;
+}
+
+.modal-conocimiento {
+  width: min(640px, 100%);
+  max-height: 92vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border-radius: 10px;
+  border: 1px solid var(--borde);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.22);
+  padding: 20px 22px;
+}
+
+.modal-cabecera-conocimiento {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--borde);
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+}
+
+.modal-cabecera-conocimiento h2 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.btn-cerrar-modal-conocimiento {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  border: 1px solid var(--borde);
+  background: #ffffff;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.formulario-conocimiento {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.grupo-campo-conocimiento {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.grupo-campo-conocimiento label {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.requerido {
+  color: #b42318;
+}
+
+.grupo-campo-conocimiento input,
+.grupo-campo-conocimiento textarea {
+  width: 100%;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  padding: 8px 11px;
+  font: inherit;
+  color: var(--texto);
+}
+
+.grupo-campo-conocimiento input[readonly] {
+  background: #f8fafc;
+  color: var(--texto-suave);
+}
+
+.ayuda-campo {
+  margin: 0;
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.error-campo {
+  margin: 0;
+  font-size: 12px;
+  color: #b42318;
+}
+
+.fila-dos-columnas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.caja-logo-editor {
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  padding: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  background: #fafbfd;
+}
+
+.vista-previa-logo {
+  width: 64px;
+  height: 64px;
+  border-radius: 6px;
+  border: 1px solid var(--borde);
+  background: #eaf1f9;
+  color: var(--azul-tabla);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 18px;
+  overflow: hidden;
+  flex: 0 0 64px;
+}
+
+.vista-previa-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.controles-logo {
+  flex: 1 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.botones-logo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.acciones-modal-conocimiento {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--borde);
+}
+
+@media (max-width: 1120px) {
+  .cuadricula-preparatorias {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .layout-conocimiento {
+    grid-template-columns: 1fr;
+    padding: 0;
+  }
+  .panel-tipos {
+    border-right: 0;
+    border-bottom: 1px solid var(--borde);
+    flex-direction: row;
+    align-items: stretch;
+  }
+  .titulo-tipos {
+    width: 84px;
+    min-height: 44px;
+  }
+  .lista-tabs-tipo {
+    flex-direction: row;
+    flex: 1;
+  }
+  .tab-tipo {
+    flex: 1;
+    border-bottom: 0;
+    border-left: 1px solid #eef1f5;
+  }
+  .barra-espaciador {
+    display: none;
+  }
+  .buscador-conocimiento {
+    width: 100%;
+  }
+  .cuadricula-preparatorias {
+    grid-template-columns: 1fr;
+  }
+  .fila-dos-columnas {
+    grid-template-columns: 1fr;
+  }
+}
