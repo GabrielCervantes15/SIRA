@@ -11,6 +11,7 @@ import { inicialesUsuario } from "./usuario.js";
 import { inicializarConfiguracionMensajes } from "./configuracion-mensajes.js";
 import { inicializarEnvioMensajes } from "./envio-mensajes.js";
 import { inicializarPanelAlertas } from "./panel-alertas.js";
+import { urlChat } from "./chat-logica.js"; // EQ-143
 import {
   botonEnviarDeshabilitado, debeRemarcarse, filtrosDesdeFormulario, resumenEnvio,
   TEXTO_ERROR_VISTA_PREVIA, TEXTO_FUERA_DE_HORARIO, textoConfirmacion, textoConteo,
@@ -596,12 +597,19 @@ function configurarEventos() {
 
   $("pestana-contacto").addEventListener("click", () => seleccionarPestana("contacto"));
   $("pestana-actividades").addEventListener("click", () => seleccionarPestana("actividades"));
-  $("pestana-chat").addEventListener("click", () => seleccionarPestana("chat"));
+  // EQ-143: para el colaborador, «Chat» abre la conversación real (EQ-141); el administrador conserva la vista de lectura.
+  $("pestana-chat").addEventListener("click", () => {
+    if (esColaboradorChat && estado.aspiranteId) window.location.assign(urlChat(estado.aspiranteId));
+    else seleccionarPestana("chat");
+  });
   $("desde").addEventListener("change", cargarActividades);
   $("hasta").addEventListener("change", cargarActividades);
   $("cerrar-panel").addEventListener("click", cerrarPanel);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("panel").hidden) cerrarPanel(); });
 }
+
+// EQ-143: el botón Chat del expediente lleva al chat real solo para colaboradores.
+let esColaboradorChat = false;
 
 let validandoSesion = false;
 async function revisarSesion() {
@@ -619,6 +627,7 @@ async function revisarSesion() {
 async function iniciar() {
   try {
     const sesion = await api.sesion();
+    esColaboradorChat = sesion.usuario?.rol === "colaborador";
     $("nombre-usuario").textContent = sesion.nombre;
     $("avatar-usuario").textContent = inicialesUsuario(sesion.nombre);
     inicializarConfiguracionMensajes({
@@ -636,6 +645,8 @@ async function iniciar() {
       contenedor: $("panel-alertas"),
       esColaborador: sesion.usuario?.rol === "colaborador",
       abrirConversacion: async (aspiranteId) => {
+        // EQ-143: la alerta abre la conversación real del chat.
+        if (sesion.usuario?.rol === "colaborador") { window.location.assign(urlChat(aspiranteId)); return; }
         await abrirPanel(aspiranteId);
         seleccionarPestana("chat");
       },
