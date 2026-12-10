@@ -30,6 +30,7 @@ const ESTADOS_FINALES = new Set(["ACEPTADA", "RECHAZADA"]);
  *   reloj?: () => Date,
  *   zonaHoraria?: () => string,
  *   generarId?: () => string,
+ *   alCrearAlerta?: (alerta: object) => Promise<void> | void,
  *   registrarError?: (mensaje: string, detalle?: any) => void,
  * }} dependencias
  */
@@ -40,6 +41,7 @@ export function crearDeteccionInactividad({
   reloj = () => new Date(),
   zonaHoraria = () => ZONA_HORARIA_INSTITUCIONAL,
   generarId = randomUUID,
+  alCrearAlerta = async () => {},
   registrarError = () => {},
 }) {
   if (!repositorio?.registrar) throw new Error("crearDeteccionInactividad requiere el repositorio de alertas.");
@@ -69,8 +71,12 @@ export function crearDeteccionInactividad({
           ocurrioEn: umbralEn > ahora ? ahora : umbralEn, creadaEn: ahora,
           detalle: { ultimoMensajeEntranteEn: c.fechaEnvio, ultimoMensajeEntranteLocal: formatearEnZona(c.fechaEnvio, zona), zonaHoraria: zona },
         });
-        const { creada } = await repositorio.registrar(alerta);
-        if (creada) resumen.creadas += 1; else resumen.existentes += 1;
+        const { alerta: guardada, creada } = await repositorio.registrar(alerta);
+        if (creada) {
+          resumen.creadas += 1;
+          try { await alCrearAlerta(guardada); }
+          catch (error) { registrarError(`[alertas] no se pudo notificar por correo la alerta ${guardada.id}`, error); }
+        } else resumen.existentes += 1;
       } catch (error) {
         resumen.errores += 1;
         if (!(error instanceof ErrorAlerta)) registrarError(`[alertas] inactividad de ${c?.aspiranteId}: ${error.message}`, error);

@@ -35,6 +35,7 @@ const omitido = (motivo) => ({ resultado: "OMITIDO", motivo });
  *   generarId?: () => string,
  *   resolverDestino?: (aspiranteId: string, colaboradorIdEvento: string|null) => Promise<{ colaboradorId: string|null, campus: string|null } | null>,
  *   obtenerMensaje?: (conversacionId: string, mensajeId: string) => Promise<object|null>,
+ *   alCrearAlerta?: (alerta: object) => Promise<void> | void,
  *   registrarError?: (mensaje: string, detalle?: any) => void,
  * }} dependencias
  *   `resolverDestino` devuelve el colaborador vigente (ID institucional) y el campus del aspirante;
@@ -46,6 +47,7 @@ export function crearConsumidorEventosHU4({
   generarId = randomUUID,
   resolverDestino = async (_aspiranteId, colaboradorId) => (colaboradorId ? { colaboradorId, campus: null } : null),
   obtenerMensaje = async () => null,
+  alCrearAlerta = async () => {},
   registrarError = () => {},
 }) {
   if (!repositorio?.registrar || !repositorio?.guardarTransicion) {
@@ -78,6 +80,10 @@ export function crearConsumidorEventosHU4({
       throw error;
     }
     const { alerta: guardada, creada, combinada } = await repositorio.registrar(alerta);
+    if (creada) {
+      try { await alCrearAlerta(guardada); }
+      catch (error) { registrarError(`[alertas] no se pudo notificar por correo la alerta ${guardada.id}`, error); }
+    }
     return { resultado: creada ? "CREADA" : combinada ? "COMBINADA" : "DUPLICADA", alertaId: guardada.id };
   }
 

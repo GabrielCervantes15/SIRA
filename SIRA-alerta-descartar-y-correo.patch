@@ -1,0 +1,889 @@
+diff --git a/docs/EQ-161_HU5-1_definicion_funcional.md b/docs/EQ-161_HU5-1_definicion_funcional.md
+index 3db3227..bc4f467 100644
+--- a/docs/EQ-161_HU5-1_definicion_funcional.md
++++ b/docs/EQ-161_HU5-1_definicion_funcional.md
+@@ -118,18 +118,19 @@ La prioridad es una regla de presentación. No modifica los permisos, la asignac
+ 
+ ## 6. Qué significa «no atendida» y cuándo se atiende una alerta
+ 
+-**Decisión operativa seleccionada:** la atención depende del motivo. Para una solicitud humana, la acción principal de la tarjeta de alerta equivale a pulsar **Tomar conversación**: toma la conversación, pausa la IA y abre el chat. Consultar el expediente o leer el detalle no atiende la alerta.
++**Decisión operativa seleccionada:** atender y quitar de pendientes son acciones distintas. Pulsar la tarjeta principal descarta la alerta, actualiza el contador y abre el chat; no toma la conversación ni envía una respuesta. La atención funcional sigue dependiendo del motivo y se realiza desde el chat.
+ 
+ | Motivo | Acción que marca la alerta como atendida |
+ |---|---|
+-| Solicitud de atención humana | El colaborador autorizado pulsa la tarjeta principal o `Tomar y abrir conversación` desde el menú. SIRA ejecuta `TOMAR_CONVERSACION`; la conversación pasa a `EN_ATENCION_HUMANA` conforme a EQ-127 y la IA queda pausada. El botón `Tomar conversación` dentro del chat conserva el mismo comportamiento. |
++| Solicitud de atención humana | El colaborador usa `Tomar conversación` dentro del chat, lo que pasa la conversación a `EN_ATENCION_HUMANA` conforme a EQ-127 y pausa la IA. Pulsar la tarjeta principal solo descarta la alerta de pendientes y abre el chat. |
+ | Contingencia del bot | Se registra la primera respuesta saliente del colaborador y su envío queda confirmado como `ENVIADO`. |
+ | Inactividad | Se registra la primera respuesta saliente del colaborador y su envío queda confirmado como `ENVIADO`. |
+-| Solicitud humana + contingencia en un mismo mensaje | Se aplica la regla de solicitud humana: **Tomar conversación** marca la alerta como atendida. Se conserva el motivo complementario de contingencia. |
++| Solicitud humana + contingencia en un mismo mensaje | Se conserva el motivo complementario de contingencia. La tarjeta principal descarta la alerta; tomar la conversación desde el chat la marca como atendida. |
+ 
+ Reglas adicionales:
+ 
+-- Consultar el expediente, visualizar el mensaje o usar `Ver expediente` desde el menú no marca la alerta como atendida. Para `SOLICITUD_HUMANA`, el clic en la tarjeta principal es una acción de atención, no una mera lectura.
++- `Abrir conversación` desde el menú y `Ver expediente` no cambian el estado de la alerta.
++- El clic en la tarjeta principal descarta la alerta de pendientes sin tomar la conversación ni marcarla como atendida; el descarte queda trazado en el historial.
+ - En alertas de contingencia e inactividad, tomar nota o abrir el chat sin emitir una respuesta humana confirmada tampoco la marca como atendida.
+ - Un intento de envío fallido no marca la alerta como atendida.
+ - El contador de pendientes considera únicamente alertas que continúan sin atender, descartar o cierre automático.
+@@ -143,7 +144,7 @@ Los siguientes son estados funcionales propuestos para que EQ-163 los traduzca a
+ |---|---|---|
+ | Pendiente | La alerta fue generada y todavía requiere atención, descarte o cierre automático. | Al crearla. |
+ | Atendida | El colaborador realizó la acción de atención correspondiente al motivo. | Tomar conversación o primera respuesta humana confirmada, según la tabla de la sección 6. |
+-| Descartada | El colaborador decidió descartar la alerta de forma explícita. | Acción de descarte con confirmación, conforme a EQ-167/EQ-168. |
++| Descartada | El colaborador quitó la alerta de pendientes. | Clic principal en la tarjeta (sin confirmación) o acción `Descartar alerta` del menú (con confirmación), ambas trazables conforme a EQ-167/EQ-168. |
+ | Cerrada automáticamente | La solicitud del aspirante llegó a un estado final y ya no requiere seguimiento. | Cambio a `ACEPTADA` o `RECHAZADA`. |
+ 
+ **Atendida, descartada y cerrada automáticamente son resultados distintos.** No se debe marcar como atendida una alerta que se cerró por un cambio de estado ni registrar como descarte una alerta que fue cerrada por el sistema.
+@@ -236,10 +237,10 @@ EQ-123 debe asignar los nombres `tipo`, routing keys, versión y payload definit
+ | RN-HU5-10 | Un nuevo mensaje entrante inicia un nuevo episodio de inactividad. |
+ | RN-HU5-11 | El orden es prioridad: solicitud humana, contingencia del bot, inactividad; dentro de cada grupo, primero la más antigua. |
+ | RN-HU5-12 | La lista muestra tiempo relativo y el detalle fecha/hora exacta en `America/Hermosillo`. |
+-| RN-HU5-13 | Consultar el expediente o leer el detalle no atiende una alerta. La acción principal de una tarjeta `SOLICITUD_HUMANA` ejecuta `TOMAR_CONVERSACION`; abrir una tarjeta de contingencia o inactividad no la atiende. |
+-| RN-HU5-14 | Solicitud humana se atiende al tomar explícitamente la conversación. El clic principal en su tarjeta ejecuta esa misma transición, pausa la IA y abre el chat. |
++| RN-HU5-13 | Abrir conversación o expediente no atiende ni descarta una alerta. El clic en la tarjeta principal la descarta de pendientes y la archiva en el historial, sin tomar la conversación ni enviar una respuesta. |
++| RN-HU5-14 | Una solicitud humana se atiende únicamente al tomar explícitamente la conversación desde el chat; esa transición pausa la IA. |
+ | RN-HU5-15 | Contingencia e inactividad se atienden con la primera respuesta humana confirmada como `ENVIADO`. |
+-| RN-HU5-16 | Descartar es una acción distinta de atender y requiere confirmación y trazabilidad. |
++| RN-HU5-16 | Descartar es distinto de atender y siempre queda trazado. El clic principal de la tarjeta descarta sin diálogo de confirmación; la opción explícita `Descartar alerta` del menú conserva su confirmación. |
+ | RN-HU5-17 | `ACEPTADA` y `RECHAZADA` cierran automáticamente las alertas pendientes del aspirante. |
+ | RN-HU5-18 | La reasignación permanente se realiza por HU6 y transfiere las alertas pendientes sin duplicarlas. |
+ | RN-HU5-19 | El consumidor es idempotente por evento y por ocurrencia funcional. |
+@@ -308,17 +309,23 @@ EQ-123 debe asignar los nombres `tipo`, routing keys, versión y payload definit
+ **Cuando** se muestra en el listado y se abre su detalle
+ **Entonces** el listado presenta tiempo relativo calculado desde la creación y el detalle presenta fechas/horas exactas de creación y origen en `America/Hermosillo`.
+ 
+-### CA-HU5-11 — Consultar una alerta no equivale a atenderla
++### CA-HU5-11 — Abrir conversación o expediente no cambia el estado
+ 
+ **Dado** que una alerta está pendiente
+-**Cuando** el colaborador consulta el expediente o utiliza `Ver expediente` desde el menú de la alerta
+-**Entonces** la alerta continúa pendiente. Abrir una tarjeta de contingencia o inactividad también la mantiene pendiente hasta confirmar la primera respuesta humana.
++**Cuando** el colaborador utiliza `Abrir conversación` o `Ver expediente` desde el menú contextual
++**Entonces** la alerta continúa pendiente y el panel conserva el contador.
+ 
+-### CA-HU5-12 — Atender solicitud humana desde la tarjeta o el chat
++### CA-HU5-12 — Quitar una alerta desde su tarjeta principal
++
++**Dado** que existe una alerta pendiente de cualquier motivo
++**Cuando** el colaborador pulsa la tarjeta principal
++**Entonces** SIRA descarta la alerta sin pedir confirmación, la quita inmediatamente de la lista y del contador, registra `ALERTA_DESCARTADA` en la línea de tiempo y abre el chat del aspirante. Esta acción no toma la conversación ni la marca como atendida.
++
++### CA-HU5-12A — Atender solicitud humana desde el chat
+ 
+ **Dado** que existe una alerta pendiente por solicitud humana
+-**Cuando** el colaborador autorizado pulsa la tarjeta principal (o `Tomar y abrir conversación` desde su menú)
+-**Entonces** SIRA ejecuta `TOMAR_CONVERSACION`, la conversación pasa a `EN_ATENCION_HUMANA`, la IA queda pausada, la alerta pasa a atendida y se abre el chat. El botón `Tomar conversación` dentro del chat conserva el mismo comportamiento.
++**Cuando** el colaborador abre el chat y pulsa `Tomar conversación`
++**Entonces** SIRA ejecuta `TOMAR_CONVERSACION`, la conversación pasa a `EN_ATENCION_HUMANA`, la IA queda pausada y la alerta pasa a atendida.
+ 
+ ### CA-HU5-13 — Atender contingencia o inactividad
+ 
+@@ -329,8 +336,8 @@ EQ-123 debe asignar los nombres `tipo`, routing keys, versión y payload definit
+ ### CA-HU5-14 — Descarte independiente
+ 
+ **Dado** que una alerta está pendiente
+-**Cuando** el colaborador selecciona descartar y confirma la acción
+-**Entonces** la alerta pasa a descartada, se actualiza el contador y se registra el descarte en la línea de tiempo de HU3; la misma ocurrencia no vuelve a aparecer por reintentos o reentregas.
++**Cuando** el colaborador selecciona `Descartar alerta` en el menú y confirma la acción
++**Entonces** la alerta pasa a descartada, se actualiza el contador y se registra el descarte en la línea de tiempo de HU3; la misma ocurrencia no vuelve a aparecer por reintentos o reentregas. La tarjeta principal permite el mismo descarte sin diálogo de confirmación.
+ 
+ ### CA-HU5-15 — Cierre por aceptación
+ 
+diff --git a/docs/modelado/alertas-hu5.md b/docs/modelado/alertas-hu5.md
+index 608b73c..791e057 100644
+--- a/docs/modelado/alertas-hu5.md
++++ b/docs/modelado/alertas-hu5.md
+@@ -171,7 +171,7 @@ El panel está en la columna izquierda de **Aspirantes**, debajo de «Mensajes a
+     - Inactividad: «**Nombre** lleva siete días sin enviar mensajes.»
+   - **Motivo complementario:** se muestra en una línea aparte.
+   - **Tiempo relativo:** se recalcula cada minuto.
+-- **Clic:** abre el expediente del aspirante en la pestaña **Chat**. Abrir no atiende la alerta (RN-HU5-13). El menú de cada alerta es EQ-170.
++- **Clic en la tarjeta principal:** descarta la alerta de pendientes (estado `DESCARTADA`), actualiza contador y lista, y abre el expediente en la pestaña **Chat**. El descarte queda en la línea de tiempo y no equivale a atender la conversación.
+ - **Estados:** «Cargando alertas…», «No tienes alertas pendientes.» y error con **Reintentar**. Si una consulta posterior falla, se queda la última lista.
+ - **Quién lo ve:** solo el colaborador. El administrador no tiene cartera, así que el panel se oculta.
+ - **Tiempo real:** el canal SSE de HU 4 (EQ-139) todavía no está. Mientras tanto, el panel usa el **sondeo de respaldo** del ADR de BASE-15:
+@@ -189,12 +189,13 @@ El panel está en la columna izquierda de **Aspirantes**, debajo de «Mensajes a
+ - **Bus:** publica `alertas.alerta.descartada` para el canal en tiempo real de HU 4 (EQ-139).
+ - **Respuesta:** incluye `archivadoEnHistorial`. Si el historial falla, el descarte se mantiene y el error se registra.
+ - **Definitivo:** la llave de la alerta impide que la misma ocurrencia reaparezca, ya sea por una reentrega del bus o por otra ejecución de la tarea de inactividad, aunque el aspirante siga sin escribir. Solo un episodio nuevo (otro mensaje y 7 días más) crea otra alerta.
++- **Correo al responsable:** al crear una alerta asignada se publica `alertas.alerta.creada`; el consumidor HU5 de Notificaciones resuelve el correo institucional del colaborador y reutiliza el servicio SMTP/simulado y la cola de reintentos existente. Las alertas de bandeja por campus sin responsable individual no generan un correo masivo.
+ - **PostgreSQL:** la migración `13_historial_alerta_descartada.sql` agrega `ALERTA_DESCARTADA` a los tipos de `aspirantes.historial_eventos`. Se puede volver a ejecutar, y se probó con las 14 migraciones en orden.
+ 
+ **Menú de cada alerta (EQ-170).** Es el botón **⋯** de cada tarjeta del panel, con tres opciones:
+-- **Abrir conversación:** abre el expediente en la pestaña Chat.
++- **Abrir conversación:** abre el expediente en la pestaña Chat sin cambiar el estado de la alerta.
+ - **Ver expediente:** abre el expediente en la pestaña Contacto.
+-- **Descartar alerta:** pide confirmación en un diálogo modal («¿Descartar la alerta de …? No volverá a aparecer…»). Al confirmar, la alerta sale de la lista y del contador. Si el expediente de ese aspirante está abierto en Actividades, el descarte aparece al momento.
++- **Descartar alerta:** desde el menú pide confirmación en un diálogo modal. La tarjeta principal también permite un descarte directo con un clic, sin diálogo; ambos caminos usan el mismo endpoint, sacan la alerta de pendientes y registran el evento en el historial. Si el expediente de ese aspirante está abierto en Actividades, el descarte aparece al momento.
+ 
+ Si el servidor responde 409 o 404, el panel avisa («Esta alerta ya fue atendida o descartada.») y actualiza la lista. El menú se usa con teclado (flechas y Escape) y se cierra al dar clic fuera.
+ 
+diff --git a/docs/qa/EQ-172_aceptacion_hu5.md b/docs/qa/EQ-172_aceptacion_hu5.md
+index 5c65367..44389f1 100644
+--- a/docs/qa/EQ-172_aceptacion_hu5.md
++++ b/docs/qa/EQ-172_aceptacion_hu5.md
+@@ -71,3 +71,11 @@ Resultados observados en Node 22.16.0: 4/4 pruebas específicas, 574/574 pruebas
+ - [ ] Obtener revisión por par y aceptación del PO; registrar fecha, participantes y resultado real.
+ 
+ **Estado de aceptación:** pendiente. Este documento no sustituye la demostración integral ni registra una firma inexistente.
++
++
++### Notificación por correo de nuevas alertas
++
++- [ ] Al crearse una alerta asignada, se envía un correo al colaborador responsable mediante el servicio SMTP existente.
++- [ ] El correo identifica aspirante, motivo y fecha, e incluye el enlace de acceso a SIRA.
++- [ ] Una reentrega del mismo evento no duplica el correo.
++- [ ] Las alertas de bandeja por campus sin responsable individual no se envían masivamente.
+diff --git a/frontend/js/alertas-logica.js b/frontend/js/alertas-logica.js
+index c87b294..04a1680 100644
+--- a/frontend/js/alertas-logica.js
++++ b/frontend/js/alertas-logica.js
+@@ -5,36 +5,35 @@
+ 
+ export const TEXTO_SIN_ALERTAS = "No tienes alertas pendientes.";
+ export const TEXTO_ERROR_ALERTAS = "No pudimos cargar las alertas.";
+-export const TEXTO_AYUDA_ALERTAS = "Solicitud humana: pulsa la alerta para tomar la conversación y abrir el chat. Contingencia o inactividad: abre el chat y envía la primera respuesta. También puedes ver el expediente o descartar desde ⋯.";
+-
++export const TEXTO_AYUDA_ALERTAS = "Pulsa una alerta para quitarla de pendientes y abrir el chat. Se guardará como descartada en el historial; esto no significa que la conversación ya esté atendida.";
+ 
+ /**
+- * Acción principal de una tarjeta de alerta.
+- * Una solicitud humana se toma antes de abrir el chat; contingencia e inactividad
+- * solo abren el chat y permanecen pendientes hasta que se confirme la primera respuesta.
++ * Acción principal de una tarjeta: descarta la alerta de la bandeja y abre el chat.
++ * El descarte se registra en el historial, pero no toma la conversación ni pausa la IA.
++ * Si otro flujo ya la atendió o descartó (409), solo refresca la bandeja y continúa.
+  */
+-export async function ejecutarAccionPrincipalAlerta(alerta, { tomarConversacion, refrescar, abrirConversacion }) {
++export async function ejecutarAccionPrincipalAlerta(alerta, { descartar, quitarLocalmente = () => {}, refrescar, abrirConversacion }) {
++  const alertaId = alerta?.id;
+   const aspiranteId = alerta?.aspirante?.id;
++  if (!alertaId) throw new Error("La alerta no contiene un identificador válido.");
+   if (!aspiranteId) throw new Error("La alerta no contiene un aspirante válido.");
+-
+-  if (alerta.motivo === "SOLICITUD_HUMANA") {
+-    if (!alerta.conversacionId) throw new Error("La alerta no contiene una conversación para tomar.");
+-    if (typeof tomarConversacion !== "function") throw new Error("No está disponible la acción para tomar la conversación.");
+-    await tomarConversacion(alerta.conversacionId);
+-    await refrescar();
++  if (typeof descartar !== "function") throw new Error("No está disponible la acción para quitar la alerta.");
++  if (typeof refrescar !== "function" || typeof abrirConversacion !== "function") {
++    throw new Error("No están disponibles las acciones para actualizar la bandeja y abrir el chat.");
+   }
+ 
++  try {
++    await descartar(alertaId);
++    quitarLocalmente(alertaId);
++  } catch (error) {
++    // Puede haberse atendido o descartado por otra vía mientras la tarjeta estaba abierta.
++    if (error?.estado !== 409) throw error;
++    quitarLocalmente(alertaId);
++  }
++  await refrescar();
+   return abrirConversacion(aspiranteId);
+ }
+ 
+-/** Mensaje entendible cuando el servidor rechaza la toma de una conversación. */
+-export function mensajeErrorAtencion(error) {
+-  if (error?.estado === 403) return "No tienes permiso para tomar esta conversación.";
+-  if (error?.estado === 404) return "La conversación ya no está disponible en tu cartera.";
+-  if (error?.estado === 409) return "No se pudo tomar la conversación: puede estar bloqueada o bajo la atención de otra persona.";
+-  return "No se pudo tomar la conversación. Inténtalo de nuevo.";
+-}
+-
+ /** Cada cuánto se consulta el servidor mientras no exista el canal SSE (BASE-15: sondeo de respaldo). */
+ export const INTERVALO_SONDEO_MS = 20_000;
+ /** Cada cuánto se recalcula «Hace …» sin pedir nada al servidor. */
+@@ -110,6 +109,7 @@ export function textoConfirmacionDescarte(nombre) {
+ 
+ /** Mensaje cuando el servidor no permite descartar. */
+ export function mensajeErrorDescarte(error) {
++  if (error?.estado === 403) return "No tienes permiso para quitar esta alerta.";
+   if (error?.estado === 409) return "Esta alerta ya fue atendida o descartada.";
+   if (error?.estado === 404) return "La alerta ya no está en tu cartera.";
+   return "No se pudo descartar la alerta. Inténtalo de nuevo.";
+diff --git a/frontend/js/panel-alertas.js b/frontend/js/panel-alertas.js
+index 4f3bb91..216e62a 100644
+--- a/frontend/js/panel-alertas.js
++++ b/frontend/js/panel-alertas.js
+@@ -7,15 +7,15 @@
+  * - Tiempo real: mientras no exista el canal SSE de HU 4 (EQ-139), consulta cada 20 s con la
+  *   pestaña visible, al volver a la pestaña y cuando otra parte de la app avisa con el evento
+  *   `sira:alertas-cambiaron`. `refrescar()` es el punto donde se conectará el SSE.
+- * - Clic en una alerta SOLICITUD_HUMANA: toma la conversación (pausa la IA), actualiza pendientes
+- *   y abre el chat. Contingencia e inactividad solo abren el chat: se atienden con la primera respuesta.
++ * - Clic en la tarjeta principal: descarta la alerta de pendientes, actualiza el contador y abre el chat.
++ *   El descarte queda en el historial y no equivale a tomar la conversación ni a responder al aspirante.
+  * - Menú de cada alerta (EQ-170): Abrir conversación, Ver expediente y Descartar alerta. Descartar
+  *   pide confirmación; al confirmar, la alerta sale de la lista y queda en el historial (EQ-168).
+  * - Solo para colaboradores: el administrador no tiene cartera (EQ-167 responde 403).
+  */
+ import {
+   idsNuevos, INTERVALO_SONDEO_MS, INTERVALO_TIEMPO_MS, mensajeErrorDescarte, OPCIONES_MENU_ALERTA, TEXTO_AYUDA_ALERTAS,
+-  TEXTO_ERROR_ALERTAS, TEXTO_SIN_ALERTAS, ejecutarAccionPrincipalAlerta, mensajeErrorAtencion, textoAlerta,
++  TEXTO_ERROR_ALERTAS, TEXTO_SIN_ALERTAS, ejecutarAccionPrincipalAlerta, textoAlerta,
+   textoConfirmacionDescarte, textoContador, textoMasPendientes, tiempoRelativo,
+ } from "./alertas-logica.js";
+ 
+@@ -34,7 +34,7 @@ function nodo(etiqueta, atributos = {}, hijos = []) {
+ }
+ 
+ /**
+- * @param {{ api: { alertas: { listar: Function, descartar: Function }, chat: { tomar: Function } }, contenedor: HTMLElement, esColaborador: boolean,
++ * @param {{ api: { alertas: { listar: Function, descartar: Function } }, contenedor: HTMLElement, esColaborador: boolean,
+  *   abrirConversacion: (aspiranteId: string) => void, abrirExpediente?: (aspiranteId: string) => void }} opciones
+  * @returns {{ refrescar: () => Promise<void>, detener: () => void } | null}
+  */
+@@ -79,10 +79,7 @@ export function inicializarPanelAlertas({ api, contenedor, esColaborador, abrirC
+     if (menuAbierto?.boton === boton) { cerrarMenu(); return; }
+     cerrarMenu();
+     menu.replaceChildren(...OPCIONES_MENU_ALERTA.map(({ accion, texto, peligro }) => {
+-      const etiqueta = accion === "conversacion" && alerta.motivo === "SOLICITUD_HUMANA"
+-        ? "Tomar y abrir conversación"
+-        : texto;
+-      const opcion = nodo("button", { type: "button", role: "menuitem", class: peligro ? "peligro" : "", text: etiqueta });
++      const opcion = nodo("button", { type: "button", role: "menuitem", class: peligro ? "peligro" : "", text });
+       opcion.addEventListener("click", () => { cerrarMenu(); ejecutar(accion, alerta); });
+       return nodo("li", { role: "none" }, [opcion]);
+     }));
+@@ -103,17 +100,17 @@ export function inicializarPanelAlertas({ api, contenedor, esColaborador, abrirC
+     }
+     try {
+       await ejecutarAccionPrincipalAlerta(alerta, {
+-        tomarConversacion: (conversacionId) => api.chat.tomar(conversacionId),
++        descartar: (id) => api.alertas.descartar(id),
++        quitarLocalmente: quitarAlertaLocalmente,
+         refrescar,
+         abrirConversacion,
+       });
+-      if (alerta.motivo === "SOLICITUD_HUMANA" && alertas?.some((a) => a.id === alerta.id)) {
+-        aviso.textContent = "La conversación se tomó, pero la alerta sigue pendiente. Vuelve a actualizar el panel.";
+-        aviso.hidden = false;
+-      }
++      window.dispatchEvent(new CustomEvent("sira:alerta-descartada", { detail: { aspiranteId: alerta.aspirante.id } }));
+     } catch (error) {
+-      aviso.textContent = mensajeErrorAtencion(error);
++      aviso.textContent = mensajeErrorDescarte(error);
+       aviso.hidden = false;
++      // Sincroniza el panel si otra acción cambió el estado mientras se pulsaba la tarjeta.
++      await refrescar();
+     } finally {
+       if (boton) {
+         boton.disabled = false;
+@@ -123,7 +120,7 @@ export function inicializarPanelAlertas({ api, contenedor, esColaborador, abrirC
+   }
+ 
+   async function ejecutar(accion, alerta) {
+-    if (accion === "conversacion") return abrirAlerta(alerta);
++    if (accion === "conversacion") return abrirConversacion(alerta.aspirante.id);
+     if (accion === "expediente") return abrirExpediente(alerta.aspirante.id);
+     if (accion !== "descartar") return undefined;
+     const { nombre } = textoAlerta(alerta);
+@@ -133,9 +130,13 @@ export function inicializarPanelAlertas({ api, contenedor, esColaborador, abrirC
+     try {
+       await api.alertas.descartar(alerta.id);
+       descartada = true;
++      quitarAlertaLocalmente(alerta.id);
+     } catch (error) {
+-      aviso.textContent = mensajeErrorDescarte(error);
+-      aviso.hidden = false;
++      if (error?.estado === 409) quitarAlertaLocalmente(alerta.id);
++      else {
++        aviso.textContent = mensajeErrorDescarte(error);
++        aviso.hidden = false;
++      }
+     }
+     await refrescar();
+     if (descartada) window.dispatchEvent(new CustomEvent("sira:alerta-descartada", { detail: { aspiranteId: alerta.aspirante.id } }));
+@@ -157,6 +158,7 @@ export function inicializarPanelAlertas({ api, contenedor, esColaborador, abrirC
+   document.addEventListener("keydown", alTecla);
+ 
+   let alertas = null;
++  let totalPendientes = 0;
+   let solicitudRefresco = 0;
+   let primeraCarga = true;
+ 
+@@ -166,6 +168,7 @@ export function inicializarPanelAlertas({ api, contenedor, esColaborador, abrirC
+   }
+ 
+   function pintar(datos, nuevas) {
++    totalPendientes = datos.total;
+     contador.textContent = textoContador(datos.total);
+     contador.classList.toggle("vacio", datos.total === 0);
+     estadoTexto.textContent = datos.total === 0 ? TEXTO_SIN_ALERTAS : "";
+@@ -182,9 +185,7 @@ export function inicializarPanelAlertas({ api, contenedor, esColaborador, abrirC
+         ...complementos.map((c) => nodo("span", { class: "alerta-complemento", text: c })),
+         nodo("span", { class: "alerta-tiempo", "data-creada-en": alerta.creadaEn, text: tiempoRelativo(alerta.creadaEn) }),
+       ]);
+-      boton.setAttribute("aria-label", alerta.motivo === "SOLICITUD_HUMANA"
+-        ? `Tomar conversación y abrir chat de ${nombre}`
+-        : `Abrir chat de ${nombre}`);
++      boton.setAttribute("aria-label", `Quitar alerta de pendientes y abrir chat de ${nombre}`);
+       boton.addEventListener("click", () => abrirAlerta(alerta, boton));
+       const botonMenu = nodo("button", {
+         type: "button", class: "alerta-mas", "aria-haspopup": "menu", "aria-expanded": "false", "aria-controls": "menu-alerta",
+@@ -196,9 +197,16 @@ export function inicializarPanelAlertas({ api, contenedor, esColaborador, abrirC
+     nota.textContent = textoMasPendientes(datos.alertas.length, datos.total);
+   }
+ 
++  function quitarAlertaLocalmente(alertaId) {
++    if (!Array.isArray(alertas) || !alertas.some((a) => a.id === alertaId)) return;
++    alertas = alertas.filter((a) => a.id !== alertaId);
++    totalPendientes = Math.max(0, totalPendientes - 1);
++    pintar({ alertas, total: totalPendientes }, new Set());
++  }
++
+   async function refrescar() {
+     // Cada petición recibe una versión; una respuesta antigua nunca pisa una más reciente.
+-    // Esto permite refrescar inmediatamente después de tomar una alerta aunque hubiera un sondeo en curso.
++    // Esto permite refrescar inmediatamente después de quitar una alerta aunque hubiera un sondeo en curso.
+     const miSolicitud = ++solicitudRefresco;
+     if (primeraCarga) {
+       estadoTexto.hidden = false;
+diff --git a/src/modulos/alertas/aplicacion/consumir-eventos-hu4.js b/src/modulos/alertas/aplicacion/consumir-eventos-hu4.js
+index 15f1294..9d15fce 100644
+--- a/src/modulos/alertas/aplicacion/consumir-eventos-hu4.js
++++ b/src/modulos/alertas/aplicacion/consumir-eventos-hu4.js
+@@ -35,6 +35,7 @@ const omitido = (motivo) => ({ resultado: "OMITIDO", motivo });
+  *   generarId?: () => string,
+  *   resolverDestino?: (aspiranteId: string, colaboradorIdEvento: string|null) => Promise<{ colaboradorId: string|null, campus: string|null } | null>,
+  *   obtenerMensaje?: (conversacionId: string, mensajeId: string) => Promise<object|null>,
++ *   alCrearAlerta?: (alerta: object) => Promise<void> | void,
+  *   registrarError?: (mensaje: string, detalle?: any) => void,
+  * }} dependencias
+  *   `resolverDestino` devuelve el colaborador vigente (ID institucional) y el campus del aspirante;
+@@ -46,6 +47,7 @@ export function crearConsumidorEventosHU4({
+   generarId = randomUUID,
+   resolverDestino = async (_aspiranteId, colaboradorId) => (colaboradorId ? { colaboradorId, campus: null } : null),
+   obtenerMensaje = async () => null,
++  alCrearAlerta = async () => {},
+   registrarError = () => {},
+ }) {
+   if (!repositorio?.registrar || !repositorio?.guardarTransicion) {
+@@ -78,6 +80,10 @@ export function crearConsumidorEventosHU4({
+       throw error;
+     }
+     const { alerta: guardada, creada, combinada } = await repositorio.registrar(alerta);
++    if (creada) {
++      try { await alCrearAlerta(guardada); }
++      catch (error) { registrarError(`[alertas] no se pudo notificar por correo la alerta ${guardada.id}`, error); }
++    }
+     return { resultado: creada ? "CREADA" : combinada ? "COMBINADA" : "DUPLICADA", alertaId: guardada.id };
+   }
+ 
+diff --git a/src/modulos/alertas/aplicacion/detectar-inactividad.js b/src/modulos/alertas/aplicacion/detectar-inactividad.js
+index 1513bcf..e7c2419 100644
+--- a/src/modulos/alertas/aplicacion/detectar-inactividad.js
++++ b/src/modulos/alertas/aplicacion/detectar-inactividad.js
+@@ -30,6 +30,7 @@ const ESTADOS_FINALES = new Set(["ACEPTADA", "RECHAZADA"]);
+  *   reloj?: () => Date,
+  *   zonaHoraria?: () => string,
+  *   generarId?: () => string,
++ *   alCrearAlerta?: (alerta: object) => Promise<void> | void,
+  *   registrarError?: (mensaje: string, detalle?: any) => void,
+  * }} dependencias
+  */
+@@ -40,6 +41,7 @@ export function crearDeteccionInactividad({
+   reloj = () => new Date(),
+   zonaHoraria = () => ZONA_HORARIA_INSTITUCIONAL,
+   generarId = randomUUID,
++  alCrearAlerta = async () => {},
+   registrarError = () => {},
+ }) {
+   if (!repositorio?.registrar) throw new Error("crearDeteccionInactividad requiere el repositorio de alertas.");
+@@ -69,8 +71,12 @@ export function crearDeteccionInactividad({
+           ocurrioEn: umbralEn > ahora ? ahora : umbralEn, creadaEn: ahora,
+           detalle: { ultimoMensajeEntranteEn: c.fechaEnvio, ultimoMensajeEntranteLocal: formatearEnZona(c.fechaEnvio, zona), zonaHoraria: zona },
+         });
+-        const { creada } = await repositorio.registrar(alerta);
+-        if (creada) resumen.creadas += 1; else resumen.existentes += 1;
++        const { alerta: guardada, creada } = await repositorio.registrar(alerta);
++        if (creada) {
++          resumen.creadas += 1;
++          try { await alCrearAlerta(guardada); }
++          catch (error) { registrarError(`[alertas] no se pudo notificar por correo la alerta ${guardada.id}`, error); }
++        } else resumen.existentes += 1;
+       } catch (error) {
+         resumen.errores += 1;
+         if (!(error instanceof ErrorAlerta)) registrarError(`[alertas] inactividad de ${c?.aspiranteId}: ${error.message}`, error);
+diff --git a/src/modulos/alertas/index.js b/src/modulos/alertas/index.js
+index 6868388..a832ede 100644
+--- a/src/modulos/alertas/index.js
++++ b/src/modulos/alertas/index.js
+@@ -31,7 +31,7 @@ export { crearEnrutadorAlertas, RUTA_ALERTAS } from "./infraestructura/rutas-ale
+  * @param {{ repositorio?: object, bus?: { suscribir: Function }, reloj?: () => Date,
+  *   registrarError?: (mensaje: string, detalle?: any) => void,
+  *   resolverDestino?: Function, obtenerMensaje?: Function, buscarUltimosEntrantes?: Function,
+- *   zonaHoraria?: () => string }} [opciones]
++ *   alCrearAlerta?: (alerta: object) => Promise<void> | void, zonaHoraria?: () => string }} [opciones]
+  *   Sin repositorio usa el de memoria. Con `bus`, se suscribe a los cambios de estado de
+  *   Registro Escolar para cerrar las alertas pendientes (EQ-166) y a los eventos de HU 4 que
+  *   crean y atienden alertas (EQ-164). `resolverDestino` y `obtenerMensaje`: ver consumir-eventos-hu4.js.
+@@ -51,6 +51,7 @@ export function crearModuloAlertas(opciones = {}) {
+     registrarError: opciones.registrarError,
+     ...(opciones.resolverDestino ? { resolverDestino: opciones.resolverDestino } : {}),
+     ...(opciones.obtenerMensaje ? { obtenerMensaje: opciones.obtenerMensaje } : {}),
++    ...(opciones.alCrearAlerta ? { alCrearAlerta: opciones.alCrearAlerta } : {}),
+   });
+   if (opciones.bus?.suscribir) {
+     opciones.bus.suscribir(TIPO_ESTADO_CAMBIADO, (evento) => cierrePorEstado.manejar(evento));
+@@ -63,6 +64,7 @@ export function crearModuloAlertas(opciones = {}) {
+       resolverDestino: opciones.resolverDestino,
+       reloj: opciones.reloj,
+       zonaHoraria: opciones.zonaHoraria,
++      ...(opciones.alCrearAlerta ? { alCrearAlerta: opciones.alCrearAlerta } : {}),
+       registrarError: opciones.registrarError,
+     })
+     : null;
+diff --git a/src/modulos/notificaciones/consumidor-alerta.js b/src/modulos/notificaciones/consumidor-alerta.js
+new file mode 100644
+index 0000000..9875d63
+--- /dev/null
++++ b/src/modulos/notificaciones/consumidor-alerta.js
+@@ -0,0 +1,79 @@
++/**
++ * HU5: correo al colaborador responsable cuando se crea una alerta.
++ * Reutiliza el servicio SMTP/simulado y la cola de reintentos de Notificaciones.
++ */
++import { correoNuevaAlertaColaborador } from "./plantillas.js";
++import { enviarConReintentos } from "./cola-envio.js";
++
++export const PATRON_ALERTA_CREADA = "alertas.alerta.creada";
++
++export function crearConsumidorAlertaCreada({
++  bus, servicioCorreo, resolverColaborador = async () => null, obtenerAspirante = async () => null,
++  intentos = 3, esperaBaseMs = 200,
++  urlSira = process.env.SIRA_URL_PUBLICA || "http://localhost:3000",
++  registrar = (mensaje, error) => console.error(`[notificaciones] ${mensaje}`, error ?? ""),
++}) {
++  const procesados = new Map();
++  const fallidos = [];
++  const enCurso = new Set();
++
++  async function manejar(evento) {
++    const datos = evento?.datos;
++    const eventId = evento?.eventId;
++    if (!eventId || !datos?.alertaId || !datos?.aspiranteId || !datos?.motivo) {
++      fallidos.push({ eventId: eventId ?? null, motivo: "EVENTO_INCOMPLETO" });
++      registrar("evento de alerta incompleto; no se envió correo", evento);
++      return { ok: false, motivo: "EVENTO_INCOMPLETO" };
++    }
++    if (procesados.has(eventId)) return { ok: true, duplicado: true, correoId: procesados.get(eventId).correoId };
++    if (!datos.colaboradorId) {
++      fallidos.push({ eventId, alertaId: datos.alertaId, motivo: "SIN_COLABORADOR_ASIGNADO" });
++      return { ok: false, motivo: "SIN_COLABORADOR_ASIGNADO" };
++    }
++
++    // Reserva antes del primer await para evitar duplicados concurrentes.
++    procesados.set(eventId, { correoId: null, pendiente: true });
++    let colaborador;
++    try {
++      colaborador = await resolverColaborador(String(datos.colaboradorId));
++    } catch (error) {
++      procesados.delete(eventId);
++      fallidos.push({ eventId, alertaId: datos.alertaId, colaboradorId: datos.colaboradorId, motivo: error?.codigo || "DIRECTORIO_NO_DISPONIBLE" });
++      registrar(`no se pudo consultar el correo del colaborador ${datos.colaboradorId}`, error);
++      return { ok: false, motivo: "DIRECTORIO_NO_DISPONIBLE" };
++    }
++    if (!colaborador?.correoInstitucional) {
++      procesados.delete(eventId);
++      fallidos.push({ eventId, alertaId: datos.alertaId, colaboradorId: datos.colaboradorId, motivo: "SIN_CORREO" });
++      registrar(`el colaborador ${datos.colaboradorId} no tiene correo institucional disponible`);
++      return { ok: false, motivo: "SIN_CORREO" };
++    }
++
++    let aspirante = null;
++    try { aspirante = await obtenerAspirante(String(datos.aspiranteId)); } catch { /* se envía con el ID si falla el detalle */ }
++    const alerta = { ...datos, creadaEn: datos.creadaEn || evento.publicadoEn };
++    const correo = correoNuevaAlertaColaborador(alerta, colaborador, aspirante, { urlSira });
++    const resultado = await enviarConReintentos({ servicioCorreo, correo, intentos, esperaBaseMs });
++    if (resultado.ok) {
++      procesados.set(eventId, { correoId: resultado.id, pendiente: false });
++      return { ok: true, correoId: resultado.id, intentos: resultado.intentos };
++    }
++    procesados.delete(eventId);
++    fallidos.push({ eventId, alertaId: datos.alertaId, colaboradorId: datos.colaboradorId, motivo: resultado.error?.codigo || "ERROR_ENVIO", intentos: resultado.intentos });
++    registrar(`no se pudo enviar el correo de la alerta ${datos.alertaId}`, resultado.error);
++    return { ok: false, motivo: resultado.error?.codigo || "ERROR_ENVIO" };
++  }
++
++  const cancelar = bus.suscribir(PATRON_ALERTA_CREADA, (evento) => {
++    const tarea = manejar(evento).catch((error) => registrar("falló el consumidor de alertas", error));
++    enCurso.add(tarea);
++    tarea.finally(() => enCurso.delete(tarea));
++  });
++
++  return {
++    manejar, detener: cancelar,
++    esperarPendientes: () => Promise.all([...enCurso]),
++    procesados: () => [...procesados].map(([eventId, datos]) => ({ eventId, ...datos })),
++    fallidos: () => fallidos.map((f) => ({ ...f })),
++  };
++}
+diff --git a/src/modulos/notificaciones/index.js b/src/modulos/notificaciones/index.js
+index 72658c5..3ad8af5 100644
+--- a/src/modulos/notificaciones/index.js
++++ b/src/modulos/notificaciones/index.js
+@@ -9,6 +9,7 @@ import { crearServicioCorreoSimulado } from "./servicio-correo-simulado.js";
+ import { crearServicioCorreoSmtp } from "./servicio-correo-smtp.js";
+ import { crearConsumidorRegistroConfirmado, PATRON_REGISTRO_CONFIRMADO } from "./consumidor-registro.js";
+ import { crearConsumidorBajaConfirmada, PATRON_BAJA_CONFIRMADA } from "./consumidor-baja.js";
++import { crearConsumidorAlertaCreada, PATRON_ALERTA_CREADA } from "./consumidor-alerta.js";
+ 
+ /**
+  * SMTP si hay `SMTP_HOST`; si no, el simulado.
+@@ -30,16 +31,22 @@ export function crearServicioCorreoDesdeEntorno(entorno = process.env) {
+  * @param {Object} dependencias.bus
+  * @param {Object} [dependencias.servicioCorreo] - Por defecto, según el entorno (SMTP o simulado).
+  * @param {Object} [dependencias.opcionesConsumidor] - intentos, esperaBaseMs, urlSira, registrar.
++ * @param {(idInstitucional: string) => Promise<object|null>} [dependencias.resolverColaborador]
++ * @param {(aspiranteId: string) => Promise<object|null>} [dependencias.obtenerAspirante]
+  */
+-export function crearModuloNotificaciones({ bus, servicioCorreo, opcionesConsumidor = {} }) {
++export function crearModuloNotificaciones({ bus, servicioCorreo, opcionesConsumidor = {}, resolverColaborador, obtenerAspirante }) {
+   const correo = servicioCorreo || crearServicioCorreoDesdeEntorno();
+   const consumidorRegistro = crearConsumidorRegistroConfirmado({ bus, servicioCorreo: correo, ...opcionesConsumidor });
+   const consumidorBaja = crearConsumidorBajaConfirmada({ bus, servicioCorreo: correo, ...opcionesConsumidor });
++  const consumidorAlerta = crearConsumidorAlertaCreada({
++    bus, servicioCorreo: correo, resolverColaborador, obtenerAspirante, ...opcionesConsumidor,
++  });
+   return {
+     servicioCorreo: correo,
+     consumidorRegistro,
+     consumidorBaja,
+-    detener: () => { consumidorRegistro.detener(); consumidorBaja.detener(); },
++    consumidorAlerta,
++    detener: () => { consumidorRegistro.detener(); consumidorBaja.detener(); consumidorAlerta.detener(); },
+   };
+ }
+ 
+@@ -47,6 +54,7 @@ export {
+   crearServicioCorreoSimulado, crearServicioCorreoSmtp,
+   crearConsumidorRegistroConfirmado, PATRON_REGISTRO_CONFIRMADO,
+   crearConsumidorBajaConfirmada, PATRON_BAJA_CONFIRMADA,
++  crearConsumidorAlertaCreada, PATRON_ALERTA_CREADA,
+ };
+-export { correoBienvenidaColaborador, correoReasignacionPorBaja, armarCorreo } from "./plantillas.js";
++export { correoBienvenidaColaborador, correoReasignacionPorBaja, correoNuevaAlertaColaborador, armarCorreo } from "./plantillas.js";
+ export { enviarConReintentos } from "./cola-envio.js";
+diff --git a/src/modulos/notificaciones/plantillas.js b/src/modulos/notificaciones/plantillas.js
+index 60f20ef..e518d72 100644
+--- a/src/modulos/notificaciones/plantillas.js
++++ b/src/modulos/notificaciones/plantillas.js
+@@ -98,3 +98,29 @@ export function correoReasignacionPorBaja(evento, receptor, { urlSira = "http://
+     enlace: { texto: "Revisa tu cartera en SIRA:", url: urlSira },
+   });
+ }
++
++
++const MOTIVOS_ALERTA_CORREO = Object.freeze({
++  SOLICITUD_HUMANA: "Solicitud de atención humana",
++  CONTINGENCIA_BOT: "El asistente no encontró una respuesta confiable",
++  INACTIVIDAD: "El aspirante lleva siete días sin enviar mensajes",
++});
++
++/** Correo al colaborador responsable cuando se crea una alerta HU5. */
++export function correoNuevaAlertaColaborador(alerta, colaborador, aspirante = null, { urlSira = "http://localhost:3000" } = {}) {
++  const nombreColaborador = colaborador?.nombreCompleto || "colaborador";
++  const nombreAspirante = aspirante?.nombreCompleto || `el aspirante ${alerta.aspiranteId}`;
++  const motivo = MOTIVOS_ALERTA_CORREO[alerta.motivo] || "Nueva alerta de seguimiento";
++  const fecha = alerta.creadaEn
++    ? new Date(alerta.creadaEn).toLocaleString("es-MX", { timeZone: "America/Hermosillo" })
++    : "No disponible";
++  return armarCorreo({
++    para: colaborador?.correoInstitucional,
++    asunto: `SIRA: nueva alerta para ${nombreAspirante}`,
++    saludo: `Hola, ${nombreColaborador}:`,
++    parrafos: ["Se generó una nueva alerta en tu cartera de aspirantes. Entra a SIRA para revisar el caso y darle seguimiento."],
++    datos: [["Aspirante", nombreAspirante], ["Motivo", motivo], ["Fecha de la alerta", fecha]],
++    cierre: ["La alerta permanecerá en pendientes hasta que la atiendas o la descartes desde SIRA."],
++    enlace: { texto: "Abrir SIRA:", url: urlSira },
++  });
++}
+diff --git a/src/servidor.js b/src/servidor.js
+index 31b2e70..1031fff 100644
+--- a/src/servidor.js
++++ b/src/servidor.js
+@@ -298,6 +298,8 @@ export function crearServidor(opciones = {}) {
+     bus: busEventos,
+     servicioCorreo: opciones.servicioCorreo,
+     opcionesConsumidor: opciones.opcionesNotificaciones,
++    resolverColaborador: (idInstitucional) => moduloColaboradores.consultarColaborador.buscarEnDirectorio(idInstitucional),
++    obtenerAspirante: (aspiranteId) => moduloMonitoreo.repositorio.obtenerAspirantePorId?.(aspiranteId) ?? null,
+   });
+   // HU9: una sola instancia del módulo Mensajes para administrar y consultar
+   // la configuración; en pruebas puede inyectarse mediante opciones.moduloMensajes.
+@@ -391,9 +393,24 @@ export function crearServidor(opciones = {}) {
+     maxIntentos: numeroEntorno('WHATSAPP_MAX_INTENTOS'), ...(opciones.colaEnvioCorreo || {}),
+   });
+   busEventos.suscribir(`${TIPO_ENVIO_SOLICITADO}.correo`, (evento) => { colaEnvioCorreo.encolar(evento); });
++  // HU5: al crear una alerta asignada, publicar un evento para avisar por correo al responsable.
++  const alCrearAlerta = async (alerta) => {
++    if (!alerta?.colaboradorId) return; // Las alertas de bandeja por campus aún no tienen destinatario individual.
++    await busEventos.publicar("alertas.alerta.creada", {
++      eventId: `${alerta.id}:creada`, tipo: "alertas.alerta.creada", version: 1,
++      publicadoEn: alerta.creadaEn,
++      datos: {
++        alertaId: alerta.id, aspiranteId: alerta.aspiranteId, colaboradorId: alerta.colaboradorId,
++        campus: alerta.campus, motivo: alerta.motivo,
++        motivosComplementarios: [...(alerta.motivosComplementarios ?? [])],
++        creadaEn: alerta.creadaEn, ocurrioEn: alerta.ocurrioEn,
++      },
++    });
++  };
+   // HU 5 (EQ-163/EQ-166): alertas. Al aceptar o rechazar la solicitud se cierran sus alertas pendientes.
+   const moduloAlertas = opciones.moduloAlertas || crearModuloAlertas({
+     repositorio: opciones.repositorioAlertas, bus: busEventos, reloj: obtenerFechaReloj,
++    alCrearAlerta,
+     registrarError: (mensaje) => console.error(mensaje),
+     // EQ-164: la alerta va al colaborador vigente del aspirante (ID institucional) o a su campus.
+     resolverDestino: async (aspiranteId, colaboradorIdEvento) => {
+diff --git a/test/eq141-busqueda-chat-ui.test.js b/test/eq141-busqueda-chat-ui.test.js
+index 68b5d48..a91fb9a 100644
+--- a/test/eq141-busqueda-chat-ui.test.js
++++ b/test/eq141-busqueda-chat-ui.test.js
+@@ -2,7 +2,7 @@
+ import { test } from "node:test";
+ import assert from "node:assert/strict";
+ import { crearControlCargaLista } from "../frontend/js/chat-logica.js";
+-import { ejecutarAccionPrincipalAlerta, mensajeErrorAtencion, TEXTO_AYUDA_ALERTAS } from "../frontend/js/alertas-logica.js";
++import { ejecutarAccionPrincipalAlerta, mensajeErrorDescarte, TEXTO_AYUDA_ALERTAS } from "../frontend/js/alertas-logica.js";
+ 
+ test("[EQ-141] conserva la última búsqueda si el usuario escribe mientras carga la lista", () => {
+   const control = crearControlCargaLista();
+@@ -15,44 +15,42 @@ test("[EQ-141] conserva la última búsqueda si el usuario escribe mientras carg
+   assert.equal(control.terminar(), false, "no queda otra recarga pendiente");
+ });
+ 
+-test("[HU5-9] la ayuda explica la acción principal según el motivo de la alerta", () => {
+-  assert.match(TEXTO_AYUDA_ALERTAS, /solicitud humana/i);
+-  assert.match(TEXTO_AYUDA_ALERTAS, /pulsa la alerta para tomar la conversación/i);
+-  assert.match(TEXTO_AYUDA_ALERTAS, /primera respuesta/i);
+-  assert.match(TEXTO_AYUDA_ALERTAS, /descartar/i);
++test("[HU5-9] la ayuda explica que un clic quita la alerta de pendientes y abre el chat", () => {
++  assert.match(TEXTO_AYUDA_ALERTAS, /pulsa una alerta para quitarla de pendientes/i);
++  assert.match(TEXTO_AYUDA_ALERTAS, /descartada en el historial/i);
++  assert.match(TEXTO_AYUDA_ALERTAS, /no significa que la conversación ya esté atendida/i);
+ });
+ 
+-test("[HU5-9] al pulsar una solicitud humana se toma, refresca la bandeja y abre el chat en ese orden", async () => {
+-  const llamadas = [];
+-  await ejecutarAccionPrincipalAlerta({
+-    motivo: "SOLICITUD_HUMANA", conversacionId: "conv-1", aspirante: { id: "asp-1" },
+-  }, {
+-    tomarConversacion: async (id) => llamadas.push(["tomar", id]),
+-    refrescar: async () => llamadas.push(["refrescar"]),
+-    abrirConversacion: async (id) => llamadas.push(["abrir", id]),
+-  });
+-  assert.deepEqual(llamadas, [["tomar", "conv-1"], ["refrescar"], ["abrir", "asp-1"]]);
+-});
+-
+-test("[HU5-9] contingencia e inactividad abren el chat sin tomar ni quitar la alerta", async () => {
+-  for (const motivo of ["CONTINGENCIA_BOT", "INACTIVIDAD"]) {
++test("[HU5-9] un clic en cualquier tipo de alerta la descarta, refresca la bandeja y abre el chat", async () => {
++  for (const motivo of ["SOLICITUD_HUMANA", "CONTINGENCIA_BOT", "INACTIVIDAD"]) {
+     const llamadas = [];
+-    await ejecutarAccionPrincipalAlerta({ motivo, conversacionId: "conv-1", aspirante: { id: "asp-1" } }, {
+-      tomarConversacion: async (id) => llamadas.push(["tomar", id]),
++    await ejecutarAccionPrincipalAlerta({ id: `alerta-${motivo}`, motivo, aspirante: { id: "asp-1" } }, {
++      descartar: async (id) => llamadas.push(["descartar", id]),
+       refrescar: async () => llamadas.push(["refrescar"]),
+       abrirConversacion: async (id) => llamadas.push(["abrir", id]),
+     });
+-    assert.deepEqual(llamadas, [["abrir", "asp-1"]], motivo);
++    assert.deepEqual(llamadas, [["descartar", `alerta-${motivo}`], ["refrescar"], ["abrir", "asp-1"]], motivo);
+   }
+ });
+ 
+-test("[HU5-9] una solicitud humana sin conversación no navega y muestra errores de toma claros", async () => {
++test("[HU5-9] si la alerta ya cambió de estado en paralelo, refresca y abre el chat", async () => {
++  const llamadas = [];
++  await ejecutarAccionPrincipalAlerta({ id: "alerta-1", aspirante: { id: "asp-1" } }, {
++    descartar: async () => { throw Object.assign(new Error("ya no está pendiente"), { estado: 409 }); },
++    refrescar: async () => llamadas.push(["refrescar"]),
++    abrirConversacion: async (id) => llamadas.push(["abrir", id]),
++  });
++  assert.deepEqual(llamadas, [["refrescar"], ["abrir", "asp-1"]]);
++});
++
++test("[HU5-9] una falla al descartar no navega y muestra un error entendible", async () => {
+   let abierta = false;
+-  await assert.rejects(ejecutarAccionPrincipalAlerta({ motivo: "SOLICITUD_HUMANA", aspirante: { id: "asp-1" } }, {
+-    tomarConversacion: async () => {}, refrescar: async () => {}, abrirConversacion: async () => { abierta = true; },
+-  }), /no contiene una conversación/i);
++  await assert.rejects(ejecutarAccionPrincipalAlerta({ id: "alerta-1", aspirante: { id: "asp-1" } }, {
++    descartar: async () => { throw Object.assign(new Error("sin permiso"), { estado: 403 }); },
++    refrescar: async () => {}, abrirConversacion: async () => { abierta = true; },
++  }));
+   assert.equal(abierta, false);
+-  assert.equal(mensajeErrorAtencion({ estado: 403 }), "No tienes permiso para tomar esta conversación.");
+-  assert.match(mensajeErrorAtencion({ estado: 409 }), /bloqueada|otra persona/i);
+-  assert.match(mensajeErrorAtencion(new Error("red")), /Inténtalo de nuevo/i);
++  assert.equal(mensajeErrorDescarte({ estado: 403 }), "No tienes permiso para quitar esta alerta.");
++  assert.equal(mensajeErrorDescarte({ estado: 404 }), "La alerta ya no está en tu cartera.");
++  assert.match(mensajeErrorDescarte(new Error("red")), /Inténtalo de nuevo/i);
+ });
+diff --git a/test/eq168-eq170-descarte-alertas.test.js b/test/eq168-eq170-descarte-alertas.test.js
+index 18d3bd3..d6dd600 100644
+--- a/test/eq168-eq170-descarte-alertas.test.js
++++ b/test/eq168-eq170-descarte-alertas.test.js
+@@ -128,10 +128,12 @@ test("[EQ-170] Opciones del menú, confirmación y mensajes de error", () => {
+ 
+ test("[EQ-170] El panel arma el menú accesible y el descarte pide confirmación antes de llamar a la API", () => {
+   const panel = readFileSync(new URL("../frontend/js/panel-alertas.js", import.meta.url), "utf8");
+-  for (const fragmento of ['"aria-haspopup": "menu"', 'role: "menuitem"', 'nodo("dialog"', "dialogo.confirmar(textoConfirmacionDescarte(nombre))", 'e.key === "Escape"', '"Tomar y abrir conversación"', 'ejecutarAccionPrincipalAlerta(alerta']) {
++  for (const fragmento of ['"aria-haspopup": "menu"', 'role: "menuitem"', 'nodo("dialog"', "dialogo.confirmar(textoConfirmacionDescarte(nombre))", 'e.key === "Escape"', 'Quitar alerta de pendientes y abrir chat', 'ejecutarAccionPrincipalAlerta(alerta']) {
+     assert.ok(panel.includes(fragmento), fragmento);
+   }
+-  assert.ok(panel.indexOf("dialogo.confirmar(") < panel.indexOf("api.alertas.descartar("), "primero confirma, luego descarta");
++  const menuDescartar = panel.slice(panel.indexOf('if (accion !== "descartar")'), panel.indexOf("const alClicFuera"));
++  assert.ok(menuDescartar.indexOf("dialogo.confirmar(") < menuDescartar.indexOf("api.alertas.descartar("), "el menú conserva confirmación explícita antes de descartar");
++  assert.match(panel, /descartar: \(id\) => api\.alertas\.descartar\(id\)/, "la tarjeta principal también usa el endpoint de descarte");
+   const api = readFileSync(new URL("../frontend/js/api.js", import.meta.url), "utf8");
+   assert.match(api, /descartar: \(id\) => pedir\(`\/api\/v1\/alertas\/\$\{encodeURIComponent\(id\)\}\/descartar`, \{\}, \{ method: "POST", body: \{ confirmado: true \} \}\)/);
+ });
+diff --git a/test/eq169-panel-alertas.test.js b/test/eq169-panel-alertas.test.js
+index 42917bf..7e1aa10 100644
+--- a/test/eq169-panel-alertas.test.js
++++ b/test/eq169-panel-alertas.test.js
+@@ -113,7 +113,8 @@ test("[EQ-169] La pantalla principal incluye el panel y sus archivos se sirven",
+   assert.match(app, /esColaborador: sesion\.usuario\?\.rol === "colaborador"/);
+   const panel = readFileSync(new URL("../frontend/js/panel-alertas.js", import.meta.url), "utf8");
+   assert.match(panel, /ejecutarAccionPrincipalAlerta\(alerta/);
+-  assert.match(panel, /Tomar y abrir conversación/);
++  assert.match(panel, /Quitar alerta de pendientes y abrir chat/);
++  assert.match(panel, /descartar: \(id\) => api\.alertas\.descartar\(id\)/);
+ 
+   const servidor = crearServidor({ reloj: () => AHORA, alertasDemo: true });
+   await new Promise((resolve) => servidor.listen(0, "127.0.0.1", resolve));
+diff --git a/test/hu5-notificaciones-alertas.test.js b/test/hu5-notificaciones-alertas.test.js
+new file mode 100644
+index 0000000..0a06507
+--- /dev/null
++++ b/test/hu5-notificaciones-alertas.test.js
+@@ -0,0 +1,124 @@
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { crearBusEnMemoria } from "../src/compartido/eventos/bus-en-memoria.js";
++import { crearServicioCorreoSimulado } from "../src/modulos/notificaciones/servicio-correo-simulado.js";
++import { crearConsumidorAlertaCreada, PATRON_ALERTA_CREADA } from "../src/modulos/notificaciones/consumidor-alerta.js";
++import { crearServidor } from "../src/servidor.js";
++import { crearDeteccionInactividad } from "../src/modulos/alertas/aplicacion/detectar-inactividad.js";
++import { RepositorioAlertasMemoria } from "../src/modulos/alertas/infraestructura/repositorio-alertas-memoria.js";
++
++const AHORA = new Date("2026-12-10T18:00:00.000Z");
++const eventoAlerta = (overrides = {}) => ({
++  eventId: "alerta-1:creada", tipo: PATRON_ALERTA_CREADA, version: 1,
++  publicadoEn: AHORA.toISOString(),
++  datos: {
++    alertaId: "alerta-1", aspiranteId: "asp-001", colaboradorId: "00000252115",
++    campus: "Campus Obregón Náinari", motivo: "SOLICITUD_HUMANA", motivosComplementarios: [],
++    creadaEn: AHORA.toISOString(), ocurrioEn: AHORA.toISOString(), ...overrides,
++  },
++});
++
++function crearConsumidor({ colaborador = { idInstitucional: "00000252115", nombreCompleto: "Sebastián Bórquez", correoInstitucional: "sebastian.borquez252115@potros.itson.edu.mx" }, aspirante = { id: "asp-001", nombreCompleto: "Carlos Mendoza Armenta" } } = {}) {
++  const bus = crearBusEnMemoria();
++  const servicioCorreo = crearServicioCorreoSimulado();
++  const consumidor = crearConsumidorAlertaCreada({
++    bus, servicioCorreo, resolverColaborador: async () => colaborador, obtenerAspirante: async () => aspirante,
++    esperaBaseMs: 0, registrar: () => {},
++  });
++  return { bus, servicioCorreo, consumidor };
++}
++
++test("HU5 correo: una alerta nueva notifica al colaborador responsable", async () => {
++  const { bus, servicioCorreo, consumidor } = crearConsumidor();
++  await bus.publicar(PATRON_ALERTA_CREADA, eventoAlerta());
++  await consumidor.esperarPendientes();
++  const [correo] = servicioCorreo.bandeja();
++  assert.equal(servicioCorreo.bandeja().length, 1);
++  assert.equal(correo.para, "sebastian.borquez252115@potros.itson.edu.mx");
++  assert.match(correo.asunto, /nueva alerta para Carlos Mendoza Armenta/i);
++  assert.match(correo.texto, /Solicitud de atención humana/);
++  assert.match(correo.texto, /Abrir SIRA/);
++});
++
++test("HU5 correo: reentregar el mismo evento no duplica el correo", async () => {
++  const { servicioCorreo, consumidor } = crearConsumidor();
++  await consumidor.manejar(eventoAlerta());
++  const segundo = await consumidor.manejar(eventoAlerta());
++  assert.equal(segundo.duplicado, true);
++  assert.equal(servicioCorreo.bandeja().length, 1);
++});
++
++test("HU5 correo: una alerta de bandeja por campus sin responsable individual no se envía a todos", async () => {
++  const { servicioCorreo, consumidor } = crearConsumidor();
++  const resultado = await consumidor.manejar(eventoAlerta({ colaboradorId: null }));
++  assert.deepEqual(resultado, { ok: false, motivo: "SIN_COLABORADOR_ASIGNADO" });
++  assert.equal(servicioCorreo.bandeja().length, 0);
++});
++
++test("HU5 correo: sin correo institucional se registra el fallo sin afectar la alerta", async () => {
++  const { servicioCorreo, consumidor } = crearConsumidor({ colaborador: { idInstitucional: "00000252115", correoInstitucional: null } });
++  const resultado = await consumidor.manejar(eventoAlerta());
++  assert.deepEqual(resultado, { ok: false, motivo: "SIN_CORREO" });
++  assert.equal(servicioCorreo.bandeja().length, 0);
++  assert.equal(consumidor.fallidos().length, 1);
++});
++
++test("HU5 integración: crear una solicitud humana genera alerta y correo al responsable", async () => {
++  const servicioCorreo = crearServicioCorreoSimulado();
++  const servidor = crearServidor({ reloj: () => AHORA, servicioCorreo });
++  try {
++    await servidor.modulos.bus.publicar("mensajeria.solicitud_humana_registrada", {
++      eventId: "solicitud-humana-correo-1", tipo: "mensajeria.solicitud_humana_registrada", version: 1,
++      publicadoEn: AHORA.toISOString(),
++      datos: {
++        aspiranteId: "asp-001", mensajeId: "mensaje-correo-1", conversacionId: "conv-correo-1",
++        cicloId: "ciclo-correo-1", colaboradorId: "00000252115", ocurrioEn: AHORA.toISOString(),
++        expresion: "Quiero hablar con un asesor", origen: "WHATSAPP",
++      },
++    });
++    await servidor.modulos.notificaciones.consumidorAlerta.esperarPendientes();
++    const correos = servicioCorreo.bandeja();
++    assert.equal(correos.length, 1);
++    assert.equal(correos[0].para, "sebastian.borquez252115@potros.itson.edu.mx");
++    assert.match(correos[0].asunto, /Carlos Mendoza Armenta/);
++    const pendientes = await servidor.alertas.repositorio.listarPendientes({ colaboradorId: "00000252115" });
++    assert.equal(pendientes.total, 1);
++    assert.equal(pendientes.alertas[0].estado, "PENDIENTE");
++  } finally {
++    await new Promise((resolve) => servidor.close(resolve));
++  }
++});
++
++test("HU5 correo: una alerta nueva de inactividad también notifica al responsable", async () => {
++  const servicioCorreo = crearServicioCorreoSimulado();
++  const bus = crearBusEnMemoria();
++  const consumidor = crearConsumidorAlertaCreada({
++    bus, servicioCorreo,
++    resolverColaborador: async () => ({ idInstitucional: "00000252115", nombreCompleto: "Sebastián Bórquez", correoInstitucional: "sebastian.borquez252115@potros.itson.edu.mx" }),
++    obtenerAspirante: async () => ({ id: "asp-001", nombreCompleto: "Carlos Mendoza Armenta" }),
++    esperaBaseMs: 0, registrar: () => {},
++  });
++  const repositorio = new RepositorioAlertasMemoria();
++  const notificaciones = [];
++  const deteccion = crearDeteccionInactividad({
++    repositorio,
++    reloj: () => AHORA,
++    buscarUltimosEntrantes: async () => [{
++      aspiranteId: "asp-001", conversacionId: "conv-inactividad-1", mensajeId: "mensaje-inactividad-1",
++      fechaEnvio: new Date(AHORA.getTime() - 8 * 24 * 60 * 60 * 1000).toISOString(),
++    }],
++    resolverDestino: async () => ({ colaboradorId: "00000252115", campus: "Campus Obregón Náinari" }),
++    alCrearAlerta: async (alerta) => bus.publicar(PATRON_ALERTA_CREADA, {
++      eventId: `${alerta.id}:creada`, tipo: PATRON_ALERTA_CREADA, version: 1, publicadoEn: alerta.creadaEn,
++      datos: { alertaId: alerta.id, aspiranteId: alerta.aspiranteId, colaboradorId: alerta.colaboradorId, motivo: alerta.motivo, creadaEn: alerta.creadaEn },
++    }),
++    registrarError: () => {},
++  });
++  try {
++    const resumen = await deteccion.ejecutar();
++    await consumidor.esperarPendientes();
++    assert.equal(resumen.creadas, 1);
++    assert.equal(servicioCorreo.bandeja().length, 1);
++    assert.match(servicioCorreo.bandeja()[0].texto, /siete días sin enviar mensajes/i);
++  } finally { consumidor.detener(); }
++});

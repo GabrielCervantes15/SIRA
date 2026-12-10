@@ -9,6 +9,7 @@ import { crearServicioCorreoSimulado } from "./servicio-correo-simulado.js";
 import { crearServicioCorreoSmtp } from "./servicio-correo-smtp.js";
 import { crearConsumidorRegistroConfirmado, PATRON_REGISTRO_CONFIRMADO } from "./consumidor-registro.js";
 import { crearConsumidorBajaConfirmada, PATRON_BAJA_CONFIRMADA } from "./consumidor-baja.js";
+import { crearConsumidorAlertaCreada, PATRON_ALERTA_CREADA } from "./consumidor-alerta.js";
 
 /**
  * SMTP si hay `SMTP_HOST`; si no, el simulado.
@@ -30,16 +31,22 @@ export function crearServicioCorreoDesdeEntorno(entorno = process.env) {
  * @param {Object} dependencias.bus
  * @param {Object} [dependencias.servicioCorreo] - Por defecto, según el entorno (SMTP o simulado).
  * @param {Object} [dependencias.opcionesConsumidor] - intentos, esperaBaseMs, urlSira, registrar.
+ * @param {(idInstitucional: string) => Promise<object|null>} [dependencias.resolverColaborador]
+ * @param {(aspiranteId: string) => Promise<object|null>} [dependencias.obtenerAspirante]
  */
-export function crearModuloNotificaciones({ bus, servicioCorreo, opcionesConsumidor = {} }) {
+export function crearModuloNotificaciones({ bus, servicioCorreo, opcionesConsumidor = {}, resolverColaborador, obtenerAspirante }) {
   const correo = servicioCorreo || crearServicioCorreoDesdeEntorno();
   const consumidorRegistro = crearConsumidorRegistroConfirmado({ bus, servicioCorreo: correo, ...opcionesConsumidor });
   const consumidorBaja = crearConsumidorBajaConfirmada({ bus, servicioCorreo: correo, ...opcionesConsumidor });
+  const consumidorAlerta = crearConsumidorAlertaCreada({
+    bus, servicioCorreo: correo, resolverColaborador, obtenerAspirante, ...opcionesConsumidor,
+  });
   return {
     servicioCorreo: correo,
     consumidorRegistro,
     consumidorBaja,
-    detener: () => { consumidorRegistro.detener(); consumidorBaja.detener(); },
+    consumidorAlerta,
+    detener: () => { consumidorRegistro.detener(); consumidorBaja.detener(); consumidorAlerta.detener(); },
   };
 }
 
@@ -47,6 +54,7 @@ export {
   crearServicioCorreoSimulado, crearServicioCorreoSmtp,
   crearConsumidorRegistroConfirmado, PATRON_REGISTRO_CONFIRMADO,
   crearConsumidorBajaConfirmada, PATRON_BAJA_CONFIRMADA,
+  crearConsumidorAlertaCreada, PATRON_ALERTA_CREADA,
 };
-export { correoBienvenidaColaborador, correoReasignacionPorBaja, armarCorreo } from "./plantillas.js";
+export { correoBienvenidaColaborador, correoReasignacionPorBaja, correoNuevaAlertaColaborador, armarCorreo } from "./plantillas.js";
 export { enviarConReintentos } from "./cola-envio.js";

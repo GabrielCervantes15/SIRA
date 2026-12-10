@@ -11,6 +11,32 @@ export const TAMANO_LISTA = 20;
 export const TAMANO_HISTORIAL = 30;
 export const LONGITUD_MAXIMA = 4096;
 
+/**
+ * Coordina cargas de la lista del chat. Si llega una búsqueda/filtro nuevo mientras
+ * hay una petición en curso, conserva una única recarga para ejecutar los parámetros
+ * más recientes al terminar la petición actual. Evita que el debounce pierda búsquedas.
+ */
+export function crearControlCargaLista() {
+  let enCurso = false;
+  let recargaPendiente = false;
+  return {
+    iniciar(reiniciar = false) {
+      if (enCurso) {
+        if (reiniciar) recargaPendiente = true;
+        return false;
+      }
+      enCurso = true;
+      return true;
+    },
+    terminar() {
+      enCurso = false;
+      const debeRecargar = recargaPendiente;
+      recargaPendiente = false;
+      return debeRecargar;
+    },
+  };
+}
+
 export const ESTADOS_CONVERSACION = Object.freeze({
   ACTIVA: { texto: "IA activa", tono: "activa" },
   PENDIENTE_ASESOR: { texto: "Pide un asesor", tono: "pendiente" },

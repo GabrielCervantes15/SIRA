@@ -9,7 +9,6 @@
 .boton-envio-iniciar:hover,.envio-confirmar:hover{background:var(--azul-oscuro)}
 .envio-escenario{display:grid;gap:5px;margin-top:14px;font-size:11px;color:var(--texto-suave)}
 .envio-escenario select{height:32px;border:1px solid var(--borde);border-radius:5px;padding:4px 7px;background:#fff;color:var(--texto);font:inherit}
-.envio-nota-demo{font-size:10px;color:var(--texto-suave)}
 .envio-modal-backdrop{position:fixed;inset:0;z-index:1000;background:rgba(20,28,38,.38);display:grid;place-items:center;padding:20px}
 .envio-modal-backdrop[hidden]{display:none}
 .envio-modal{width:min(720px,100%);max-height:min(88vh,850px);overflow:auto;background:#fff;border-radius:10px;box-shadow:0 18px 55px rgba(0,0,0,.25);color:var(--texto)}

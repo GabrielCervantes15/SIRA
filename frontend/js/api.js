@@ -99,6 +99,10 @@ export const api = {
     // EQ-170: descarte con confirmación explícita (EQ-167/EQ-168).
     descartar: (id) => pedir(`/api/v1/alertas/${encodeURIComponent(id)}/descartar`, {}, { method: "POST", body: { confirmado: true } }),
   },
+  // HU4 (EQ-135): tomar la conversación desde la acción principal de una alerta humana.
+  chat: {
+    tomar: (conversacionId) => pedir(`/api/v1/chat/conversaciones/${encodeURIComponent(conversacionId)}/tomar`, {}, { method: "POST" }),
+  },
   // HU 9 (EQ-109, EQ-110): configuración de envío, solo administrador.
   // HU 8 (EQ-98, EQ-99): catálogo de mensajes predefinidos de la IA.
   mensajesIA: {

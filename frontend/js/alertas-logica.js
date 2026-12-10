@@ -5,7 +5,34 @@
 
 export const TEXTO_SIN_ALERTAS = "No tienes alertas pendientes.";
 export const TEXTO_ERROR_ALERTAS = "No pudimos cargar las alertas.";
-export const TEXTO_AYUDA_ALERTAS = "Haz clic en una notificación para abrir la conversación del aspirante.";
+export const TEXTO_AYUDA_ALERTAS = "Pulsa una alerta para quitarla de pendientes y abrir el chat. Se guardará como descartada en el historial; esto no significa que la conversación ya esté atendida.";
+
+/**
+ * Acción principal de una tarjeta: descarta la alerta de la bandeja y abre el chat.
+ * El descarte se registra en el historial, pero no toma la conversación ni pausa la IA.
+ * Si otro flujo ya la atendió o descartó (409), solo refresca la bandeja y continúa.
+ */
+export async function ejecutarAccionPrincipalAlerta(alerta, { descartar, quitarLocalmente = () => {}, refrescar, abrirConversacion }) {
+  const alertaId = alerta?.id;
+  const aspiranteId = alerta?.aspirante?.id;
+  if (!alertaId) throw new Error("La alerta no contiene un identificador válido.");
+  if (!aspiranteId) throw new Error("La alerta no contiene un aspirante válido.");
+  if (typeof descartar !== "function") throw new Error("No está disponible la acción para quitar la alerta.");
+  if (typeof refrescar !== "function" || typeof abrirConversacion !== "function") {
+    throw new Error("No están disponibles las acciones para actualizar la bandeja y abrir el chat.");
+  }
+
+  try {
+    await descartar(alertaId);
+    quitarLocalmente(alertaId);
+  } catch (error) {
+    // Puede haberse atendido o descartado por otra vía mientras la tarjeta estaba abierta.
+    if (error?.estado !== 409) throw error;
+    quitarLocalmente(alertaId);
+  }
+  await refrescar();
+  return abrirConversacion(aspiranteId);
+}
 
 /** Cada cuánto se consulta el servidor mientras no exista el canal SSE (BASE-15: sondeo de respaldo). */
 export const INTERVALO_SONDEO_MS = 20_000;
@@ -82,6 +109,7 @@ export function textoConfirmacionDescarte(nombre) {
 
 /** Mensaje cuando el servidor no permite descartar. */
 export function mensajeErrorDescarte(error) {
+  if (error?.estado === 403) return "No tienes permiso para quitar esta alerta.";
   if (error?.estado === 409) return "Esta alerta ya fue atendida o descartada.";
   if (error?.estado === 404) return "La alerta ya no está en tu cartera.";
   return "No se pudo descartar la alerta. Inténtalo de nuevo.";

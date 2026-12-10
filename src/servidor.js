@@ -298,6 +298,8 @@ export function crearServidor(opciones = {}) {
     bus: busEventos,
     servicioCorreo: opciones.servicioCorreo,
     opcionesConsumidor: opciones.opcionesNotificaciones,
+    resolverColaborador: (idInstitucional) => moduloColaboradores.consultarColaborador.buscarEnDirectorio(idInstitucional),
+    obtenerAspirante: (aspiranteId) => moduloMonitoreo.repositorio.obtenerAspirantePorId?.(aspiranteId) ?? null,
   });
   // HU9: una sola instancia del módulo Mensajes para administrar y consultar
   // la configuración; en pruebas puede inyectarse mediante opciones.moduloMensajes.
@@ -391,9 +393,24 @@ export function crearServidor(opciones = {}) {
     maxIntentos: numeroEntorno('WHATSAPP_MAX_INTENTOS'), ...(opciones.colaEnvioCorreo || {}),
   });
   busEventos.suscribir(`${TIPO_ENVIO_SOLICITADO}.correo`, (evento) => { colaEnvioCorreo.encolar(evento); });
+  // HU5: al crear una alerta asignada, publicar un evento para avisar por correo al responsable.
+  const alCrearAlerta = async (alerta) => {
+    if (!alerta?.colaboradorId) return; // Las alertas de bandeja por campus aún no tienen destinatario individual.
+    await busEventos.publicar("alertas.alerta.creada", {
+      eventId: `${alerta.id}:creada`, tipo: "alertas.alerta.creada", version: 1,
+      publicadoEn: alerta.creadaEn,
+      datos: {
+        alertaId: alerta.id, aspiranteId: alerta.aspiranteId, colaboradorId: alerta.colaboradorId,
+        campus: alerta.campus, motivo: alerta.motivo,
+        motivosComplementarios: [...(alerta.motivosComplementarios ?? [])],
+        creadaEn: alerta.creadaEn, ocurrioEn: alerta.ocurrioEn,
+      },
+    });
+  };
   // HU 5 (EQ-163/EQ-166): alertas. Al aceptar o rechazar la solicitud se cierran sus alertas pendientes.
   const moduloAlertas = opciones.moduloAlertas || crearModuloAlertas({
     repositorio: opciones.repositorioAlertas, bus: busEventos, reloj: obtenerFechaReloj,
+    alCrearAlerta,
     registrarError: (mensaje) => console.error(mensaje),
     // EQ-164: la alerta va al colaborador vigente del aspirante (ID institucional) o a su campus.
     resolverDestino: async (aspiranteId, colaboradorIdEvento) => {

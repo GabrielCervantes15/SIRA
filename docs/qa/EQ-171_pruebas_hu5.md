@@ -77,7 +77,7 @@ Si un aspirante se queda sin responsable, su alerta no se mueve. Esa reasignaci�
 | 08 | Nuevo episodio de inactividad | EQ-165 #3; **EQ-171 reloj #4** |
 | 09 | Prioridad y orden | EQ-163 orden; EQ-167 #3 |
 | 10 | Tiempo relativo y fecha exacta | EQ-167 #1, #2; EQ-169 #3; **EQ-171 reloj #1, #3** |
-| 11 | Abrir no equivale a atender | EQ-163 transiciones (solo la acción de cada motivo atiende); EQ-170 (el menú "Abrir conversación" no cambia el estado) |
+| 11 | Consultar expediente no atiende | EQ-163 transiciones; la tarjeta principal `SOLICITUD_HUMANA` toma y abre el chat; `Ver expediente` no cambia el estado; contingencia/inactividad esperan primera respuesta |
 | 12 | Atender solicitud humana | EQ-164 #5 |
 | 13 | Atender contingencia o inactividad | EQ-164 #6; EQ-163 transiciones |
 | 14 | Descarte independiente | EQ-167 #5; EQ-168 #1–#4; EQ-170 |

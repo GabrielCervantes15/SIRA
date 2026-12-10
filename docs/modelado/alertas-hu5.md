@@ -70,7 +70,7 @@ PENDIENTE ──┤   RESPUESTA_ENVIADA (contingencia, inactividad) ├─→ AT
 PENDIENTE ── reasignación HU 6 ──→ PENDIENTE (otro colaborador, misma alerta)
 ```
 
-Los tres estados finales no se reabren. Abrir o leer una alerta no cambia su estado (RN-HU5-13).
+Los tres estados finales no se reabren. Consultar el expediente o leer el detalle no cambia el estado. La acción principal de una tarjeta `SOLICITUD_HUMANA` ejecuta `TOMAR_CONVERSACION`, pausa la IA y abre el chat; contingencia e inactividad siguen pendientes hasta la primera respuesta confirmada (RN-HU5-13/14/15).
 
 ## 3. API del módulo (`src/modulos/alertas/index.js`)
 
@@ -171,7 +171,7 @@ El panel está en la columna izquierda de **Aspirantes**, debajo de «Mensajes a
     - Inactividad: «**Nombre** lleva siete días sin enviar mensajes.»
   - **Motivo complementario:** se muestra en una línea aparte.
   - **Tiempo relativo:** se recalcula cada minuto.
-- **Clic:** abre el expediente del aspirante en la pestaña **Chat**. Abrir no atiende la alerta (RN-HU5-13). El menú de cada alerta es EQ-170.
+- **Clic en la tarjeta principal:** descarta la alerta de pendientes (estado `DESCARTADA`), actualiza contador y lista, y abre el expediente en la pestaña **Chat**. El descarte queda en la línea de tiempo y no equivale a atender la conversación.
 - **Estados:** «Cargando alertas…», «No tienes alertas pendientes.» y error con **Reintentar**. Si una consulta posterior falla, se queda la última lista.
 - **Quién lo ve:** solo el colaborador. El administrador no tiene cartera, así que el panel se oculta.
 - **Tiempo real:** el canal SSE de HU 4 (EQ-139) todavía no está. Mientras tanto, el panel usa el **sondeo de respaldo** del ADR de BASE-15:
@@ -189,12 +189,13 @@ El panel está en la columna izquierda de **Aspirantes**, debajo de «Mensajes a
 - **Bus:** publica `alertas.alerta.descartada` para el canal en tiempo real de HU 4 (EQ-139).
 - **Respuesta:** incluye `archivadoEnHistorial`. Si el historial falla, el descarte se mantiene y el error se registra.
 - **Definitivo:** la llave de la alerta impide que la misma ocurrencia reaparezca, ya sea por una reentrega del bus o por otra ejecución de la tarea de inactividad, aunque el aspirante siga sin escribir. Solo un episodio nuevo (otro mensaje y 7 días más) crea otra alerta.
+- **Correo al responsable:** al crear una alerta asignada se publica `alertas.alerta.creada`; el consumidor HU5 de Notificaciones resuelve el correo institucional del colaborador y reutiliza el servicio SMTP/simulado y la cola de reintentos existente. Las alertas de bandeja por campus sin responsable individual no generan un correo masivo.
 - **PostgreSQL:** la migración `13_historial_alerta_descartada.sql` agrega `ALERTA_DESCARTADA` a los tipos de `aspirantes.historial_eventos`. Se puede volver a ejecutar, y se probó con las 14 migraciones en orden.
 
 **Menú de cada alerta (EQ-170).** Es el botón **⋯** de cada tarjeta del panel, con tres opciones:
-- **Abrir conversación:** abre el expediente en la pestaña Chat.
+- **Abrir conversación:** abre el expediente en la pestaña Chat sin cambiar el estado de la alerta.
 - **Ver expediente:** abre el expediente en la pestaña Contacto.
-- **Descartar alerta:** pide confirmación en un diálogo modal («¿Descartar la alerta de …? No volverá a aparecer…»). Al confirmar, la alerta sale de la lista y del contador. Si el expediente de ese aspirante está abierto en Actividades, el descarte aparece al momento.
+- **Descartar alerta:** desde el menú pide confirmación en un diálogo modal. La tarjeta principal también permite un descarte directo con un clic, sin diálogo; ambos caminos usan el mismo endpoint, sacan la alerta de pendientes y registran el evento en el historial. Si el expediente de ese aspirante está abierto en Actividades, el descarte aparece al momento.
 
 Si el servidor responde 409 o 404, el panel avisa («Esta alerta ya fue atendida o descartada.») y actualiza la lista. El menú se usa con teclado (flechas y Escape) y se cierra al dar clic fuera.
 

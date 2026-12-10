@@ -7,15 +7,16 @@
  * - Tiempo real: mientras no exista el canal SSE de HU 4 (EQ-139), consulta cada 20 s con la
  *   pestaña visible, al volver a la pestaña y cuando otra parte de la app avisa con el evento
  *   `sira:alertas-cambiaron`. `refrescar()` es el punto donde se conectará el SSE.
- * - Clic en una alerta: abre el expediente del aspirante en la pestaña Chat. Abrir no atiende la
- *   alerta (RN-HU5-13).
+ * - Clic en la tarjeta principal: descarta la alerta de pendientes, actualiza el contador y abre el chat.
+ *   El descarte queda en el historial y no equivale a tomar la conversación ni a responder al aspirante.
  * - Menú de cada alerta (EQ-170): Abrir conversación, Ver expediente y Descartar alerta. Descartar
  *   pide confirmación; al confirmar, la alerta sale de la lista y queda en el historial (EQ-168).
  * - Solo para colaboradores: el administrador no tiene cartera (EQ-167 responde 403).
  */
 import {
   idsNuevos, INTERVALO_SONDEO_MS, INTERVALO_TIEMPO_MS, mensajeErrorDescarte, OPCIONES_MENU_ALERTA, TEXTO_AYUDA_ALERTAS,
-  TEXTO_ERROR_ALERTAS, TEXTO_SIN_ALERTAS, textoAlerta, textoConfirmacionDescarte, textoContador, textoMasPendientes, tiempoRelativo,
+  TEXTO_ERROR_ALERTAS, TEXTO_SIN_ALERTAS, ejecutarAccionPrincipalAlerta, textoAlerta,
+  textoConfirmacionDescarte, textoContador, textoMasPendientes, tiempoRelativo,
 } from "./alertas-logica.js";
 
 export const EVENTO_ALERTAS_CAMBIARON = "sira:alertas-cambiaron";
@@ -78,7 +79,7 @@ export function inicializarPanelAlertas({ api, contenedor, esColaborador, abrirC
     if (menuAbierto?.boton === boton) { cerrarMenu(); return; }
     cerrarMenu();
     menu.replaceChildren(...OPCIONES_MENU_ALERTA.map(({ accion, texto, peligro }) => {
-      const opcion = nodo("button", { type: "button", role: "menuitem", class: peligro ? "peligro" : "", text: texto });
+      const opcion = nodo("button", { type: "button", role: "menuitem", class: peligro ? "peligro" : "", text });
       opcion.addEventListener("click", () => { cerrarMenu(); ejecutar(accion, alerta); });
       return nodo("li", { role: "none" }, [opcion]);
     }));
@@ -89,6 +90,33 @@ export function inicializarPanelAlertas({ api, contenedor, esColaborador, abrirC
     boton.setAttribute("aria-expanded", "true");
     menuAbierto = { boton };
     menu.querySelector("button")?.focus();
+  }
+
+  async function abrirAlerta(alerta, boton = null) {
+    aviso.hidden = true;
+    if (boton) {
+      boton.disabled = true;
+      boton.setAttribute("aria-busy", "true");
+    }
+    try {
+      await ejecutarAccionPrincipalAlerta(alerta, {
+        descartar: (id) => api.alertas.descartar(id),
+        quitarLocalmente: quitarAlertaLocalmente,
+        refrescar,
+        abrirConversacion,
+      });
+      window.dispatchEvent(new CustomEvent("sira:alerta-descartada", { detail: { aspiranteId: alerta.aspirante.id } }));
+    } catch (error) {
+      aviso.textContent = mensajeErrorDescarte(error);
+      aviso.hidden = false;
+      // Sincroniza el panel si otra acción cambió el estado mientras se pulsaba la tarjeta.
+      await refrescar();
+    } finally {
+      if (boton) {
+        boton.disabled = false;
+        boton.removeAttribute("aria-busy");
+      }
+    }
   }
 
   async function ejecutar(accion, alerta) {
@@ -102,9 +130,13 @@ export function inicializarPanelAlertas({ api, contenedor, esColaborador, abrirC
     try {
       await api.alertas.descartar(alerta.id);
       descartada = true;
+      quitarAlertaLocalmente(alerta.id);
     } catch (error) {
-      aviso.textContent = mensajeErrorDescarte(error);
-      aviso.hidden = false;
+      if (error?.estado === 409) quitarAlertaLocalmente(alerta.id);
+      else {
+        aviso.textContent = mensajeErrorDescarte(error);
+        aviso.hidden = false;
+      }
     }
     await refrescar();
     if (descartada) window.dispatchEvent(new CustomEvent("sira:alerta-descartada", { detail: { aspiranteId: alerta.aspirante.id } }));
@@ -126,7 +158,8 @@ export function inicializarPanelAlertas({ api, contenedor, esColaborador, abrirC
   document.addEventListener("keydown", alTecla);
 
   let alertas = null;
-  let cargando = false;
+  let totalPendientes = 0;
+  let solicitudRefresco = 0;
   let primeraCarga = true;
 
   function pintarTiempos() {
@@ -135,6 +168,7 @@ export function inicializarPanelAlertas({ api, contenedor, esColaborador, abrirC
   }
 
   function pintar(datos, nuevas) {
+    totalPendientes = datos.total;
     contador.textContent = textoContador(datos.total);
     contador.classList.toggle("vacio", datos.total === 0);
     estadoTexto.textContent = datos.total === 0 ? TEXTO_SIN_ALERTAS : "";
@@ -151,7 +185,8 @@ export function inicializarPanelAlertas({ api, contenedor, esColaborador, abrirC
         ...complementos.map((c) => nodo("span", { class: "alerta-complemento", text: c })),
         nodo("span", { class: "alerta-tiempo", "data-creada-en": alerta.creadaEn, text: tiempoRelativo(alerta.creadaEn) }),
       ]);
-      boton.addEventListener("click", () => abrirConversacion(alerta.aspirante.id));
+      boton.setAttribute("aria-label", `Quitar alerta de pendientes y abrir chat de ${nombre}`);
+      boton.addEventListener("click", () => abrirAlerta(alerta, boton));
       const botonMenu = nodo("button", {
         type: "button", class: "alerta-mas", "aria-haspopup": "menu", "aria-expanded": "false", "aria-controls": "menu-alerta",
         "aria-label": `Opciones de la alerta de ${nombre}`, text: "⋯",
@@ -162,19 +197,29 @@ export function inicializarPanelAlertas({ api, contenedor, esColaborador, abrirC
     nota.textContent = textoMasPendientes(datos.alertas.length, datos.total);
   }
 
+  function quitarAlertaLocalmente(alertaId) {
+    if (!Array.isArray(alertas) || !alertas.some((a) => a.id === alertaId)) return;
+    alertas = alertas.filter((a) => a.id !== alertaId);
+    totalPendientes = Math.max(0, totalPendientes - 1);
+    pintar({ alertas, total: totalPendientes }, new Set());
+  }
+
   async function refrescar() {
-    if (cargando) return;
-    cargando = true;
+    // Cada petición recibe una versión; una respuesta antigua nunca pisa una más reciente.
+    // Esto permite refrescar inmediatamente después de quitar una alerta aunque hubiera un sondeo en curso.
+    const miSolicitud = ++solicitudRefresco;
     if (primeraCarga) {
       estadoTexto.hidden = false;
       estadoTexto.textContent = "Cargando alertas…";
     }
     try {
       const datos = await api.alertas.listar({ limite: LIMITE });
+      if (miSolicitud !== solicitudRefresco) return;
       pintar(datos, idsNuevos(alertas, datos.alertas));
       alertas = datos.alertas;
       primeraCarga = false;
     } catch (error) {
+      if (miSolicitud !== solicitudRefresco) return;
       if (error?.estado === 403) {
         detener();
         contenedor.hidden = true;
@@ -188,8 +233,6 @@ export function inicializarPanelAlertas({ api, contenedor, esColaborador, abrirC
         estadoTexto.textContent = TEXTO_ERROR_ALERTAS;
         reintentar.hidden = false;
       }
-    } finally {
-      cargando = false;
     }
   }
 
@@ -202,6 +245,7 @@ export function inicializarPanelAlertas({ api, contenedor, esColaborador, abrirC
   const reloj = window.setInterval(pintarTiempos, INTERVALO_TIEMPO_MS);
 
   function detener() {
+    solicitudRefresco += 1;
     window.clearInterval(sondeo);
     window.clearInterval(reloj);
     document.removeEventListener("visibilitychange", alVolver);

@@ -98,3 +98,29 @@ export function correoReasignacionPorBaja(evento, receptor, { urlSira = "http://
     enlace: { texto: "Revisa tu cartera en SIRA:", url: urlSira },
   });
 }
+
+
+const MOTIVOS_ALERTA_CORREO = Object.freeze({
+  SOLICITUD_HUMANA: "Solicitud de atención humana",
+  CONTINGENCIA_BOT: "El asistente no encontró una respuesta confiable",
+  INACTIVIDAD: "El aspirante lleva siete días sin enviar mensajes",
+});
+
+/** Correo al colaborador responsable cuando se crea una alerta HU5. */
+export function correoNuevaAlertaColaborador(alerta, colaborador, aspirante = null, { urlSira = "http://localhost:3000" } = {}) {
+  const nombreColaborador = colaborador?.nombreCompleto || "colaborador";
+  const nombreAspirante = aspirante?.nombreCompleto || `el aspirante ${alerta.aspiranteId}`;
+  const motivo = MOTIVOS_ALERTA_CORREO[alerta.motivo] || "Nueva alerta de seguimiento";
+  const fecha = alerta.creadaEn
+    ? new Date(alerta.creadaEn).toLocaleString("es-MX", { timeZone: "America/Hermosillo" })
+    : "No disponible";
+  return armarCorreo({
+    para: colaborador?.correoInstitucional,
+    asunto: `SIRA: nueva alerta para ${nombreAspirante}`,
+    saludo: `Hola, ${nombreColaborador}:`,
+    parrafos: ["Se generó una nueva alerta en tu cartera de aspirantes. Entra a SIRA para revisar el caso y darle seguimiento."],
+    datos: [["Aspirante", nombreAspirante], ["Motivo", motivo], ["Fecha de la alerta", fecha]],
+    cierre: ["La alerta permanecerá en pendientes hasta que la atiendas o la descartes desde SIRA."],
+    enlace: { texto: "Abrir SIRA:", url: urlSira },
+  });
+}

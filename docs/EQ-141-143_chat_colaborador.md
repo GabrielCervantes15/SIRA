@@ -62,7 +62,7 @@ Lo que muestra la caja depende de `GET …/caja` (EQ-134):
 
 - En `/app`, para el colaborador, el botón **Chat** del expediente lleva a `/app/chat.html?aspirante=ID` y abre su conversación real.
   El administrador conserva la vista de solo lectura de EQ-46.
-- **«Abrir conversación»** de las alertas (HU 5) también lleva al chat real.
+- La acción principal de una alerta de solicitud humana (HU 5) toma la conversación, pausa la IA y abre el chat real. Las alertas de contingencia e inactividad abren el chat y se atienden al confirmar la primera respuesta humana.
 - Desde el chat, el ícono ↗ de la cabecera abre el expediente (`/app?aspirante=ID`).
 - Si el aspirante todavía no tiene conversación por WhatsApp, la lista lo avisa.
 

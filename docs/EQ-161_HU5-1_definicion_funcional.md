@@ -10,7 +10,7 @@
 **Estado de esta definición:** propuesta operativa del equipo; pendiente de revisión interna
 **Validación del PO:** no disponible. No se atribuye ninguna de estas decisiones al PO.
 
-> **Control de decisiones:** las siete respuestas incluidas en este documento fueron seleccionadas por Nomar para permitir la continuidad del proyecto final. Se registran como decisiones/propuestas operativas del equipo, no como acuerdos aprobados por el Product Owner. Las reglas que ya están documentadas en EQ-127, BASE-12, HU9 o el repositorio se identifican como referencias existentes.
+> **Control de decisiones:** las respuestas incluidas en este documento fueron seleccionadas por Nomar para permitir la continuidad del proyecto final. Se registran como decisiones/propuestas operativas del equipo, no como acuerdos aprobados por el Product Owner. El 10/12/2026 se ajustó la acción principal de la tarjeta `SOLICITUD_HUMANA`: al pulsarla, toma la conversación y abre el chat; el ajuste queda pendiente de revisión del PO. Las reglas que ya están documentadas en EQ-127, BASE-12, HU9 o el repositorio se identifican como referencias existentes.
 
 ---
 
@@ -118,18 +118,19 @@ La prioridad es una regla de presentación. No modifica los permisos, la asignac
 
 ## 6. Qué significa «no atendida» y cuándo se atiende una alerta
 
-**Decisión operativa seleccionada:** abrir o leer una alerta no equivale a atenderla. La acción que la atiende depende del motivo.
+**Decisión operativa seleccionada:** atender y quitar de pendientes son acciones distintas. Pulsar la tarjeta principal descarta la alerta, actualiza el contador y abre el chat; no toma la conversación ni envía una respuesta. La atención funcional sigue dependiendo del motivo y se realiza desde el chat.
 
 | Motivo | Acción que marca la alerta como atendida |
 |---|---|
-| Solicitud de atención humana | El colaborador autorizado pulsa explícitamente **Tomar conversación**. La conversación pasa a `EN_ATENCION_HUMANA` conforme a EQ-127 y la IA queda pausada. |
+| Solicitud de atención humana | El colaborador usa `Tomar conversación` dentro del chat, lo que pasa la conversación a `EN_ATENCION_HUMANA` conforme a EQ-127 y pausa la IA. Pulsar la tarjeta principal solo descarta la alerta de pendientes y abre el chat. |
 | Contingencia del bot | Se registra la primera respuesta saliente del colaborador y su envío queda confirmado como `ENVIADO`. |
 | Inactividad | Se registra la primera respuesta saliente del colaborador y su envío queda confirmado como `ENVIADO`. |
-| Solicitud humana + contingencia en un mismo mensaje | Se aplica la regla de solicitud humana: **Tomar conversación** marca la alerta como atendida. Se conserva el motivo complementario de contingencia. |
+| Solicitud humana + contingencia en un mismo mensaje | Se conserva el motivo complementario de contingencia. La tarjeta principal descarta la alerta; tomar la conversación desde el chat la marca como atendida. |
 
 Reglas adicionales:
 
-- Abrir la notificación, abrir el chat, consultar el expediente o visualizar el mensaje no marca la alerta como atendida.
+- `Abrir conversación` desde el menú y `Ver expediente` no cambian el estado de la alerta.
+- El clic en la tarjeta principal descarta la alerta de pendientes sin tomar la conversación ni marcarla como atendida; el descarte queda trazado en el historial.
 - En alertas de contingencia e inactividad, tomar nota o abrir el chat sin emitir una respuesta humana confirmada tampoco la marca como atendida.
 - Un intento de envío fallido no marca la alerta como atendida.
 - El contador de pendientes considera únicamente alertas que continúan sin atender, descartar o cierre automático.
@@ -143,7 +144,7 @@ Los siguientes son estados funcionales propuestos para que EQ-163 los traduzca a
 |---|---|---|
 | Pendiente | La alerta fue generada y todavía requiere atención, descarte o cierre automático. | Al crearla. |
 | Atendida | El colaborador realizó la acción de atención correspondiente al motivo. | Tomar conversación o primera respuesta humana confirmada, según la tabla de la sección 6. |
-| Descartada | El colaborador decidió descartar la alerta de forma explícita. | Acción de descarte con confirmación, conforme a EQ-167/EQ-168. |
+| Descartada | El colaborador quitó la alerta de pendientes. | Clic principal en la tarjeta (sin confirmación) o acción `Descartar alerta` del menú (con confirmación), ambas trazables conforme a EQ-167/EQ-168. |
 | Cerrada automáticamente | La solicitud del aspirante llegó a un estado final y ya no requiere seguimiento. | Cambio a `ACEPTADA` o `RECHAZADA`. |
 
 **Atendida, descartada y cerrada automáticamente son resultados distintos.** No se debe marcar como atendida una alerta que se cerró por un cambio de estado ni registrar como descarte una alerta que fue cerrada por el sistema.
@@ -236,10 +237,10 @@ EQ-123 debe asignar los nombres `tipo`, routing keys, versión y payload definit
 | RN-HU5-10 | Un nuevo mensaje entrante inicia un nuevo episodio de inactividad. |
 | RN-HU5-11 | El orden es prioridad: solicitud humana, contingencia del bot, inactividad; dentro de cada grupo, primero la más antigua. |
 | RN-HU5-12 | La lista muestra tiempo relativo y el detalle fecha/hora exacta en `America/Hermosillo`. |
-| RN-HU5-13 | Abrir o leer una alerta no significa atenderla. |
-| RN-HU5-14 | Solicitud humana se atiende al tomar explícitamente la conversación. |
+| RN-HU5-13 | Abrir conversación o expediente no atiende ni descarta una alerta. El clic en la tarjeta principal la descarta de pendientes y la archiva en el historial, sin tomar la conversación ni enviar una respuesta. |
+| RN-HU5-14 | Una solicitud humana se atiende únicamente al tomar explícitamente la conversación desde el chat; esa transición pausa la IA. |
 | RN-HU5-15 | Contingencia e inactividad se atienden con la primera respuesta humana confirmada como `ENVIADO`. |
-| RN-HU5-16 | Descartar es una acción distinta de atender y requiere confirmación y trazabilidad. |
+| RN-HU5-16 | Descartar es distinto de atender y siempre queda trazado. El clic principal de la tarjeta descarta sin diálogo de confirmación; la opción explícita `Descartar alerta` del menú conserva su confirmación. |
 | RN-HU5-17 | `ACEPTADA` y `RECHAZADA` cierran automáticamente las alertas pendientes del aspirante. |
 | RN-HU5-18 | La reasignación permanente se realiza por HU6 y transfiere las alertas pendientes sin duplicarlas. |
 | RN-HU5-19 | El consumidor es idempotente por evento y por ocurrencia funcional. |
@@ -308,17 +309,23 @@ EQ-123 debe asignar los nombres `tipo`, routing keys, versión y payload definit
 **Cuando** se muestra en el listado y se abre su detalle
 **Entonces** el listado presenta tiempo relativo calculado desde la creación y el detalle presenta fechas/horas exactas de creación y origen en `America/Hermosillo`.
 
-### CA-HU5-11 — Abrir no equivale a atender
+### CA-HU5-11 — Abrir conversación o expediente no cambia el estado
 
 **Dado** que una alerta está pendiente
-**Cuando** el colaborador abre la notificación, el chat o el expediente
-**Entonces** la alerta continúa pendiente hasta que ocurra la acción de atención correspondiente a su motivo.
+**Cuando** el colaborador utiliza `Abrir conversación` o `Ver expediente` desde el menú contextual
+**Entonces** la alerta continúa pendiente y el panel conserva el contador.
 
-### CA-HU5-12 — Atender solicitud humana
+### CA-HU5-12 — Quitar una alerta desde su tarjeta principal
+
+**Dado** que existe una alerta pendiente de cualquier motivo
+**Cuando** el colaborador pulsa la tarjeta principal
+**Entonces** SIRA descarta la alerta sin pedir confirmación, la quita inmediatamente de la lista y del contador, registra `ALERTA_DESCARTADA` en la línea de tiempo y abre el chat del aspirante. Esta acción no toma la conversación ni la marca como atendida.
+
+### CA-HU5-12A — Atender solicitud humana desde el chat
 
 **Dado** que existe una alerta pendiente por solicitud humana
-**Cuando** el colaborador autorizado pulsa `Tomar conversación`
-**Entonces** la conversación pasa a `EN_ATENCION_HUMANA` conforme a EQ-127 y la alerta pasa a atendida.
+**Cuando** el colaborador abre el chat y pulsa `Tomar conversación`
+**Entonces** SIRA ejecuta `TOMAR_CONVERSACION`, la conversación pasa a `EN_ATENCION_HUMANA`, la IA queda pausada y la alerta pasa a atendida.
 
 ### CA-HU5-13 — Atender contingencia o inactividad
 
@@ -329,8 +336,8 @@ EQ-123 debe asignar los nombres `tipo`, routing keys, versión y payload definit
 ### CA-HU5-14 — Descarte independiente
 
 **Dado** que una alerta está pendiente
-**Cuando** el colaborador selecciona descartar y confirma la acción
-**Entonces** la alerta pasa a descartada, se actualiza el contador y se registra el descarte en la línea de tiempo de HU3; la misma ocurrencia no vuelve a aparecer por reintentos o reentregas.
+**Cuando** el colaborador selecciona `Descartar alerta` en el menú y confirma la acción
+**Entonces** la alerta pasa a descartada, se actualiza el contador y se registra el descarte en la línea de tiempo de HU3; la misma ocurrencia no vuelve a aparecer por reintentos o reentregas. La tarjeta principal permite el mismo descarte sin diálogo de confirmación.
 
 ### CA-HU5-15 — Cierre por aceptación
 

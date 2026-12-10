@@ -10,6 +10,7 @@ import {
   idsNuevos, INTERVALO_SONDEO_MS, TEXTO_SIN_ALERTAS, textoAlerta, textoContador, textoMasPendientes, tiempoRelativo,
 } from "../frontend/js/alertas-logica.js";
 import { tiempoTranscurrido, demoAlertasActiva, RepositorioAlertasMemoria, sembrarAlertasDemo } from "../src/modulos/alertas/index.js";
+import { api } from "../frontend/js/api.js";
 import { crearServidor } from "../src/servidor.js";
 
 const AHORA = Date.parse("2026-12-09T20:00:00.000Z");
@@ -76,13 +77,44 @@ test("[EQ-169] Alertas de demostración: solo con SIRA_ALERTAS_DEMO=true y nunca
   assert.ok(!alertas.some((a) => a.aspiranteId === "a3"), "nunca a aceptados");
 });
 
+
+test("[HU5-9] el cliente toma la conversación por el endpoint oficial de chat", async () => {
+  const ventanaAnterior = globalThis.window;
+  const fetchAnterior = globalThis.fetch;
+  const llamadas = [];
+  globalThis.window = { location: { origin: "http://sira.test", replace() {} } };
+  globalThis.fetch = async (url, opciones) => {
+    llamadas.push({ url: String(url), opciones });
+    return new Response(JSON.stringify({ conversacion: { id: "conv-1", estado: "EN_ATENCION_HUMANA" }, yaLaTenia: false }), {
+      status: 200, headers: { "Content-Type": "application/json" },
+    });
+  };
+  try {
+    const resultado = await api.chat.tomar("conv-1");
+    assert.deepEqual(resultado.conversacion, { id: "conv-1", estado: "EN_ATENCION_HUMANA" });
+    assert.equal(llamadas.length, 1);
+    assert.equal(llamadas[0].url, "http://sira.test/api/v1/chat/conversaciones/conv-1/tomar");
+    assert.equal(llamadas[0].opciones.method, "POST");
+    assert.equal(llamadas[0].opciones.credentials, "same-origin");
+  } finally {
+    globalThis.fetch = fetchAnterior;
+    if (ventanaAnterior === undefined) delete globalThis.window;
+    else globalThis.window = ventanaAnterior;
+  }
+});
+
 test("[EQ-169] La pantalla principal incluye el panel y sus archivos se sirven", async () => {
   const html = readFileSync(new URL("../frontend/index.html", import.meta.url), "utf8");
   assert.match(html, /<section class="tarjeta tarjeta-alertas" id="panel-alertas"[^>]*hidden><\/section>/);
   assert.match(html, /\/app\/css\/alertas\.css/);
+  assert.doesNotMatch(html, /Prototipo EQ-78: datos ficticios, sin envío real\./, "la nota del prototipo no se muestra en la interfaz de entrega");
   const app = readFileSync(new URL("../frontend/js/app.js", import.meta.url), "utf8");
   assert.match(app, /inicializarPanelAlertas\(\{/);
   assert.match(app, /esColaborador: sesion\.usuario\?\.rol === "colaborador"/);
+  const panel = readFileSync(new URL("../frontend/js/panel-alertas.js", import.meta.url), "utf8");
+  assert.match(panel, /ejecutarAccionPrincipalAlerta\(alerta/);
+  assert.match(panel, /Quitar alerta de pendientes y abrir chat/);
+  assert.match(panel, /descartar: \(id\) => api\.alertas\.descartar\(id\)/);
 
   const servidor = crearServidor({ reloj: () => AHORA, alertasDemo: true });
   await new Promise((resolve) => servidor.listen(0, "127.0.0.1", resolve));

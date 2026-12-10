@@ -128,10 +128,12 @@ test("[EQ-170] Opciones del menú, confirmación y mensajes de error", () => {
 
 test("[EQ-170] El panel arma el menú accesible y el descarte pide confirmación antes de llamar a la API", () => {
   const panel = readFileSync(new URL("../frontend/js/panel-alertas.js", import.meta.url), "utf8");
-  for (const fragmento of ['"aria-haspopup": "menu"', 'role: "menuitem"', 'nodo("dialog"', "dialogo.confirmar(textoConfirmacionDescarte(nombre))", 'e.key === "Escape"']) {
+  for (const fragmento of ['"aria-haspopup": "menu"', 'role: "menuitem"', 'nodo("dialog"', "dialogo.confirmar(textoConfirmacionDescarte(nombre))", 'e.key === "Escape"', 'Quitar alerta de pendientes y abrir chat', 'ejecutarAccionPrincipalAlerta(alerta']) {
     assert.ok(panel.includes(fragmento), fragmento);
   }
-  assert.ok(panel.indexOf("dialogo.confirmar(") < panel.indexOf("api.alertas.descartar("), "primero confirma, luego descarta");
+  const menuDescartar = panel.slice(panel.indexOf('if (accion !== "descartar")'), panel.indexOf("const alClicFuera"));
+  assert.ok(menuDescartar.indexOf("dialogo.confirmar(") < menuDescartar.indexOf("api.alertas.descartar("), "el menú conserva confirmación explícita antes de descartar");
+  assert.match(panel, /descartar: \(id\) => api\.alertas\.descartar\(id\)/, "la tarjeta principal también usa el endpoint de descarte");
   const api = readFileSync(new URL("../frontend/js/api.js", import.meta.url), "utf8");
   assert.match(api, /descartar: \(id\) => pedir\(`\/api\/v1\/alertas\/\$\{encodeURIComponent\(id\)\}\/descartar`, \{\}, \{ method: "POST", body: \{ confirmado: true \} \}\)/);
 });

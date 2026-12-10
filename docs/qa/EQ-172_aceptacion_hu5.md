@@ -63,7 +63,7 @@ Resultados observados en Node 22.16.0: 4/4 pruebas específicas, 574/574 pruebas
 - [ ] Generar alertas desde solicitudes reales de HU4 y contingencias; verificar reentrega sin duplicados y sin WhatsApp proactivo.
 - [ ] Avanzar reloj hasta 167 h 59 min y 168 h; comprobar último mensaje entrante, estados finales, nuevos episodios y contador independiente de HU1.
 - [ ] Autenticar dos colaboradores de carteras y campus distintos; comprobar listado, contador, descarte ajeno y SSE con sesiones reales.
-- [ ] Abrir chat y expediente sin atender; tomar conversación humana y confirmar envío de respuesta (fallido no atiende).
+- [ ] Consultar expediente sin atender; pulsar tarjeta de solicitud humana para tomar y abrir chat; confirmar envío de respuesta para contingencia/inactividad (fallido no atiende).
 - [ ] Cancelar/confirmar descarte en la UI; comprobar contador, persistencia y trazabilidad en HU3.
 - [ ] Reasignar por HU6; comprobar transferencia del mismo identificador y actualización del panel.
 - [ ] Verificar orden, fechas en Hermosillo, estados vacíos y errores, actualización en tiempo real y reconexión.
@@ -71,3 +71,11 @@ Resultados observados en Node 22.16.0: 4/4 pruebas específicas, 574/574 pruebas
 - [ ] Obtener revisión por par y aceptación del PO; registrar fecha, participantes y resultado real.
 
 **Estado de aceptación:** pendiente. Este documento no sustituye la demostración integral ni registra una firma inexistente.
+
+
+### Notificación por correo de nuevas alertas
+
+- [ ] Al crearse una alerta asignada, se envía un correo al colaborador responsable mediante el servicio SMTP existente.
+- [ ] El correo identifica aspirante, motivo y fecha, e incluye el enlace de acceso a SIRA.
+- [ ] Una reentrega del mismo evento no duplica el correo.
+- [ ] Las alertas de bandeja por campus sin responsable individual no se envían masivamente.

@@ -31,7 +31,7 @@ export { crearEnrutadorAlertas, RUTA_ALERTAS } from "./infraestructura/rutas-ale
  * @param {{ repositorio?: object, bus?: { suscribir: Function }, reloj?: () => Date,
  *   registrarError?: (mensaje: string, detalle?: any) => void,
  *   resolverDestino?: Function, obtenerMensaje?: Function, buscarUltimosEntrantes?: Function,
- *   zonaHoraria?: () => string }} [opciones]
+ *   alCrearAlerta?: (alerta: object) => Promise<void> | void, zonaHoraria?: () => string }} [opciones]
  *   Sin repositorio usa el de memoria. Con `bus`, se suscribe a los cambios de estado de
  *   Registro Escolar para cerrar las alertas pendientes (EQ-166) y a los eventos de HU 4 que
  *   crean y atienden alertas (EQ-164). `resolverDestino` y `obtenerMensaje`: ver consumir-eventos-hu4.js.
@@ -51,6 +51,7 @@ export function crearModuloAlertas(opciones = {}) {
     registrarError: opciones.registrarError,
     ...(opciones.resolverDestino ? { resolverDestino: opciones.resolverDestino } : {}),
     ...(opciones.obtenerMensaje ? { obtenerMensaje: opciones.obtenerMensaje } : {}),
+    ...(opciones.alCrearAlerta ? { alCrearAlerta: opciones.alCrearAlerta } : {}),
   });
   if (opciones.bus?.suscribir) {
     opciones.bus.suscribir(TIPO_ESTADO_CAMBIADO, (evento) => cierrePorEstado.manejar(evento));
@@ -63,6 +64,7 @@ export function crearModuloAlertas(opciones = {}) {
       resolverDestino: opciones.resolverDestino,
       reloj: opciones.reloj,
       zonaHoraria: opciones.zonaHoraria,
+      ...(opciones.alCrearAlerta ? { alCrearAlerta: opciones.alCrearAlerta } : {}),
       registrarError: opciones.registrarError,
     })
     : null;

@@ -13,7 +13,7 @@
 import { obtenerCanalChat } from "./chat-canal.js";
 import { inicialesUsuario } from "./usuario.js";
 import {
-  FILTROS, TAMANO_HISTORIAL, TAMANO_LISTA, agruparPorDia, aplicarEstadoEntrega, estadoCaja, fusionarMensajes,
+  FILTROS, TAMANO_HISTORIAL, TAMANO_LISTA, agruparPorDia, aplicarEstadoEntrega, crearControlCargaLista, estadoCaja, fusionarMensajes,
   mensajeErrorEnvio, presentarConversacion, presentarMensaje, urlExpediente, validarMensaje,
 } from "./chat-logica.js";
 
@@ -43,7 +43,7 @@ const ICONOS = {
 };
 
 const estado = {
-  filtro: "todas", busqueda: "", conversaciones: [], total: 0, cargandoLista: false,
+  filtro: "todas", busqueda: "", conversaciones: [], total: 0,
   actual: null, mensajes: [], hayMasAntiguos: false, cursorAntes: null, caja: null, enviando: false, claveEnvio: null,
   cargandoAnteriores: false,
 };
@@ -80,6 +80,7 @@ function icono(nombre) {
 }
 
 const ahora = () => new Date().toISOString();
+const controlCargaLista = crearControlCargaLista();
 
 // ------------------------------------------------------------------ EQ-141 · lista
 function parametrosLista(offset) {
@@ -90,9 +91,11 @@ function parametrosLista(offset) {
 }
 
 async function cargarLista({ reiniciar = false } = {}) {
-  if (estado.cargandoLista) return;
-  if (!reiniciar && estado.conversaciones.length >= estado.total && estado.total > 0) return;
-  estado.cargandoLista = true;
+  if (!controlCargaLista.iniciar(reiniciar)) return;
+  if (!reiniciar && estado.conversaciones.length >= estado.total && estado.total > 0) {
+    controlCargaLista.terminar();
+    return;
+  }
   $("conversaciones").setAttribute("aria-busy", "true");
   $("lista-estado").textContent = "Cargando conversaciones…";
   try {
@@ -108,8 +111,10 @@ async function cargarLista({ reiniciar = false } = {}) {
   } catch (error) {
     $("lista-estado").textContent = error.message;
   } finally {
-    estado.cargandoLista = false;
     $("conversaciones").setAttribute("aria-busy", "false");
+    // Si el usuario cambió la búsqueda/filtro durante la petición, repetir una sola
+    // vez con el estado más reciente en lugar de descartar la nueva consulta.
+    if (controlCargaLista.terminar()) queueMicrotask(() => cargarLista({ reiniciar: true }));
   }
 }
 
