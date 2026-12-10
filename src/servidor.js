@@ -225,25 +225,20 @@ export function crearServidor(opciones = {}) {
   // Las sesiones siguen la hora real cuando el reloj es simulado: adelantar 7 días no cierra la sesión.
   const relojSesion = opciones.reloj ? obtenerFechaReloj : () => new Date();
   const sinAcceso = new Set([...(permisos.usuariosSinAcceso || []), ...(process.env.SIRA_DENIED_IDS || '').split(',').map((v) => v.trim()).filter(Boolean)]);
-  // HU 8 (EQ-95..97 / EQ-153): catálogo de mensajes aprobado en EQ-93 (solo lectura por HTTP;
-  // expone `sincronizacionConocimiento` como interfaz interna para HU 10).
-  const moduloCatalogoMensajes = opciones.moduloCatalogoMensajes || crearModuloCatalogoMensajes();
-  // HU 10 (EQ-148 / EQ-149 / EQ-152 / EQ-153): Centro de Conocimiento, unificación con Monitoreo
-  // y sincronización idempotente hacia el catálogo de HU 8.
+  // HU 10 (EQ-148 / EQ-149 / EQ-152): Centro de Conocimiento y unificación del catálogo con Monitoreo.
   let moduloMonitoreo;
   const moduloConocimiento = opciones.moduloConocimiento || crearModuloConocimiento({
     repositorio: opciones.repositorioConocimiento,
     datosSemilla: opciones.datosSemillaConocimiento,
-    directorioLogos: opciones.directorioLogos,
-    ...(opciones.sincronizadorHu8 !== undefined ? { sincronizadorHu8: opciones.sincronizadorHu8 } : {}),
-    sincronizacionCatalogoHu8:
-      opciones.sincronizacionCatalogoHu8 ?? moduloCatalogoMensajes.sincronizacionConocimiento,
+    sincronizadorHu8: opciones.sincronizadorHu8 ?? null,
     contarAspirantesPorPreparatoria: () => moduloMonitoreo.cartera.contarAspirantesPorPreparatoria(),
     reloj: obtenerFechaReloj,
   });
   moduloMonitoreo = opciones.moduloMonitoreo || crearModuloMonitoreo({
     obtenerCatalogoPreparatorias: () => moduloConocimiento.catalogoPreparatorias.listarNombresPreparatorias(),
   });
+  // HU 8 (EQ-95..97): catálogo de mensajes aprobado en EQ-93.
+  const moduloCatalogoMensajes = opciones.moduloCatalogoMensajes || crearModuloCatalogoMensajes();
   // EQ-62/EQ-63: adaptadores TEMPORALES hasta integrar EQ-55 y EQ-57.
   const aspirantesDemo = leerJson(path.join(ROOT, 'datos-semilla/aspirantes.json'), { aspirantes: [] }).aspirantes;
   const catalogoRegistro = opciones.catalogoRegistro || crearCatalogoRegistroDemo(aspirantesDemo);
@@ -371,6 +366,9 @@ export function crearServidor(opciones = {}) {
   const moduloChat = opciones.moduloChat || crearModuloChat({
     repositorioMensajeria: moduloMensajeria.repositorio, repositorioMonitoreo: moduloMonitoreo.repositorio, bus: busEventos, reloj: obtenerFechaReloj,
     proveedorWhatsApp, procesarEstadosEntrega: moduloMensajeria.procesarEstadosEntrega, opcionesCanal: opciones.opcionesCanalChat,
+    // EQ-137: `opciones.botActivo === false` apaga al bot (las pruebas que no tratan de él lo usan para no recibir respuestas automáticas).
+    consultaFaq: opciones.botActivo === false ? undefined : moduloConocimiento.consultaBot, registrarSolicitudHumana: moduloMensajeria.registrarSolicitudHumana,
+    textoConfirmacionSolicitud: opciones.textoConfirmacionSolicitud, esperarBot: opciones.esperarBot,
   });
 
   // Canal de correo del lote (opcional, EQ-77 §8.2): SMTP simulado de EQ-61 hasta que exista BASE-9.
@@ -407,15 +405,6 @@ export function crearServidor(opciones = {}) {
       generarId: randomUUID,
     }).catch((error) => console.error(`[alertas] no se pudieron crear las alertas de demostración: ${error.message}`));
   }
-  // BASE-16 (EQ-125): datos semilla ampliados de Sprint 3 (opt-in, nunca en producción por env var).
-  const semillaAmpliadaPromesa = (opciones.semillaAmpliada ?? semillaAmpliadaActiva(process.env))
-    ? aplicarSemillaAmpliada({
-      repositorioMensajeria: moduloMensajeria.repositorio,
-      repositorioAlertas: moduloAlertas.repositorio,
-      repositorioConocimiento: moduloConocimiento.repositorio,
-      ...(opciones.datosSemillaAmpliada ? { semillaAmpliada: opciones.datosSemillaAmpliada } : {}),
-    }).catch((error) => console.error(`[semilla-ampliada] no se pudo aplicar la semilla ampliada: ${error.message}`))
-    : null;
   // La tarea programada solo corre en el servidor real (src/index.js) o si una prueba la pide.
   const tareaInactividad = opciones.programarTareas && moduloAlertas.inactividad
     ? programarDeteccionInactividad(moduloAlertas.inactividad, { bus: busEventos, ...(opciones.tareaInactividad || {}) })
@@ -1048,7 +1037,6 @@ export function crearServidor(opciones = {}) {
   servidor.colaEnvioCorreo = colaEnvioCorreo;
   servidor.reloj = relojSistema;
   servidor.alertas = moduloAlertas;
-  servidor.semillaAmpliadaPromesa = semillaAmpliadaPromesa;
   servidor.servicioCorreoDisparo = servicioCorreoDisparo;
   /** Espera a que las dos colas del lote (WhatsApp y correo) terminen. */
   servidor.esperarEnviosHU1 = async () => {

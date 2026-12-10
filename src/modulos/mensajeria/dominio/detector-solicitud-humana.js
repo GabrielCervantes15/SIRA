@@ -92,3 +92,19 @@ function esAmbigua(palabras) {
   const previas = palabras.slice(Math.max(0, indiceContacto - 3), indiceContacto);
   return !previas.some((p) => NEGADORES.has(p));
 }
+
+/**
+ * EQ-137 · El mensaje sin las expresiones aprobadas de solicitud (normalizado). Sirve para separar la solicitud de una
+ * pregunta frecuente que venga en el mismo mensaje: «quiero hablar con una persona dónde entrego mi certificado» →
+ * «donde entrego mi certificado».
+ */
+export function quitarSolicitudHumana(texto) {
+  const palabras = normalizarTexto(String(texto ?? "").slice(0, MAXIMO_CARACTERES_ANALIZADOS)).split(" ").filter(Boolean);
+  const restantes = [];
+  for (let i = 0; i < palabras.length;) {
+    const frase = FRASES.find((f) => coincideEn(palabras, i, f.tokens));
+    if (frase) i += frase.tokens.length;
+    else restantes.push(palabras[i++]);
+  }
+  return restantes.join(" ");
+}

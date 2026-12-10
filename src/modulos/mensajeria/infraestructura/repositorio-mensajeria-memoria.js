@@ -62,6 +62,9 @@ export class RepositorioMensajeriaMemoria {
       direccion: datos.direccion, remitenteTipo: datos.remitenteTipo, remitenteId: datos.remitenteId ?? null,
       contenido: datos.contenido, estadoEntrega: datos.estadoEntrega || "PENDIENTE",
       whatsappMessageId: datos.whatsappMessageId ?? null, fechaEnvio: datos.fechaEnvio || ahora,
+      // EQ-137: a qué mensaje del aspirante responde el bot y qué clase de mensaje es (solo se guardan si vienen).
+      ...(datos.enRespuestaA ? { enRespuestaA: datos.enRespuestaA } : {}),
+      ...(datos.origenBot ? { origenBot: datos.origenBot } : {}),
     };
     this.mensajes.push(mensaje);
 

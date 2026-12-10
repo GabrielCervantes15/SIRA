@@ -17,7 +17,7 @@ export { RepositorioMensajeriaMemoria } from "./infraestructura/repositorio-mens
 export { migrarLegacyAMensajeria } from "./infraestructura/migrar-legacy.js";
 export { ProcesarWebhookEntranteCasoUso, EVENTO_WEBHOOK_RECIBIDO, EVENTO_RESPUESTA_RECIBIDA } from "./aplicacion/procesar-webhook-entrante.caso-uso.js";
 export { RegistrarSolicitudHumanaCasoUso, EVENTO_SOLICITUD_HUMANA_REGISTRADA, EVENTO_SOLICITUD_HUMANA_AMBIGUA } from "./aplicacion/registrar-solicitud-humana.caso-uso.js";
-export { detectarSolicitudHumana, normalizarTexto, EXPRESIONES_APROBADAS, RESULTADOS_DETECCION } from "./dominio/detector-solicitud-humana.js";
+export { detectarSolicitudHumana, quitarSolicitudHumana, normalizarTexto, EXPRESIONES_APROBADAS, RESULTADOS_DETECCION } from "./dominio/detector-solicitud-humana.js";
 export { ProcesarEstadosEntregaCasoUso, EVENTO_ESTADO_ENTREGA_ACTUALIZADO } from "./aplicacion/procesar-estados-entrega.caso-uso.js";
 
 /**

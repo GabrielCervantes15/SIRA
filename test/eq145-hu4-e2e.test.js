@@ -24,7 +24,7 @@ async function conServidor(fn) {
     const bus = crearBusEnMemoria();
     const monitoreo = crearModuloMonitoreo();
     const mensajeria = crearModuloMensajeria({ repositorioMonitoreo: monitoreo.repositorio, bus, reloj: () => new Date(AHORA) });
-    servidor = crearServidor({ busEventos: bus, moduloMonitoreo: monitoreo, moduloMensajeria: mensajeria, reloj: () => AHORA, proveedorWhatsApp: crearProveedorWhatsAppSimulado({ reloj: () => AHORA }) });
+    servidor = crearServidor({ busEventos: bus, moduloMonitoreo: monitoreo, moduloMensajeria: mensajeria, reloj: () => AHORA, proveedorWhatsApp: crearProveedorWhatsAppSimulado({ reloj: () => AHORA }), botActivo: false });
     await new Promise((resolve, reject) => {
       servidor.once('error', reject);
       servidor.listen(0, '127.0.0.1', resolve);
