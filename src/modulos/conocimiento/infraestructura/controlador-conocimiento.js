@@ -195,6 +195,7 @@ export class ConocimientoControlador {
     gestionarCategoriasFaqCasoUso,
     gestionarPreguntasFaqCasoUso,
     gestionarLogoPreparatoriaCasoUso = null,
+    gestionarTramitesPreparatoriaCasoUso = null,
     sincronizadorHu8 = null,
   }) {
     this.repositorio = repositorio;
@@ -207,6 +208,7 @@ export class ConocimientoControlador {
     this.gestionarCategoriasFaqCasoUso = gestionarCategoriasFaqCasoUso;
     this.gestionarPreguntasFaqCasoUso = gestionarPreguntasFaqCasoUso;
     this.gestionarLogoPreparatoriaCasoUso = gestionarLogoPreparatoriaCasoUso;
+    this.gestionarTramitesPreparatoriaCasoUso = gestionarTramitesPreparatoriaCasoUso;
     this.sincronizadorHu8 = sincronizadorHu8;
   }
 
@@ -368,6 +370,85 @@ export class ConocimientoControlador {
       return responder(res, 200, resultado);
     } catch (error) {
       return responderError(res, error, "No se pudo eliminar el logotipo de la preparatoria.");
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Trámites por preparatoria — EQ-151 / HU10-6
+  // ---------------------------------------------------------------------------
+
+  async listarTramitesPreparatoria(_req, res, contexto = {}, idCrudo) {
+    try {
+      const id = decodificarId(idCrudo);
+      const resultado = await this.gestionarTramitesPreparatoriaCasoUso.listar(
+        id,
+        contexto
+      );
+      return responder(res, 200, resultado);
+    } catch (error) {
+      return responderError(res, error, "No se pudieron consultar los trámites de la preparatoria.");
+    }
+  }
+
+  async crearTramitePreparatoria(req, res, contexto = {}, idCrudo) {
+    try {
+      const id = decodificarId(idCrudo);
+      const cuerpo = await leerCuerpoJson(req);
+      const resultado = await this.gestionarTramitesPreparatoriaCasoUso.crear(
+        id,
+        cuerpo,
+        contexto
+      );
+      return responder(res, 201, resultado);
+    } catch (error) {
+      return responderError(res, error, "No se pudo registrar el trámite de la preparatoria.");
+    }
+  }
+
+  async actualizarTramitePreparatoria(req, res, contexto = {}, idCrudo, tramiteIdCrudo) {
+    try {
+      const id = decodificarId(idCrudo);
+      const tramiteId = decodificarId(tramiteIdCrudo);
+      const cuerpo = await leerCuerpoJson(req);
+      const resultado = await this.gestionarTramitesPreparatoriaCasoUso.actualizar(
+        id,
+        tramiteId,
+        cuerpo,
+        contexto
+      );
+      return responder(res, 200, resultado);
+    } catch (error) {
+      return responderError(res, error, "No se pudo actualizar el trámite de la preparatoria.");
+    }
+  }
+
+  async eliminarTramitePreparatoria(_req, res, contexto = {}, idCrudo, tramiteIdCrudo) {
+    try {
+      const id = decodificarId(idCrudo);
+      const tramiteId = decodificarId(tramiteIdCrudo);
+      const resultado = await this.gestionarTramitesPreparatoriaCasoUso.eliminar(
+        id,
+        tramiteId,
+        contexto
+      );
+      return responder(res, 200, resultado);
+    } catch (error) {
+      return responderError(res, error, "No se pudo eliminar el trámite de la preparatoria.");
+    }
+  }
+
+  async reemplazarTramitesPreparatoria(req, res, contexto = {}, idCrudo) {
+    try {
+      const id = decodificarId(idCrudo);
+      const cuerpo = await leerCuerpoJson(req);
+      const resultado = await this.gestionarTramitesPreparatoriaCasoUso.reemplazarLista(
+        id,
+        cuerpo,
+        contexto
+      );
+      return responder(res, 200, resultado);
+    } catch (error) {
+      return responderError(res, error, "No se pudo reemplazar la lista de trámites de la preparatoria.");
     }
   }
 

@@ -51,6 +51,38 @@ export function crearEnrutadorConocimiento({ controlador }) {
       }
     }
 
+    // Trámites por preparatoria (EQ-151 / HU10-6).
+    const matchTramiteIndividual = ruta.match(/^\/preparatorias\/([^/]+)\/tramites\/([^/]+)\/?$/);
+    if (matchTramiteIndividual) {
+      const idCrudo = matchTramiteIndividual[1];
+      const tramiteIdCrudo = matchTramiteIndividual[2];
+      if (req.method === "PUT") {
+        await controlador.actualizarTramitePreparatoria(req, res, contexto, idCrudo, tramiteIdCrudo);
+        return true;
+      }
+      if (req.method === "DELETE") {
+        await controlador.eliminarTramitePreparatoria(req, res, contexto, idCrudo, tramiteIdCrudo);
+        return true;
+      }
+    }
+
+    const matchTramitesPreparatoria = ruta.match(/^\/preparatorias\/([^/]+)\/tramites\/?$/);
+    if (matchTramitesPreparatoria) {
+      const idCrudo = matchTramitesPreparatoria[1];
+      if (req.method === "GET") {
+        await controlador.listarTramitesPreparatoria(req, res, contexto, idCrudo);
+        return true;
+      }
+      if (req.method === "POST") {
+        await controlador.crearTramitePreparatoria(req, res, contexto, idCrudo);
+        return true;
+      }
+      if (req.method === "PUT") {
+        await controlador.reemplazarTramitesPreparatoria(req, res, contexto, idCrudo);
+        return true;
+      }
+    }
+
     // Recurso individual de preparatoria (detalle, edición y eliminación).
     const matchPreparatoria = ruta.match(/^\/preparatorias\/([^/]+)$/);
     if (matchPreparatoria) {

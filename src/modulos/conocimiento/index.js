@@ -39,6 +39,7 @@ import {
   detectarTipoImagenPorMagicBytes,
   validarImagenLogo,
 } from "./aplicacion/gestionar-logo-preparatoria.caso-uso.js";
+import { GestionarTramitesPreparatoriaCasoUso } from "./aplicacion/gestionar-tramites-preparatoria.caso-uso.js";
 import { ListarFaqCasoUso } from "./aplicacion/listar-faq.caso-uso.js";
 import {
   ConsultarFaqBotCasoUso,
@@ -184,6 +185,9 @@ export function crearModuloConocimiento(opciones = {}) {
       process.env.SIRA_DIRECTORIO_LOGOS ||
       DIRECTORIO_LOGOS_POR_DEFECTO,
   });
+  const gestionarTramitesPreparatoriaCasoUso = new GestionarTramitesPreparatoriaCasoUso({
+    repositorio,
+  });
 
   const controlador = new ConocimientoControlador({
     repositorio,
@@ -198,6 +202,7 @@ export function crearModuloConocimiento(opciones = {}) {
     gestionarCategoriasFaqCasoUso,
     gestionarPreguntasFaqCasoUso,
     gestionarLogoPreparatoriaCasoUso,
+    gestionarTramitesPreparatoriaCasoUso,
     sincronizadorHu8,
   });
 
@@ -219,6 +224,7 @@ export function crearModuloConocimiento(opciones = {}) {
     gestionarCategoriasFaqCasoUso,
     gestionarPreguntasFaqCasoUso,
     gestionarLogoPreparatoriaCasoUso,
+    gestionarTramitesPreparatoriaCasoUso,
     controlador,
     enrutador,
   };
@@ -250,6 +256,7 @@ export {
   GestionarLogoPreparatoriaCasoUso,
   detectarTipoImagenPorMagicBytes,
   validarImagenLogo,
+  GestionarTramitesPreparatoriaCasoUso,
   ListarFaqCasoUso,
   ConsultarFaqBotCasoUso,
   UMBRAL_COINCIDENCIA_FAQ_PREDETERMINADO,
