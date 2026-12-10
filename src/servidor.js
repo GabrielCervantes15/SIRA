@@ -29,6 +29,7 @@ import { crearColaEnvioCorreo } from './modulos/disparo-automatico/aplicacion/co
 import { crearServicioCorreoSimulado } from './modulos/notificaciones/servicio-correo-simulado.js';
 import { crearRelojDesdeEntorno, crearRelojDesdeFuncion } from './compartido/tiempo/reloj.js';
 import { crearEnrutadorReloj } from './compartido/tiempo/rutas-reloj.js';
+import { aplicarSemillaAmpliada, semillaAmpliadaActiva } from './compartido/semilla/semilla-ampliada.js';
 import { crearEnrutadorAlertas, crearModuloAlertas, demoAlertasActiva, programarDeteccionInactividad, sembrarAlertasDemo } from './modulos/alertas/index.js';
 import { TIPO_ENVIO_SOLICITADO } from './modulos/disparo-automatico/eventos.js';
 import { crearProveedorWhatsAppCloudApi, crearProveedorWhatsAppSimulado, leerConfiguracionCloudApi } from './modulos/whatsapp/index.js';
@@ -401,6 +402,15 @@ export function crearServidor(opciones = {}) {
       generarId: randomUUID,
     }).catch((error) => console.error(`[alertas] no se pudieron crear las alertas de demostración: ${error.message}`));
   }
+  // BASE-16 (EQ-125): datos semilla ampliados de Sprint 3 (opt-in, nunca en producción por env var).
+  const semillaAmpliadaPromesa = (opciones.semillaAmpliada ?? semillaAmpliadaActiva(process.env))
+    ? aplicarSemillaAmpliada({
+      repositorioMensajeria: moduloMensajeria.repositorio,
+      repositorioAlertas: moduloAlertas.repositorio,
+      repositorioConocimiento: moduloConocimiento.repositorio,
+      ...(opciones.datosSemillaAmpliada ? { semillaAmpliada: opciones.datosSemillaAmpliada } : {}),
+    }).catch((error) => console.error(`[semilla-ampliada] no se pudo aplicar la semilla ampliada: ${error.message}`))
+    : null;
   // La tarea programada solo corre en el servidor real (src/index.js) o si una prueba la pide.
   const tareaInactividad = opciones.programarTareas && moduloAlertas.inactividad
     ? programarDeteccionInactividad(moduloAlertas.inactividad, { bus: busEventos, ...(opciones.tareaInactividad || {}) })
@@ -1027,6 +1037,7 @@ export function crearServidor(opciones = {}) {
   servidor.colaEnvioCorreo = colaEnvioCorreo;
   servidor.reloj = relojSistema;
   servidor.alertas = moduloAlertas;
+  servidor.semillaAmpliadaPromesa = semillaAmpliadaPromesa;
   servidor.servicioCorreoDisparo = servicioCorreoDisparo;
   /** Espera a que las dos colas del lote (WhatsApp y correo) terminen. */
   servidor.esperarEnviosHU1 = async () => {

@@ -508,8 +508,13 @@ export class RepositorioConocimientoMemoria {
       this.categoriasFaq.set(id, categoria);
 
       const preguntasCreadas = [];
-      for (const pregunta of validada.preguntas) {
-        const pregId = `faq-${randomUUID().slice(0, 8)}`;
+      for (let i = 0; i < validada.preguntas.length; i += 1) {
+        const pregunta = validada.preguntas[i];
+        const cruda = Array.isArray(datos?.preguntas) ? datos.preguntas[i] : null;
+        const pregId =
+          typeof cruda?.id === "string" && cruda.id.trim()
+            ? cruda.id.trim()
+            : `faq-${randomUUID().slice(0, 8)}`;
         const registro = {
           id: pregId,
           categoriaId: id,

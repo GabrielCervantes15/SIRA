@@ -175,6 +175,42 @@
       "areaResponsable": "Control Escolar",
       "requisitos": "Historial académico concluido y comprobante de no adeudo.",
       "enlacePortal": null
+    },
+    {
+      "id": "doc-cbta36-certificado",
+      "preparatoriaId": "prep-cbta-36",
+      "tipoDocumentoId": "certificado",
+      "instrucciones": "Acudir a Control Escolar del CBTA 36 en horario de 08:00 a 14:00 para liberar el certificado digital o impreso.",
+      "areaResponsable": "Control Escolar CBTA 36",
+      "requisitos": "Kárdex completo y carta de no adeudo de biblioteca y talleres.",
+      "enlacePortal": null
+    },
+    {
+      "id": "doc-cbtis188-constancia",
+      "preparatoriaId": "prep-cbtis-188",
+      "tipoDocumentoId": "constancia-calificaciones",
+      "instrucciones": "Llenar formato en ventanilla de Servicios Escolares del CBTIS 188; entrega en 2 días hábiles.",
+      "areaResponsable": "Servicios Escolares CBTIS 188",
+      "requisitos": "Número de control y credencial escolar.",
+      "enlacePortal": null
+    },
+    {
+      "id": "doc-cobachg-certificado",
+      "preparatoriaId": "prep-cobach-guaymas",
+      "tipoDocumentoId": "certificado",
+      "instrucciones": "Descargar el certificado electrónico desde el portal de egresados COBACH Sonora o solicitar impresión certificada en plantel Guaymas.",
+      "areaResponsable": "Control Escolar COBACH Guaymas",
+      "requisitos": "CURP y matrícula de egresado.",
+      "enlacePortal": null
+    },
+    {
+      "id": "doc-conalep-constancia",
+      "preparatoriaId": "prep-conalep-navojoa",
+      "tipoDocumentoId": "constancia-calificaciones",
+      "instrucciones": "Tramitar constancia con promedio acumulado en el departamento de Servicios Escolares del CONALEP Navojoa.",
+      "areaResponsable": "Servicios Escolares CONALEP Navojoa",
+      "requisitos": "Matrícula CONALEP e identificación vigente.",
+      "enlacePortal": null
     }
   ],
   "tramites": [
@@ -197,6 +233,27 @@
       "preparatoriaId": "prep-cbtis-37",
       "nombre": "Revisión de liberación de certificado",
       "descripcion": "Verificar en Control Escolar la fecha de emisión y requisitos para recoger o descargar el certificado de bachillerato.",
+      "orden": 1
+    },
+    {
+      "id": "tram-cbta36-01",
+      "preparatoriaId": "prep-cbta-36",
+      "nombre": "Carta de no adeudo de talleres",
+      "descripcion": "Recabar firmas de biblioteca y laboratorios antes de solicitar el certificado en Control Escolar.",
+      "orden": 1
+    },
+    {
+      "id": "tram-cbtis188-01",
+      "preparatoriaId": "prep-cbtis-188",
+      "nombre": "Reposición de historial académico parcial",
+      "descripcion": "Solicitar impresión sellada en Servicios Escolares para acreditar materias del último semestre.",
+      "orden": 1
+    },
+    {
+      "id": "tram-cobachg-01",
+      "preparatoriaId": "prep-cobach-guaymas",
+      "nombre": "Validación de certificado electrónico",
+      "descripcion": "Confirmar código QR del certificado digital en Control Escolar antes de cargarlo a SIRA.",
       "orden": 1
     }
   ],

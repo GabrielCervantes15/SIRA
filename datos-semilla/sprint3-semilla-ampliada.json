@@ -1,0 +1,978 @@
+{
+  "_nota": "EQ-125 / BASE-16: Datos semilla ampliados de Sprint 3 (HU 4, HU 5, HU 9, HU 10 y BASE-17). Determinista e íntegro con datos-semilla/aspirantes.json, colaboradores.json y conocimiento.json. Carga opt-in vía SIRA_SEMILLA_AMPLIADA=true (fuera de producción) u opciones.semillaAmpliada=true.",
+  "version": 1,
+  "fechaReferencia": "2026-12-07T17:00:00.000Z",
+  "horarios": {
+    "zonaHoraria": "America/Hermosillo",
+    "configuracionJornadaInicial": {
+      "zonaHoraria": "America/Hermosillo",
+      "jornada": {
+        "lunes": { "habilitado": true, "horaInicio": "08:00", "horaFin": "18:00" },
+        "martes": { "habilitado": true, "horaInicio": "08:00", "horaFin": "18:00" },
+        "miercoles": { "habilitado": true, "horaInicio": "08:00", "horaFin": "18:00" },
+        "jueves": { "habilitado": true, "horaInicio": "08:00", "horaFin": "18:00" },
+        "viernes": { "habilitado": true, "horaInicio": "08:00", "horaFin": "18:00" },
+        "sabado": { "habilitado": false, "horaInicio": null, "horaFin": null },
+        "domingo": { "habilitado": false, "horaInicio": null, "horaFin": null }
+      },
+      "tiempoMaximoEsperaRespuesta": { "valor": 24, "unidad": "horas", "equivalenciaHoras": 24 },
+      "tiempoEsperaContactoPrevio": { "valor": 48, "unidad": "horas", "equivalenciaHoras": 48 }
+    },
+    "escenariosReloj": [
+      {
+        "id": "dentro_jornada_lunes",
+        "descripcion": "Lunes 10:00 en Sonora: dentro de la jornada laboral.",
+        "instante": "2026-12-07T10:00:00-07:00",
+        "permitidoEsperado": true,
+        "siguienteAperturaEsperada": null
+      },
+      {
+        "id": "borde_apertura_exacto",
+        "descripcion": "Lunes 08:00 exacto en Sonora: borde inclusivo de apertura.",
+        "instante": "2026-12-07T08:00:00-07:00",
+        "permitidoEsperado": true,
+        "siguienteAperturaEsperada": null
+      },
+      {
+        "id": "antes_de_apertura",
+        "descripcion": "Lunes 07:59 en Sonora: fuera de horario, abre hoy a las 08:00.",
+        "instante": "2026-12-07T07:59:00-07:00",
+        "permitidoEsperado": false,
+        "siguienteAperturaEsperada": "2026-12-07T08:00:00-07:00"
+      },
+      {
+        "id": "borde_cierre_exacto",
+        "descripcion": "Lunes 18:00 exacto en Sonora: borde exclusivo de cierre, abre martes 08:00.",
+        "instante": "2026-12-07T18:00:00-07:00",
+        "permitidoEsperado": false,
+        "siguienteAperturaEsperada": "2026-12-08T08:00:00-07:00"
+      },
+      {
+        "id": "viernes_fuera_horario",
+        "descripcion": "Viernes 19:30 en Sonora: fuera de horario, salta fin de semana hasta lunes 08:00.",
+        "instante": "2026-12-11T19:30:00-07:00",
+        "permitidoEsperado": false,
+        "siguienteAperturaEsperada": "2026-12-14T08:00:00-07:00"
+      },
+      {
+        "id": "fin_de_semana_sabado",
+        "descripcion": "Sábado 11:00 en Sonora: día deshabilitado, abre lunes 08:00.",
+        "instante": "2026-12-12T11:00:00-07:00",
+        "permitidoEsperado": false,
+        "siguienteAperturaEsperada": "2026-12-14T08:00:00-07:00"
+      },
+      {
+        "id": "ventana_whatsapp_abierta",
+        "descripcion": "Referencia con último entrante hace 2 h (< 24 h): ventana WhatsApp abierta.",
+        "instante": "2026-12-07T10:00:00-07:00",
+        "conversacionId": "11111111-1111-4111-8111-000000000004",
+        "ultimoEntrante": "2026-12-07T15:00:00.000Z",
+        "ventanaAbiertaEsperada": true
+      },
+      {
+        "id": "ventana_whatsapp_expirada",
+        "descripcion": "Referencia con último entrante hace 72 h (> 24 h): ventana WhatsApp expirada.",
+        "instante": "2026-12-07T10:00:00-07:00",
+        "conversacionId": "11111111-1111-4111-8111-000000000012",
+        "ultimoEntrante": "2026-12-04T17:00:00.000Z",
+        "ventanaAbiertaEsperada": false
+      }
+    ]
+  },
+  "conversaciones": [
+    {
+      "id": "11111111-1111-4111-8111-000000000001",
+      "escenario": "sin_respuesta_del_aspirante",
+      "aspiranteId": "asp-107",
+      "canal": "WHATSAPP",
+      "estado": "ACTIVA",
+      "colaboradorId": "00000252115",
+      "noLeidos": 0,
+      "fechaUltimaActividad": "2026-12-06T16:00:00.000Z",
+      "creadaEn": "2026-12-06T16:00:00.000Z"
+    },
+    {
+      "id": "11111111-1111-4111-8111-000000000002",
+      "escenario": "primera_respuesta_pendiente",
+      "aspiranteId": "asp-110",
+      "canal": "WHATSAPP",
+      "estado": "ACTIVA",
+      "colaboradorId": "00000252115",
+      "noLeidos": 1,
+      "fechaUltimaActividad": "2026-12-07T15:30:10.000Z",
+      "creadaEn": "2026-12-07T15:30:00.000Z"
+    },
+    {
+      "id": "11111111-1111-4111-8111-000000000003",
+      "escenario": "primera_respuesta_fallida",
+      "aspiranteId": "asp-111",
+      "canal": "WHATSAPP",
+      "estado": "ACTIVA",
+      "colaboradorId": "00000252115",
+      "noLeidos": 1,
+      "fechaUltimaActividad": "2026-12-07T14:00:15.000Z",
+      "creadaEn": "2026-12-07T14:00:00.000Z"
+    },
+    {
+      "id": "11111111-1111-4111-8111-000000000004",
+      "escenario": "activa_caja_habilitada_ventana_abierta",
+      "aspiranteId": "asp-112",
+      "canal": "WHATSAPP",
+      "estado": "ACTIVA",
+      "colaboradorId": "00000252115",
+      "noLeidos": 1,
+      "fechaUltimaActividad": "2026-12-07T15:00:12.000Z",
+      "creadaEn": "2026-12-07T15:00:00.000Z"
+    },
+    {
+      "id": "11111111-1111-4111-8111-000000000005",
+      "escenario": "pendiente_asesor_solicitud_humana",
+      "aspiranteId": "asp-114",
+      "canal": "WHATSAPP",
+      "estado": "PENDIENTE_ASESOR",
+      "colaboradorId": "00000252115",
+      "noLeidos": 2,
+      "fechaUltimaActividad": "2026-12-07T15:20:00.000Z",
+      "creadaEn": "2026-12-07T15:10:00.000Z"
+    },
+    {
+      "id": "11111111-1111-4111-8111-000000000006",
+      "escenario": "en_atencion_humana_con_intervencion",
+      "aspiranteId": "asp-115",
+      "canal": "WHATSAPP",
+      "estado": "EN_ATENCION_HUMANA",
+      "colaboradorId": "00000252115",
+      "noLeidos": 0,
+      "fechaUltimaActividad": "2026-12-07T13:30:00.000Z",
+      "creadaEn": "2026-12-07T13:00:00.000Z"
+    },
+    {
+      "id": "11111111-1111-4111-8111-000000000007",
+      "escenario": "devuelta_a_ia_activa",
+      "aspiranteId": "asp-004",
+      "canal": "WHATSAPP",
+      "estado": "ACTIVA",
+      "colaboradorId": "00000233231",
+      "noLeidos": 0,
+      "fechaUltimaActividad": "2026-12-06T17:20:00.000Z",
+      "creadaEn": "2026-12-06T17:00:00.000Z"
+    },
+    {
+      "id": "11111111-1111-4111-8111-000000000008",
+      "escenario": "conversacion_cerrada",
+      "aspiranteId": "asp-116",
+      "canal": "WHATSAPP",
+      "estado": "CERRADA",
+      "colaboradorId": "00000252115",
+      "noLeidos": 0,
+      "fechaUltimaActividad": "2026-12-05T18:00:10.000Z",
+      "creadaEn": "2026-12-05T18:00:00.000Z"
+    },
+    {
+      "id": "11111111-1111-4111-8111-000000000009",
+      "escenario": "bandeja_campus_sin_colaborador",
+      "aspiranteId": "asp-104",
+      "canal": "WHATSAPP",
+      "estado": "PENDIENTE_ASESOR",
+      "colaboradorId": null,
+      "noLeidos": 1,
+      "fechaUltimaActividad": "2026-12-07T16:15:00.000Z",
+      "creadaEn": "2026-12-07T16:15:00.000Z"
+    },
+    {
+      "id": "11111111-1111-4111-8111-000000000010",
+      "escenario": "inactivo_en_tramite_9_dias",
+      "aspiranteId": "asp-117",
+      "canal": "WHATSAPP",
+      "estado": "ACTIVA",
+      "colaboradorId": "00000252115",
+      "noLeidos": 0,
+      "fechaUltimaActividad": "2026-12-05T16:00:00.000Z",
+      "creadaEn": "2026-11-28T16:00:00.000Z"
+    },
+    {
+      "id": "11111111-1111-4111-8111-000000000011",
+      "escenario": "inactivo_en_tramite_8_dias",
+      "aspiranteId": "asp-005",
+      "canal": "WHATSAPP",
+      "estado": "ACTIVA",
+      "colaboradorId": "00000247933",
+      "noLeidos": 0,
+      "fechaUltimaActividad": "2026-11-29T15:00:00.000Z",
+      "creadaEn": "2026-11-29T15:00:00.000Z"
+    },
+    {
+      "id": "11111111-1111-4111-8111-000000000012",
+      "escenario": "en_tramite_reciente_3_dias",
+      "aspiranteId": "asp-033",
+      "canal": "WHATSAPP",
+      "estado": "ACTIVA",
+      "colaboradorId": "00000233231",
+      "noLeidos": 0,
+      "fechaUltimaActividad": "2026-12-04T17:00:00.000Z",
+      "creadaEn": "2026-12-04T17:00:00.000Z"
+    },
+    {
+      "id": "11111111-1111-4111-8111-000000000013",
+      "escenario": "aceptado_entrante_antiguo",
+      "aspiranteId": "asp-113",
+      "canal": "WHATSAPP",
+      "estado": "ACTIVA",
+      "colaboradorId": "00000252115",
+      "noLeidos": 0,
+      "fechaUltimaActividad": "2026-11-26T17:00:00.000Z",
+      "creadaEn": "2026-11-26T17:00:00.000Z"
+    },
+    {
+      "id": "11111111-1111-4111-8111-000000000014",
+      "escenario": "rechazado_entrante_antiguo",
+      "aspiranteId": "asp-108",
+      "canal": "WHATSAPP",
+      "estado": "ACTIVA",
+      "colaboradorId": "00000252115",
+      "noLeidos": 0,
+      "fechaUltimaActividad": "2026-11-27T17:00:00.000Z",
+      "creadaEn": "2026-11-27T17:00:00.000Z"
+    }
+  ],
+  "mensajes": [
+    {
+      "id": "22222222-2222-4222-8222-000000000001",
+      "conversacionId": "11111111-1111-4111-8111-000000000001",
+      "direccion": "SALIENTE",
+      "remitenteTipo": "BOT_IA",
+      "remitenteId": null,
+      "contenido": "Hola, Jesús Acosta García. Tu proceso de ingreso a Ingeniería en Software todavía puede continuar. Responde a este mensaje para ayudarte.",
+      "estadoEntrega": "ENTREGADO",
+      "whatsappMessageId": "wamid.s3.001",
+      "fechaEnvio": "2026-12-06T16:00:00.000Z"
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000002",
+      "conversacionId": "11111111-1111-4111-8111-000000000002",
+      "direccion": "ENTRANTE",
+      "remitenteTipo": "ASPIRANTE",
+      "remitenteId": "asp-110",
+      "contenido": "Hola, ¿dónde puedo entregar mi certificado de preparatoria?",
+      "estadoEntrega": "ENTREGADO",
+      "whatsappMessageId": "wamid.s3.002",
+      "fechaEnvio": "2026-12-07T15:30:00.000Z"
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000003",
+      "conversacionId": "11111111-1111-4111-8111-000000000002",
+      "direccion": "SALIENTE",
+      "remitenteTipo": "BOT_IA",
+      "remitenteId": null,
+      "contenido": "El certificado de preparatoria debe entregarse en el módulo de Registro Escolar en Campus Náinari.",
+      "estadoEntrega": "PENDIENTE",
+      "whatsappMessageId": "wamid.s3.003",
+      "fechaEnvio": "2026-12-07T15:30:10.000Z"
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000004",
+      "conversacionId": "11111111-1111-4111-8111-000000000003",
+      "direccion": "ENTRANTE",
+      "remitenteTipo": "ASPIRANTE",
+      "remitenteId": "asp-111",
+      "contenido": "Buenas tardes, ¿cuál es la fecha límite para mis documentos?",
+      "estadoEntrega": "ENTREGADO",
+      "whatsappMessageId": "wamid.s3.004",
+      "fechaEnvio": "2026-12-07T14:00:00.000Z"
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000005",
+      "conversacionId": "11111111-1111-4111-8111-000000000003",
+      "direccion": "SALIENTE",
+      "remitenteTipo": "BOT_IA",
+      "remitenteId": null,
+      "contenido": "Para el periodo Agosto-Diciembre 2027, el límite para entregar tus documentos es el 31 de julio.",
+      "estadoEntrega": "FALLIDO",
+      "motivoFalla": "131026: Mensaje no entregable en el teléfono destino",
+      "whatsappMessageId": "wamid.s3.005",
+      "fechaEnvio": "2026-12-07T14:00:15.000Z"
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000006",
+      "conversacionId": "11111111-1111-4111-8111-000000000004",
+      "direccion": "ENTRANTE",
+      "remitenteTipo": "ASPIRANTE",
+      "remitenteId": "asp-112",
+      "contenido": "Hola, ¿aceptan revalidación de materias cursadas en el extranjero para Licenciatura en Administración?",
+      "estadoEntrega": "ENTREGADO",
+      "whatsappMessageId": "wamid.s3.006",
+      "fechaEnvio": "2026-12-07T15:00:00.000Z"
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000007",
+      "conversacionId": "11111111-1111-4111-8111-000000000004",
+      "direccion": "SALIENTE",
+      "remitenteTipo": "BOT_IA",
+      "remitenteId": null,
+      "contenido": "Gracias por tu mensaje. Canalizaré tu consulta con un colaborador de admisiones para orientarte con precisión.",
+      "estadoEntrega": "LEIDO",
+      "whatsappMessageId": "wamid.s3.007",
+      "fechaEnvio": "2026-12-07T15:00:12.000Z"
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000008",
+      "conversacionId": "11111111-1111-4111-8111-000000000005",
+      "direccion": "ENTRANTE",
+      "remitenteTipo": "ASPIRANTE",
+      "remitenteId": "asp-114",
+      "contenido": "Hola, tengo dudas sobre mi constancia de calificaciones de CECyTE Esperanza.",
+      "estadoEntrega": "ENTREGADO",
+      "whatsappMessageId": "wamid.s3.008",
+      "fechaEnvio": "2026-12-07T15:10:00.000Z"
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000009",
+      "conversacionId": "11111111-1111-4111-8111-000000000005",
+      "direccion": "SALIENTE",
+      "remitenteTipo": "BOT_IA",
+      "remitenteId": null,
+      "contenido": "Para obtener la constancia de calificaciones de CECyTE Esperanza, solicítala en servicios escolares del plantel.",
+      "estadoEntrega": "ENTREGADO",
+      "whatsappMessageId": "wamid.s3.009",
+      "fechaEnvio": "2026-12-07T15:10:10.000Z"
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000010",
+      "conversacionId": "11111111-1111-4111-8111-000000000005",
+      "direccion": "ENTRANTE",
+      "remitenteTipo": "ASPIRANTE",
+      "remitenteId": "asp-114",
+      "contenido": "Quiero hablar con una persona por favor, además tengo un caso de equivalencia especial.",
+      "estadoEntrega": "ENTREGADO",
+      "whatsappMessageId": "wamid.s3.010",
+      "fechaEnvio": "2026-12-07T15:20:00.000Z"
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000011",
+      "conversacionId": "11111111-1111-4111-8111-000000000006",
+      "direccion": "ENTRANTE",
+      "remitenteTipo": "ASPIRANTE",
+      "remitenteId": "asp-115",
+      "contenido": "Quiero hablar con un asesor sobre mi cambio de carrera.",
+      "estadoEntrega": "ENTREGADO",
+      "whatsappMessageId": "wamid.s3.011",
+      "fechaEnvio": "2026-12-07T13:00:00.000Z"
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000012",
+      "conversacionId": "11111111-1111-4111-8111-000000000006",
+      "direccion": "SALIENTE",
+      "remitenteTipo": "BOT_IA",
+      "remitenteId": null,
+      "contenido": "Un colaborador de admisiones atenderá tu solicitud a la brevedad.",
+      "estadoEntrega": "ENTREGADO",
+      "whatsappMessageId": "wamid.s3.012",
+      "fechaEnvio": "2026-12-07T13:00:10.000Z"
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000013",
+      "conversacionId": "11111111-1111-4111-8111-000000000006",
+      "direccion": "SALIENTE",
+      "remitenteTipo": "COLABORADOR",
+      "remitenteId": "00000252115",
+      "contenido": "Hola Víctor, con gusto te ayudo con tu cambio de carrera. ¿A qué programa te gustaría cambiarte?",
+      "estadoEntrega": "ENTREGADO",
+      "whatsappMessageId": "wamid.s3.013",
+      "fechaEnvio": "2026-12-07T13:30:00.000Z"
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000014",
+      "conversacionId": "11111111-1111-4111-8111-000000000007",
+      "direccion": "ENTRANTE",
+      "remitenteTipo": "ASPIRANTE",
+      "remitenteId": "asp-004",
+      "contenido": "Hola, tuve un problema al subir mi comprobante al portal.",
+      "estadoEntrega": "ENTREGADO",
+      "whatsappMessageId": "wamid.s3.014",
+      "fechaEnvio": "2026-12-06T17:00:00.000Z"
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000015",
+      "conversacionId": "11111111-1111-4111-8111-000000000007",
+      "direccion": "SALIENTE",
+      "remitenteTipo": "BOT_IA",
+      "remitenteId": null,
+      "contenido": "Te atiendo enseguida o puedo canalizarte con tu colaborador asignado.",
+      "estadoEntrega": "ENTREGADO",
+      "whatsappMessageId": "wamid.s3.015",
+      "fechaEnvio": "2026-12-06T17:00:08.000Z"
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000016",
+      "conversacionId": "11111111-1111-4111-8111-000000000007",
+      "direccion": "SALIENTE",
+      "remitenteTipo": "COLABORADOR",
+      "remitenteId": "00000233231",
+      "contenido": "Listo Ana Sofía, ya habilitamos nuevamente la carga de tu comprobante en el portal.",
+      "estadoEntrega": "LEIDO",
+      "whatsappMessageId": "wamid.s3.016",
+      "fechaEnvio": "2026-12-06T17:20:00.000Z"
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000017",
+      "conversacionId": "11111111-1111-4111-8111-000000000008",
+      "direccion": "ENTRANTE",
+      "remitenteTipo": "ASPIRANTE",
+      "remitenteId": "asp-116",
+      "contenido": "Muchas gracias, ya completé el registro.",
+      "estadoEntrega": "ENTREGADO",
+      "whatsappMessageId": "wamid.s3.017",
+      "fechaEnvio": "2026-12-05T18:00:00.000Z"
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000018",
+      "conversacionId": "11111111-1111-4111-8111-000000000008",
+      "direccion": "SALIENTE",
+      "remitenteTipo": "BOT_IA",
+      "remitenteId": null,
+      "contenido": "Excelente, Emilio. Cerramos este seguimiento; si necesitas apoyo puedes escribirnos nuevamente.",
+      "estadoEntrega": "ENTREGADO",
+      "whatsappMessageId": "wamid.s3.018",
+      "fechaEnvio": "2026-12-05T18:00:10.000Z"
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000019",
+      "conversacionId": "11111111-1111-4111-8111-000000000009",
+      "direccion": "ENTRANTE",
+      "remitenteTipo": "ASPIRANTE",
+      "remitenteId": "asp-104",
+      "contenido": "Necesito atención humana para revisar mi solicitud de admisión.",
+      "estadoEntrega": "ENTREGADO",
+      "whatsappMessageId": "wamid.s3.019",
+      "fechaEnvio": "2026-12-07T16:15:00.000Z"
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000020",
+      "conversacionId": "11111111-1111-4111-8111-000000000010",
+      "direccion": "ENTRANTE",
+      "remitenteTipo": "ASPIRANTE",
+      "remitenteId": "asp-117",
+      "contenido": "Hola, estoy reuniendo mis papeles para entregarlos esta semana.",
+      "estadoEntrega": "ENTREGADO",
+      "whatsappMessageId": "wamid.s3.020",
+      "fechaEnvio": "2026-11-28T16:00:00.000Z"
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000021",
+      "conversacionId": "11111111-1111-4111-8111-000000000010",
+      "direccion": "SALIENTE",
+      "remitenteTipo": "BOT_IA",
+      "remitenteId": null,
+      "contenido": "Recordatorio: recuerda subir tu constancia de calificaciones antes del cierre del periodo.",
+      "estadoEntrega": "ENTREGADO",
+      "whatsappMessageId": "wamid.s3.021",
+      "fechaEnvio": "2026-12-05T16:00:00.000Z"
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000022",
+      "conversacionId": "11111111-1111-4111-8111-000000000011",
+      "direccion": "ENTRANTE",
+      "remitenteTipo": "ASPIRANTE",
+      "remitenteId": "asp-005",
+      "contenido": "Buen día, en mi preparatoria me dijeron que la constancia tarda unos días.",
+      "estadoEntrega": "ENTREGADO",
+      "whatsappMessageId": "wamid.s3.022",
+      "fechaEnvio": "2026-11-29T15:00:00.000Z"
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000023",
+      "conversacionId": "11111111-1111-4111-8111-000000000012",
+      "direccion": "ENTRANTE",
+      "remitenteTipo": "ASPIRANTE",
+      "remitenteId": "asp-033",
+      "contenido": "Gracias, el lunes paso por mi constancia a mi escuela.",
+      "estadoEntrega": "ENTREGADO",
+      "whatsappMessageId": "wamid.s3.023",
+      "fechaEnvio": "2026-12-04T17:00:00.000Z"
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000024",
+      "conversacionId": "11111111-1111-4111-8111-000000000013",
+      "direccion": "ENTRANTE",
+      "remitenteTipo": "ASPIRANTE",
+      "remitenteId": "asp-113",
+      "contenido": "Hola, ¿ya revisaron mi expediente de CETMAR 4?",
+      "estadoEntrega": "ENTREGADO",
+      "whatsappMessageId": "wamid.s3.024",
+      "fechaEnvio": "2026-11-26T17:00:00.000Z"
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000025",
+      "conversacionId": "11111111-1111-4111-8111-000000000014",
+      "direccion": "ENTRANTE",
+      "remitenteTipo": "ASPIRANTE",
+      "remitenteId": "asp-108",
+      "contenido": "Quisiera saber el resultado de mi solicitud.",
+      "estadoEntrega": "ENTREGADO",
+      "whatsappMessageId": "wamid.s3.025",
+      "fechaEnvio": "2026-11-27T17:00:00.000Z"
+    }
+  ],
+  "intervenciones": [
+    {
+      "id": "44444444-4444-4444-8444-000000000001",
+      "conversacionId": "11111111-1111-4111-8111-000000000006",
+      "actorId": "00000252115",
+      "actorTipo": "COLABORADOR",
+      "accion": "TOMAR",
+      "fecha": "2026-12-07T13:25:00.000Z"
+    },
+    {
+      "id": "44444444-4444-4444-8444-000000000002",
+      "conversacionId": "11111111-1111-4111-8111-000000000006",
+      "actorId": "00000252115",
+      "actorTipo": "COLABORADOR",
+      "accion": "ENVIAR",
+      "fecha": "2026-12-07T13:30:00.000Z"
+    },
+    {
+      "id": "44444444-4444-4444-8444-000000000003",
+      "conversacionId": "11111111-1111-4111-8111-000000000007",
+      "actorId": "00000233231",
+      "actorTipo": "COLABORADOR",
+      "accion": "TOMAR",
+      "fecha": "2026-12-06T17:15:00.000Z"
+    },
+    {
+      "id": "44444444-4444-4444-8444-000000000004",
+      "conversacionId": "11111111-1111-4111-8111-000000000007",
+      "actorId": "00000233231",
+      "actorTipo": "COLABORADOR",
+      "accion": "ENVIAR",
+      "fecha": "2026-12-06T17:20:00.000Z"
+    },
+    {
+      "id": "44444444-4444-4444-8444-000000000005",
+      "conversacionId": "11111111-1111-4111-8111-000000000007",
+      "actorId": "00000233231",
+      "actorTipo": "COLABORADOR",
+      "accion": "DEVOLVER_IA",
+      "fecha": "2026-12-06T17:30:00.000Z"
+    }
+  ],
+  "solicitudesHumanas": [
+    {
+      "id": "33333333-3333-4333-8333-000000000001",
+      "conversacionId": "11111111-1111-4111-8111-000000000005",
+      "aspiranteId": "asp-114",
+      "mensajeId": "22222222-2222-4222-8222-000000000010",
+      "expresion": "Quiero hablar con una persona",
+      "origen": "EXPRESION",
+      "fecha": "2026-12-07T15:20:00.000Z",
+      "registradaEn": "2026-12-07T15:20:02.000Z"
+    },
+    {
+      "id": "33333333-3333-4333-8333-000000000002",
+      "conversacionId": "11111111-1111-4111-8111-000000000009",
+      "aspiranteId": "asp-104",
+      "mensajeId": "22222222-2222-4222-8222-000000000019",
+      "expresion": "Necesito atención humana",
+      "origen": "EXPRESION",
+      "fecha": "2026-12-07T16:15:00.000Z",
+      "registradaEn": "2026-12-07T16:15:02.000Z"
+    }
+  ],
+  "inactivos": {
+    "umbralHoras": 168,
+    "debenGenerarAlerta": [
+      {
+        "aspiranteId": "asp-117",
+        "conversacionId": "11111111-1111-4111-8111-000000000010",
+        "ultimoMensajeEntranteId": "22222222-2222-4222-8222-000000000020",
+        "ultimoEntranteEn": "2026-11-28T16:00:00.000Z",
+        "nota": "9 días sin entrante (el saliente del bot del 5 dic no reinicia la inactividad)."
+      },
+      {
+        "aspiranteId": "asp-005",
+        "conversacionId": "11111111-1111-4111-8111-000000000011",
+        "ultimoMensajeEntranteId": "22222222-2222-4222-8222-000000000022",
+        "ultimoEntranteEn": "2026-11-29T15:00:00.000Z",
+        "nota": "8 días sin entrante en estado EN_REVISION."
+      }
+    ],
+    "noDebenGenerarAlerta": [
+      {
+        "aspiranteId": "asp-033",
+        "razon": "RECIENTE_MENOR_A_168H",
+        "conversacionId": "11111111-1111-4111-8111-000000000012",
+        "ultimoEntranteEn": "2026-12-04T17:00:00.000Z"
+      },
+      {
+        "aspiranteId": "asp-107",
+        "razon": "SIN_MENSAJE_ENTRANTE",
+        "conversacionId": "11111111-1111-4111-8111-000000000001",
+        "ultimoEntranteEn": null
+      }
+    ]
+  },
+  "aceptados": {
+    "aspirantesAceptados": [
+      {
+        "aspiranteId": "asp-113",
+        "estadoSolicitud": "ACEPTADA",
+        "conversacionId": "11111111-1111-4111-8111-000000000013",
+        "ultimoEntranteEn": "2026-11-26T17:00:00.000Z",
+        "nota": "Entrante > 7 días pero ACEPTADA: omitido en inactividad HU 5, oculto con mostrar_aceptados=false en HU 2 y excluido en HU 1."
+      },
+      {
+        "aspiranteId": "asp-002",
+        "estadoSolicitud": "ACEPTADA",
+        "nota": "Aceptado de semilla base con historial y chat."
+      }
+    ],
+    "aspirantesRechazados": [
+      {
+        "aspiranteId": "asp-108",
+        "estadoSolicitud": "RECHAZADA",
+        "conversacionId": "11111111-1111-4111-8111-000000000014",
+        "ultimoEntranteEn": "2026-11-27T17:00:00.000Z",
+        "nota": "Entrante > 7 días pero RECHAZADA: omitido en inactividad HU 5 y cierre automático de alertas."
+      }
+    ]
+  },
+  "alertas": [
+    {
+      "id": "55555555-5555-4555-8555-000000000001",
+      "motivo": "SOLICITUD_HUMANA",
+      "motivosComplementarios": ["CONTINGENCIA_BOT"],
+      "aspiranteId": "asp-114",
+      "colaboradorId": "00000252115",
+      "campus": "Campus Obregón Náinari",
+      "conversacionId": "11111111-1111-4111-8111-000000000005",
+      "cicloId": "33333333-3333-4333-8333-000000000001",
+      "mensajeId": "22222222-2222-4222-8222-000000000010",
+      "eventoOrigenId": "ev-s3-humana-001",
+      "ocurrioEn": "2026-12-07T15:20:00.000Z",
+      "creadaEn": "2026-12-07T15:20:05.000Z",
+      "estado": "PENDIENTE",
+      "detalle": {
+        "expresion": "Quiero hablar con una persona",
+        "origen": "EXPRESION",
+        "combinadaConContingencia": true
+      }
+    },
+    {
+      "id": "55555555-5555-4555-8555-000000000002",
+      "motivo": "SOLICITUD_HUMANA",
+      "motivosComplementarios": [],
+      "aspiranteId": "asp-104",
+      "colaboradorId": null,
+      "campus": "Campus Obregón Náinari",
+      "conversacionId": "11111111-1111-4111-8111-000000000009",
+      "cicloId": "33333333-3333-4333-8333-000000000002",
+      "mensajeId": "22222222-2222-4222-8222-000000000019",
+      "eventoOrigenId": "ev-s3-humana-002",
+      "ocurrioEn": "2026-12-07T16:15:00.000Z",
+      "creadaEn": "2026-12-07T16:15:03.000Z",
+      "estado": "PENDIENTE",
+      "detalle": {
+        "expresion": "Necesito atención humana",
+        "bandejaSinAsignar": true
+      }
+    },
+    {
+      "id": "55555555-5555-4555-8555-000000000003",
+      "motivo": "CONTINGENCIA_BOT",
+      "motivosComplementarios": [],
+      "aspiranteId": "asp-112",
+      "colaboradorId": "00000252115",
+      "campus": "Campus Guaymas",
+      "conversacionId": "11111111-1111-4111-8111-000000000004",
+      "mensajeId": "22222222-2222-4222-8222-000000000006",
+      "eventoOrigenId": "ev-s3-contingencia-003",
+      "ocurrioEn": "2026-12-07T15:00:00.000Z",
+      "creadaEn": "2026-12-07T15:00:10.000Z",
+      "estado": "PENDIENTE",
+      "detalle": {
+        "motivoBot": "SIN_COINCIDENCIA_APLICABLE"
+      }
+    },
+    {
+      "id": "55555555-5555-4555-8555-000000000004",
+      "motivo": "INACTIVIDAD",
+      "motivosComplementarios": [],
+      "aspiranteId": "asp-034",
+      "colaboradorId": "00000233231",
+      "campus": "Campus Navojoa",
+      "ultimoMensajeEntranteId": "22222222-2222-4222-8222-000000000099",
+      "eventoOrigenId": "ev-s3-inactividad-004",
+      "ocurrioEn": "2026-12-06T17:00:00.000Z",
+      "creadaEn": "2026-12-06T17:05:00.000Z",
+      "estado": "PENDIENTE",
+      "detalle": {
+        "ultimoMensajeEntranteEn": "2026-11-29T17:00:00.000Z",
+        "zonaHoraria": "America/Hermosillo"
+      }
+    },
+    {
+      "id": "55555555-5555-4555-8555-000000000005",
+      "motivo": "SOLICITUD_HUMANA",
+      "motivosComplementarios": [],
+      "aspiranteId": "asp-115",
+      "colaboradorId": "00000252115",
+      "campus": "Campus Guaymas",
+      "conversacionId": "11111111-1111-4111-8111-000000000006",
+      "cicloId": "33333333-3333-4333-8333-000000000003",
+      "mensajeId": "22222222-2222-4222-8222-000000000011",
+      "eventoOrigenId": "ev-s3-humana-005",
+      "ocurrioEn": "2026-12-07T13:00:00.000Z",
+      "creadaEn": "2026-12-07T13:00:05.000Z",
+      "estado": "ATENDIDA",
+      "atendidaEn": "2026-12-07T13:25:00.000Z",
+      "atendidaPor": "00000252115",
+      "accionAtencion": "TOMAR_CONVERSACION",
+      "detalle": {
+        "expresion": "Quiero hablar con un asesor"
+      }
+    },
+    {
+      "id": "55555555-5555-4555-8555-000000000006",
+      "motivo": "INACTIVIDAD",
+      "motivosComplementarios": [],
+      "aspiranteId": "asp-045",
+      "colaboradorId": "00000247933",
+      "campus": "Campus Obregón Centro",
+      "ultimoMensajeEntranteId": "22222222-2222-4222-8222-000000000098",
+      "eventoOrigenId": "ev-s3-inactividad-006",
+      "ocurrioEn": "2026-12-05T15:00:00.000Z",
+      "creadaEn": "2026-12-05T15:05:00.000Z",
+      "estado": "DESCARTADA",
+      "descartadaEn": "2026-12-06T16:00:00.000Z",
+      "descartadaPor": "00000247933",
+      "detalle": {
+        "ultimoMensajeEntranteEn": "2026-11-28T15:00:00.000Z",
+        "zonaHoraria": "America/Hermosillo"
+      }
+    },
+    {
+      "id": "55555555-5555-4555-8555-000000000007",
+      "motivo": "CONTINGENCIA_BOT",
+      "motivosComplementarios": [],
+      "aspiranteId": "asp-113",
+      "colaboradorId": "00000252115",
+      "campus": "Campus Guaymas",
+      "conversacionId": "11111111-1111-4111-8111-000000000013",
+      "mensajeId": "22222222-2222-4222-8222-000000000024",
+      "eventoOrigenId": "ev-s3-contingencia-007",
+      "ocurrioEn": "2026-11-26T17:00:00.000Z",
+      "creadaEn": "2026-11-26T17:00:10.000Z",
+      "estado": "CERRADA_AUTOMATICAMENTE",
+      "cerradaEn": "2026-12-01T18:00:00.000Z",
+      "causaCierre": "SOLICITUD_ACEPTADA",
+      "eventoCierreId": "ev-reg-acep-asp-113",
+      "detalle": {
+        "motivoBot": "UMBRAL_NO_ALCANZADO"
+      }
+    }
+  ],
+  "conocimientoAmpliado": {
+    "preparatoriasIds": [
+      "prep-bachilleres-obregon",
+      "prep-cbta-36",
+      "prep-cbtis-103",
+      "prep-cbtis-188",
+      "prep-cbtis-37",
+      "prep-cecyte-esperanza",
+      "prep-cetmar-4",
+      "prep-cobach-guaymas",
+      "prep-cobach-guaymas-2",
+      "prep-cobach-obregon-1",
+      "prep-colegio-mexico",
+      "prep-conalep-navojoa"
+    ],
+    "documentos": [
+      {
+        "id": "doc-s3-bachob-constancia",
+        "preparatoriaId": "prep-bachilleres-obregon",
+        "tipoDocumentoId": "constancia-calificaciones",
+        "instrucciones": "Solicitar constancia sellada en Servicios Escolares del Plantel Obregón con matrícula vigente y comprobante de inscripción.",
+        "areaResponsable": "Servicios Escolares",
+        "requisitos": "Matrícula escolar e identificación oficial vigente.",
+        "enlacePortal": null
+      },
+      {
+        "id": "doc-s3-cbta36-certificado",
+        "preparatoriaId": "prep-cbta-36",
+        "tipoDocumentoId": "certificado",
+        "instrucciones": "Acudir a Control Escolar del CBTA 36 en horario de 08:00 a 14:00 para liberar el certificado digital o impreso.",
+        "areaResponsable": "Control Escolar CBTA 36",
+        "requisitos": "Kárdex completo y carta de no adeudo de biblioteca y talleres.",
+        "enlacePortal": null
+      },
+      {
+        "id": "doc-s3-cbtis188-constancia",
+        "preparatoriaId": "prep-cbtis-188",
+        "tipoDocumentoId": "constancia-calificaciones",
+        "instrucciones": "Llenar formato en ventanilla de Servicios Escolares del CBTIS 188; entrega en 2 días hábiles.",
+        "areaResponsable": "Servicios Escolares CBTIS 188",
+        "requisitos": "Número de control y credencial escolar.",
+        "enlacePortal": null
+      },
+      {
+        "id": "doc-s3-cobachg-certificado",
+        "preparatoriaId": "prep-cobach-guaymas",
+        "tipoDocumentoId": "certificado",
+        "instrucciones": "Descargar el certificado electrónico desde el portal de egresados COBACH Sonora o solicitar impresión certificada en plantel Guaymas.",
+        "areaResponsable": "Control Escolar COBACH Guaymas",
+        "requisitos": "CURP y matrícula de egresado.",
+        "enlacePortal": null
+      },
+      {
+        "id": "doc-s3-conalep-constancia",
+        "preparatoriaId": "prep-conalep-navojoa",
+        "tipoDocumentoId": "constancia-calificaciones",
+        "instrucciones": "Tramitar constancia con promedio acumulado en el departamento de Servicios Escolares del CONALEP Navojoa.",
+        "areaResponsable": "Servicios Escolares CONALEP Navojoa",
+        "requisitos": "Matrícula CONALEP e identificación vigente.",
+        "enlacePortal": null
+      },
+      {
+        "id": "doc-s3-cetmar4-certificado",
+        "preparatoriaId": "prep-cetmar-4",
+        "tipoDocumentoId": "certificado",
+        "instrucciones": "Verificar estatus de emisión en oficina de Control Escolar de CETMAR 4 y recoger con acuse de firma.",
+        "areaResponsable": "Control Escolar CETMAR 4",
+        "requisitos": "Constancia de liberación de servicio social y credencial.",
+        "enlacePortal": null
+      },
+      {
+        "id": "doc-s3-cobach1-certificado",
+        "preparatoriaId": "prep-cobach-obregon-1",
+        "tipoDocumentoId": "certificado",
+        "instrucciones": "Descargar el certificado electrónico COBACH o solicitar duplicado sellado en la ventanilla frente a la explanada.",
+        "areaResponsable": "Ventanilla de Servicios Escolares",
+        "requisitos": "CURP y matrícula escolar.",
+        "enlacePortal": null
+      },
+      {
+        "id": "doc-s3-cecyte-certificado",
+        "preparatoriaId": "prep-cecyte-esperanza",
+        "tipoDocumentoId": "certificado",
+        "instrucciones": "Solicitar entrega del certificado de bachillerato tecnológico en servicios escolares de CECyTE Esperanza.",
+        "areaResponsable": "Servicios Escolares",
+        "requisitos": "Número de control y liberación de prácticas.",
+        "enlacePortal": null
+      }
+    ],
+    "tramites": [
+      {
+        "id": "tram-s3-cbta36-01",
+        "preparatoriaId": "prep-cbta-36",
+        "nombre": "Carta de no adeudo de talleres",
+        "descripcion": "Recabar firmas de biblioteca y laboratorios antes de solicitar el certificado en Control Escolar.",
+        "orden": 1
+      },
+      {
+        "id": "tram-s3-cbtis188-01",
+        "preparatoriaId": "prep-cbtis-188",
+        "nombre": "Reposición de historial académico parcial",
+        "descripcion": "Solicitar impresión sellada en Servicios Escolares para acreditar materias del último semestre.",
+        "orden": 1
+      },
+      {
+        "id": "tram-s3-cobachg-01",
+        "preparatoriaId": "prep-cobach-guaymas",
+        "nombre": "Validación de certificado electrónico",
+        "descripcion": "Confirmar código QR del certificado digital en Control Escolar antes de cargarlo a SIRA.",
+        "orden": 1
+      },
+      {
+        "id": "tram-s3-conalep-01",
+        "preparatoriaId": "prep-conalep-navojoa",
+        "nombre": "Constancia de término de estudios",
+        "descripcion": "Tramitar en Servicios Escolares cuando el certificado definitivo aún está en proceso de emisión.",
+        "orden": 1
+      }
+    ],
+    "categoriasFaq": [
+      {
+        "id": "cat-pagos-becas",
+        "nombre": "Pagos y becas",
+        "orden": 3
+      },
+      {
+        "id": "cat-examen-admision",
+        "nombre": "Examen de admisión",
+        "orden": 4
+      }
+    ],
+    "preguntasFaq": [
+      {
+        "id": "faq-s3-001",
+        "categoriaId": "cat-pagos-becas",
+        "pregunta": "¿Cómo puedo consultar y descargar mi ficha de pago de inscripción?",
+        "respuesta": "Ingresa al portal Mi Admisión con tu folio y descarga la ficha de pago vigente en la sección de Tesorería.",
+        "alcance": "GENERAL",
+        "programaOProceso": null,
+        "orden": 1
+      },
+      {
+        "id": "faq-s3-002",
+        "categoriaId": "cat-examen-admision",
+        "pregunta": "¿Cuándo se aplica la entrevista de ingreso para Licenciatura en Psicología?",
+        "respuesta": "La entrevista de ingreso de Licenciatura en Psicología se programa en junio y la cita se publica en el portal de admisiones.",
+        "alcance": "ESPECIFICO",
+        "programaOProceso": "Licenciatura en Psicología",
+        "orden": 1
+      },
+      {
+        "id": "faq-s3-003",
+        "categoriaId": "cat-examen-admision",
+        "pregunta": "¿Cuáles son los requisitos de admisión para Ingeniería Industrial?",
+        "respuesta": "Para Ingeniería Industrial debes presentar el examen de admisión y entregar tu certificado o constancia con promedio mínimo vigente.",
+        "alcance": "ESPECIFICO",
+        "programaOProceso": "Ingeniería Industrial",
+        "orden": 2
+      },
+      {
+        "id": "faq-s3-004",
+        "categoriaId": "cat-pagos-becas",
+        "pregunta": "¿Cómo tramito beca deportiva?",
+        "respuesta": "La beca deportiva se solicita en la Coordinación de Deportes con constancia de participación en selecciones.",
+        "alcance": "GENERAL",
+        "programaOProceso": null,
+        "orden": 2
+      },
+      {
+        "id": "faq-s3-005",
+        "categoriaId": "cat-pagos-becas",
+        "pregunta": "¿Cómo tramito beca académica?",
+        "respuesta": "La beca académica se tramita en Servicios Estudiantiles acreditando promedio mínimo de 9.0 en bachillerato.",
+        "alcance": "GENERAL",
+        "programaOProceso": null,
+        "orden": 3
+      }
+    ],
+    "consultasPruebaBot": [
+      {
+        "id": "coincidencia_directa_general",
+        "pregunta": "¿Cómo puedo consultar y descargar mi ficha de pago de inscripción?",
+        "programaOProceso": null,
+        "esperado": { "respuestaUtilizable": true, "preguntaId": "faq-s3-001", "motivo": null }
+      },
+      {
+        "id": "coincidencia_directa_especifica",
+        "pregunta": "¿Cuándo se aplica la entrevista de ingreso para Licenciatura en Psicología?",
+        "programaOProceso": "Licenciatura en Psicología",
+        "esperado": { "respuestaUtilizable": true, "preguntaId": "faq-s3-002", "motivo": null }
+      },
+      {
+        "id": "coincidencia_ambigua_becas",
+        "pregunta": "¿Cómo tramito una beca?",
+        "programaOProceso": null,
+        "esperado": { "respuestaUtilizable": false, "preguntaId": null, "motivo": "COINCIDENCIA_AMBIGUA" }
+      },
+      {
+        "id": "sin_coincidencia_contingencia",
+        "pregunta": "¿Hay estacionamiento gratuito para bicicletas eléctricas en el edificio Z?",
+        "programaOProceso": null,
+        "esperado": { "respuestaUtilizable": false, "preguntaId": null, "motivo": "SIN_COINCIDENCIA_APLICABLE" }
+      }
+    ]
+  }
+}
