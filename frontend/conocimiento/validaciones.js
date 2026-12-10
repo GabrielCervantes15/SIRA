@@ -354,3 +354,158 @@ export function moverTramiteEnLista(tramites = [], indice, direccion) {
     orden: idx + 1,
   }));
 }
+
+
+// ---------------------------------------------------------------------------
+// Preguntas frecuentes (EQ-157 / HU10-12)
+// ---------------------------------------------------------------------------
+
+export const ALCANCES_FAQ_CLIENTE = ["GENERAL", "ESPECIFICO"];
+export const MAX_PROGRAMA_O_PROCESO_FAQ = 150;
+export const MAX_NOMBRE_CATEGORIA_FAQ = 120;
+
+/**
+ * Valida una pregunta frecuente (alta, edición o pregunta inicial de una categoría).
+ * @param {Record<string, unknown>} [entrada]
+ * @param {{ requerirCategoria?: boolean }} [opciones]
+ */
+export function validarPreguntaFaqCliente(entrada = {}, { requerirCategoria = true } = {}) {
+  const errores = {};
+  const categoriaId =
+    typeof entrada.categoriaId === "string" ? entrada.categoriaId.trim() : "";
+  const pregunta = typeof entrada.pregunta === "string" ? entrada.pregunta.trim() : "";
+  const respuesta = typeof entrada.respuesta === "string" ? entrada.respuesta.trim() : "";
+  const alcance =
+    entrada.alcance === undefined || entrada.alcance === null || entrada.alcance === ""
+      ? "GENERAL"
+      : String(entrada.alcance).trim().toUpperCase();
+  const programaCrudo =
+    typeof entrada.programaOProceso === "string" ? entrada.programaOProceso.trim() : "";
+
+  if (requerirCategoria && !categoriaId) {
+    errores.categoriaId = "Selecciona la categoría de la pregunta.";
+  }
+  if (!pregunta) {
+    errores.pregunta = "La pregunta es obligatoria.";
+  }
+  if (!respuesta) {
+    errores.respuesta = "La respuesta es obligatoria.";
+  }
+  if (!ALCANCES_FAQ_CLIENTE.includes(alcance)) {
+    errores.alcance = "El alcance debe ser General o Específico.";
+  }
+
+  let programaOProceso = null;
+  if (alcance === "ESPECIFICO") {
+    if (!programaCrudo) {
+      errores.programaOProceso =
+        "Indica el programa o proceso para una pregunta de alcance específico.";
+    } else if (programaCrudo.length > MAX_PROGRAMA_O_PROCESO_FAQ) {
+      errores.programaOProceso =
+        `El programa o proceso no puede exceder ${MAX_PROGRAMA_O_PROCESO_FAQ} caracteres.`;
+    } else {
+      programaOProceso = programaCrudo;
+    }
+  }
+
+  return {
+    valido: Object.keys(errores).length === 0,
+    errores,
+    mensaje: Object.values(errores)[0] || "",
+    datos: {
+      ...(requerirCategoria ? { categoriaId } : {}),
+      pregunta,
+      respuesta,
+      alcance,
+      programaOProceso,
+    },
+  };
+}
+
+/**
+ * Valida una categoría de FAQ. Al crearla exige al menos una pregunta válida.
+ * @param {Record<string, unknown>} [entrada]
+ * @param {{ requerirPreguntas?: boolean }} [opciones]
+ */
+export function validarCategoriaFaqCliente(entrada = {}, { requerirPreguntas = true } = {}) {
+  const errores = {};
+  const nombre = typeof entrada.nombre === "string" ? entrada.nombre.trim() : "";
+  const preguntasCrudas = Array.isArray(entrada.preguntas) ? entrada.preguntas : [];
+
+  if (!nombre) {
+    errores.nombre = "El nombre de la categoría es obligatorio.";
+  } else if (nombre.length > MAX_NOMBRE_CATEGORIA_FAQ) {
+    errores.nombre =
+      `El nombre no puede exceder ${MAX_NOMBRE_CATEGORIA_FAQ} caracteres.`;
+  }
+
+  const erroresPreguntas = [];
+  const preguntas = [];
+  if (requerirPreguntas) {
+    if (preguntasCrudas.length === 0) {
+      errores.preguntas = "Una categoría debe incluir al menos una pregunta válida.";
+    }
+    preguntasCrudas.forEach((cruda, indice) => {
+      const res = validarPreguntaFaqCliente(cruda, { requerirCategoria: false });
+      if (!res.valido) {
+        erroresPreguntas.push({ indice, errores: res.errores, mensaje: res.mensaje });
+      } else {
+        preguntas.push(res.datos);
+      }
+    });
+    if (erroresPreguntas.length > 0 && !errores.preguntas) {
+      errores.preguntas =
+        `La pregunta ${erroresPreguntas[0].indice + 1}: ${erroresPreguntas[0].mensaje}`;
+    }
+  }
+
+  return {
+    valido: Object.keys(errores).length === 0,
+    errores,
+    erroresPreguntas,
+    mensaje: Object.values(errores)[0] || "",
+    datos: {
+      nombre,
+      ...(requerirPreguntas ? { preguntas } : {}),
+    },
+  };
+}
+
+/**
+ * Una pregunta no puede eliminarse si es la última de su categoría (RN-146-09).
+ * @param {{ id?: string }} pregunta
+ * @param {Array<{ id?: string }>} preguntasDeLaCategoria
+ */
+export function puedeEliminarPreguntaCliente(pregunta, preguntasDeLaCategoria = []) {
+  const total = Array.isArray(preguntasDeLaCategoria) ? preguntasDeLaCategoria.length : 0;
+  if (!pregunta || total <= 1) {
+    return {
+      permitido: false,
+      codigo: "ULTIMA_PREGUNTA_DE_CATEGORIA",
+      mensaje:
+        "Una categoría no puede quedar sin preguntas. Reasigna la pregunta a otra categoría o elimina la categoría después de reasignarla.",
+    };
+  }
+  return { permitido: true, codigo: "", mensaje: "" };
+}
+
+/**
+ * Una categoría solo puede eliminarse cuando ya no conserva preguntas (CA-146-08).
+ * @param {{ totalPreguntas?: number, preguntas?: unknown[] }} categoria
+ */
+export function puedeEliminarCategoriaCliente(categoria) {
+  const total = Number.isFinite(Number(categoria?.totalPreguntas))
+    ? Number(categoria.totalPreguntas)
+    : Array.isArray(categoria?.preguntas)
+      ? categoria.preguntas.length
+      : 0;
+  if (total > 0) {
+    return {
+      permitido: false,
+      codigo: "CATEGORIA_CON_PREGUNTAS",
+      mensaje:
+        "No se puede eliminar una categoría que aún tiene preguntas. Primero reasigna sus preguntas a otra categoría.",
+    };
+  }
+  return { permitido: true, codigo: "", mensaje: "" };
+}

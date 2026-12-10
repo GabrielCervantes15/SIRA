@@ -93,43 +93,50 @@
             <div class="barra-conocimiento" role="toolbar" aria-label="Herramientas de preguntas frecuentes">
               <label class="control-select-barra">
                 <span class="sr-only">Filtrar por categoría</span>
-                <select id="faq-filtro-categoria" aria-label="Filtrar por categoría" disabled>
-                  <option value="">Categoría</option>
+                <select id="faq-filtro-categoria" aria-label="Filtrar por categoría">
+                  <option value="">Categoría: todas</option>
                 </select>
               </label>
 
               <label class="control-select-barra">
                 <span class="sr-only">Filtrar por alcance</span>
-                <select id="faq-filtro-alcance" aria-label="Filtrar por alcance" disabled>
-                  <option value="todos">Todos</option>
+                <select id="faq-filtro-alcance" aria-label="Filtrar por alcance">
+                  <option value="">Alcance: todos</option>
+                  <option value="GENERAL">General</option>
+                  <option value="ESPECIFICO">Específico</option>
                 </select>
               </label>
 
               <label class="buscador-conocimiento">
                 <span class="sr-only">Buscar pregunta frecuente</span>
-                <svg class="icono-buscar-conocimiento" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                  stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="M20 20l-3.5-3.5" />
+                <svg class="icono-buscar-conocimiento" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7"/>
+                  <path d="M20 20l-3.5-3.5"/>
                 </svg>
-                <input id="faq-buscar" type="search" autocomplete="off" placeholder="Buscar pregunta" disabled>
+                <input id="faq-buscar" type="search" autocomplete="off" placeholder="Buscar pregunta o respuesta">
               </label>
 
               <span class="barra-espaciador" aria-hidden="true"></span>
 
+              <button type="button" id="faq-btn-agregar-categoria" class="btn-barra-blanco">
+                <span class="icono-mas" aria-hidden="true">＋</span> Agregar categoría
+              </button>
+
+              <button type="button" id="faq-btn-agregar-pregunta" class="btn-barra-blanco">
+                <span class="icono-mas" aria-hidden="true">＋</span> Agregar pregunta
+              </button>
 
               <div class="paginacion-conocimiento" aria-label="Paginación de preguntas frecuentes">
-                <button type="button" id="faq-pag-anterior" aria-label="Página anterior" disabled>‹</button>
+                <button type="button" id="faq-pag-anterior" aria-label="Página anterior">‹</button>
                 <span id="faq-texto-paginacion" class="indicador-paginacion">0 - 0 de 0</span>
-                <button type="button" id="faq-pag-siguiente" aria-label="Página siguiente" disabled>›</button>
+                <button type="button" id="faq-pag-siguiente" aria-label="Página siguiente">›</button>
               </div>
             </div>
 
             <div class="zona-tarjetas-conocimiento">
-              <div class="faq-pendiente" id="contenedor-faq">
-                <h2>Preguntas frecuentes (FAQ)</h2>
-
-              </div>
+              <p id="faq-estado" class="aviso-estado-conocimiento" role="status" aria-live="polite" hidden></p>
+              <div id="faq-lista" aria-live="polite"></div>
+              <p id="faq-resumen" class="pie-listado-conocimiento"></p>
             </div>
           </section>
         </section>
@@ -234,7 +241,101 @@
     </section>
   </div>
 
+  <!-- Modal de categoría de FAQ (EQ-157) -->
+  <div class="capa-modal-conocimiento" id="capa-modal-categoria" hidden>
+    <section class="modal-conocimiento" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-categoria">
+      <div class="modal-cabecera-conocimiento">
+        <h2 id="titulo-modal-categoria">Agregar categoría</h2>
+        <button type="button" id="cerrar-modal-categoria" class="btn-cerrar-modal-conocimiento" aria-label="Cerrar formulario">×</button>
+      </div>
+      <p id="error-modal-categoria" class="aviso-estado-conocimiento error" role="alert" hidden></p>
+      <form id="form-categoria" class="formulario-conocimiento" novalidate>
+        <div class="grupo-campo-conocimiento">
+          <label for="campo-categoria-nombre">Nombre de la categoría <span class="requerido">*</span></label>
+          <input id="campo-categoria-nombre" type="text" maxlength="120" autocomplete="off" placeholder="Ej. Sobre los documentos">
+          <p id="error-campo-categoria-nombre" class="error-campo" hidden></p>
+        </div>
+
+        <section id="grupo-preguntas-iniciales" class="seccion-editor-ficha" aria-labelledby="titulo-preguntas-iniciales">
+          <div class="cabecera-seccion-editor">
+            <h3 id="titulo-preguntas-iniciales">Preguntas iniciales</h3>
+            <button type="button" id="btn-agregar-pregunta-inicial" class="btn-secundario-conocimiento btn-compacto">＋ Agregar pregunta</button>
+          </div>
+          <p class="ayuda-campo">Toda categoría nueva debe incluir al menos una pregunta válida.</p>
+          <p id="error-preguntas-iniciales" class="error-campo" role="alert" hidden></p>
+          <div id="lista-preguntas-iniciales"></div>
+        </section>
+
+        <div class="acciones-modal-conocimiento">
+          <button type="button" id="cancelar-modal-categoria" class="btn-secundario-conocimiento">Cancelar</button>
+          <button type="submit" id="guardar-categoria" class="btn-primario-conocimiento">Guardar categoría</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- Modal de pregunta frecuente (EQ-157) -->
+  <div class="capa-modal-conocimiento" id="capa-modal-pregunta" hidden>
+    <section class="modal-conocimiento" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-pregunta">
+      <div class="modal-cabecera-conocimiento">
+        <h2 id="titulo-modal-pregunta">Agregar pregunta</h2>
+        <button type="button" id="cerrar-modal-pregunta" class="btn-cerrar-modal-conocimiento" aria-label="Cerrar formulario">×</button>
+      </div>
+      <p id="error-modal-pregunta" class="aviso-estado-conocimiento error" role="alert" hidden></p>
+      <form id="form-pregunta" class="formulario-conocimiento" novalidate>
+        <div class="grupo-campo-conocimiento">
+          <label for="campo-pregunta-categoria">Categoría <span class="requerido">*</span></label>
+          <select id="campo-pregunta-categoria"></select>
+          <p id="error-campo-pregunta-categoria" class="error-campo" hidden></p>
+        </div>
+        <div class="grupo-campo-conocimiento">
+          <label for="campo-pregunta-texto">Pregunta <span class="requerido">*</span></label>
+          <textarea id="campo-pregunta-texto" rows="2"></textarea>
+          <p id="error-campo-pregunta-texto" class="error-campo" hidden></p>
+        </div>
+        <div class="grupo-campo-conocimiento">
+          <label for="campo-pregunta-respuesta">Respuesta <span class="requerido">*</span></label>
+          <textarea id="campo-pregunta-respuesta" rows="5"></textarea>
+          <p id="error-campo-pregunta-respuesta" class="error-campo" hidden></p>
+        </div>
+        <div class="fila-dos-columnas">
+          <div class="grupo-campo-conocimiento">
+            <label for="campo-pregunta-alcance">Alcance <span class="requerido">*</span></label>
+            <select id="campo-pregunta-alcance">
+              <option value="GENERAL">General</option>
+              <option value="ESPECIFICO">Específico</option>
+            </select>
+          </div>
+          <div class="grupo-campo-conocimiento" id="grupo-pregunta-programa" hidden>
+            <label for="campo-pregunta-programa">Programa o proceso <span class="requerido">*</span></label>
+            <input id="campo-pregunta-programa" type="text" maxlength="150" autocomplete="off" placeholder="Ej. Ingeniería en Software">
+            <p id="error-campo-pregunta-programa" class="error-campo" hidden></p>
+          </div>
+        </div>
+        <div class="acciones-modal-conocimiento">
+          <button type="button" id="cancelar-modal-pregunta" class="btn-secundario-conocimiento">Cancelar</button>
+          <button type="submit" id="guardar-pregunta" class="btn-primario-conocimiento">Guardar pregunta</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- Confirmación de eliminación (EQ-157) -->
+  <div class="capa-modal-conocimiento" id="capa-confirmar-faq" hidden>
+    <section class="modal-conocimiento modal-confirmacion" role="alertdialog" aria-modal="true" aria-labelledby="titulo-confirmar-faq" aria-describedby="texto-confirmar-faq">
+      <div class="modal-cabecera-conocimiento">
+        <h2 id="titulo-confirmar-faq">¡Atención!</h2>
+      </div>
+      <p id="texto-confirmar-faq"></p>
+      <div class="acciones-modal-conocimiento">
+        <button type="button" id="cancelar-confirmar-faq" class="btn-secundario-conocimiento">Cancelar</button>
+        <button type="button" id="aceptar-confirmar-faq" class="btn-peligro-conocimiento">Eliminar</button>
+      </div>
+    </section>
+  </div>
+
   <script type="module" src="/app/conocimiento/preparatorias.js"></script>
+  <script type="module" src="/app/conocimiento/faq.js"></script>
 </body>
 
 </html>

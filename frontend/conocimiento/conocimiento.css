@@ -774,3 +774,136 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Pestaña FAQ (EQ-157 / HU10-12) */
+.grupo-categoria-faq {
+  margin-bottom: 20px;
+}
+
+.cabecera-categoria-faq {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.titulo-categoria-faq {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.chip-categoria-faq {
+  background: var(--azul-tabla);
+  color: #ffffff;
+  border-radius: 5px;
+  padding: 5px 9px;
+  font-weight: 600;
+}
+
+.conteo-categoria-faq {
+  color: var(--texto-suave);
+  font-size: 12px;
+}
+
+.acciones-categoria-faq,
+.acciones-tarjeta-faq {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.cuadricula-faq {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 20px;
+  align-items: stretch;
+}
+
+.tarjeta-faq {
+  border: 1px solid #d8d8d8;
+  border-radius: 6px;
+  background: #ffffff;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 170px;
+}
+
+.tarjeta-faq h4 {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.respuesta-faq {
+  margin: 0;
+  color: #555555;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  max-height: 110px;
+  overflow: auto;
+}
+
+.acciones-tarjeta-faq {
+  margin-top: auto;
+  justify-content: flex-end;
+}
+
+.insignia-alcance-faq {
+  display: inline-block;
+  font-size: 11px;
+  border-radius: 999px;
+  padding: 2px 9px;
+  border: 1px solid #cde0f5;
+  background: #eef5fc;
+  color: var(--azul-tabla);
+  font-weight: 600;
+}
+
+.insignia-alcance-faq.especifico {
+  background: #fff6e5;
+  border-color: #f2d9a6;
+  color: #8a5a00;
+}
+
+.modal-confirmacion {
+  width: min(460px, 100%);
+}
+
+.grupo-campo-conocimiento select {
+  width: 100%;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  padding: 8px 11px;
+  font: inherit;
+  color: var(--texto);
+  background: #ffffff;
+}
+
+.campos-subtarjeta input,
+.campos-subtarjeta textarea,
+.campos-subtarjeta select {
+  width: 100%;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  padding: 7px 10px;
+  font: inherit;
+}
+
+@media (max-width: 1120px) {
+  .cuadricula-faq {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .cuadricula-faq {
+    grid-template-columns: 1fr;
+  }
+}

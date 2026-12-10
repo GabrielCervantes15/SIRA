@@ -713,6 +713,7 @@ export function crearServidor(opciones = {}) {
             'conocimiento.css',
             'validaciones.js',
             'editor-documentos-tramites.js',
+            'faq.js',
           ]);
           const recursoConocimiento =
             url.pathname === '/app/conocimiento' || url.pathname === '/app/conocimiento/'
