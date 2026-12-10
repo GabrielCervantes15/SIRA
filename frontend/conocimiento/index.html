@@ -88,20 +88,20 @@
             </div>
           </section>
 
-          <!-- Pestaña FAQ (diseño visual alineado al prototipo; sin lógica nueva hasta EQ-157) -->
+          <!-- Pestaña FAQ (EQ-157 / HU10-12 · prototipo) -->
           <section id="panel-faq" role="tabpanel" aria-labelledby="tab-faq" hidden>
             <div class="barra-conocimiento" role="toolbar" aria-label="Herramientas de preguntas frecuentes">
               <label class="control-select-barra">
                 <span class="sr-only">Filtrar por categoría</span>
                 <select id="faq-filtro-categoria" aria-label="Filtrar por categoría">
-                  <option value="">Categoría: todas</option>
+                  <option value="">Categoría</option>
                 </select>
               </label>
 
               <label class="control-select-barra">
                 <span class="sr-only">Filtrar por alcance</span>
                 <select id="faq-filtro-alcance" aria-label="Filtrar por alcance">
-                  <option value="">Alcance: todos</option>
+                  <option value="">Todos</option>
                   <option value="GENERAL">General</option>
                   <option value="ESPECIFICO">Específico</option>
                 </select>
@@ -109,11 +109,12 @@
 
               <label class="buscador-conocimiento">
                 <span class="sr-only">Buscar pregunta frecuente</span>
-                <svg class="icono-buscar-conocimiento" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                  <circle cx="11" cy="11" r="7"/>
-                  <path d="M20 20l-3.5-3.5"/>
+                <svg class="icono-buscar-conocimiento" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" />
                 </svg>
-                <input id="faq-buscar" type="search" autocomplete="off" placeholder="Buscar pregunta o respuesta">
+                <input id="faq-buscar" type="search" autocomplete="off" placeholder="Buscar pregunta">
               </label>
 
               <span class="barra-espaciador" aria-hidden="true"></span>
@@ -126,6 +127,8 @@
                 <span class="icono-mas" aria-hidden="true">＋</span> Agregar pregunta
               </button>
 
+              <button type="button" id="faq-btn-gestionar-categorias" class="btn-barra-icono" aria-label="Gestionar categorías" title="Editar o eliminar categorías">⋯</button>
+
               <div class="paginacion-conocimiento" aria-label="Paginación de preguntas frecuentes">
                 <button type="button" id="faq-pag-anterior" aria-label="Página anterior">‹</button>
                 <span id="faq-texto-paginacion" class="indicador-paginacion">0 - 0 de 0</span>
@@ -135,7 +138,7 @@
 
             <div class="zona-tarjetas-conocimiento">
               <p id="faq-estado" class="aviso-estado-conocimiento" role="status" aria-live="polite" hidden></p>
-              <div id="faq-lista" aria-live="polite"></div>
+              <div id="faq-lista" class="cuadricula-faq" aria-live="polite"></div>
               <p id="faq-resumen" class="pie-listado-conocimiento"></p>
             </div>
           </section>
@@ -241,95 +244,131 @@
     </section>
   </div>
 
-  <!-- Modal de categoría de FAQ (EQ-157) -->
+  <!-- Modal de categoría de FAQ (EQ-157 · prototipo) -->
   <div class="capa-modal-conocimiento" id="capa-modal-categoria" hidden>
-    <section class="modal-conocimiento" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-categoria">
-      <div class="modal-cabecera-conocimiento">
-        <h2 id="titulo-modal-categoria">Agregar categoría</h2>
-        <button type="button" id="cerrar-modal-categoria" class="btn-cerrar-modal-conocimiento" aria-label="Cerrar formulario">×</button>
+    <section class="modal-conocimiento modal-faq-prototipo" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-categoria">
+      <div class="cabecera-modal-azul">
+        <h2 id="titulo-modal-categoria">Registro de categoría</h2>
+        <button type="button" id="cerrar-modal-categoria" class="btn-cerrar-modal-azul" aria-label="Cerrar formulario">×</button>
       </div>
-      <p id="error-modal-categoria" class="aviso-estado-conocimiento error" role="alert" hidden></p>
-      <form id="form-categoria" class="formulario-conocimiento" novalidate>
+      <form id="form-categoria" class="cuerpo-modal-faq" novalidate>
+        <p id="error-modal-categoria" class="aviso-estado-conocimiento error aviso-modal-faq" role="alert" hidden></p>
+
+        <h3 class="subtitulo-modal-faq">Categoría</h3>
         <div class="grupo-campo-conocimiento">
-          <label for="campo-categoria-nombre">Nombre de la categoría <span class="requerido">*</span></label>
-          <input id="campo-categoria-nombre" type="text" maxlength="120" autocomplete="off" placeholder="Ej. Sobre los documentos">
+          <label for="campo-categoria-nombre">Nombre de categoría:</label>
+          <input id="campo-categoria-nombre" type="text" maxlength="120" autocomplete="off" placeholder="Ej. Sobre la institución">
           <p id="error-campo-categoria-nombre" class="error-campo" hidden></p>
         </div>
 
-        <section id="grupo-preguntas-iniciales" class="seccion-editor-ficha" aria-labelledby="titulo-preguntas-iniciales">
-          <div class="cabecera-seccion-editor">
-            <h3 id="titulo-preguntas-iniciales">Preguntas iniciales</h3>
-            <button type="button" id="btn-agregar-pregunta-inicial" class="btn-secundario-conocimiento btn-compacto">＋ Agregar pregunta</button>
+        <section id="grupo-preguntas-iniciales" class="bloque-preguntas-iniciales" aria-labelledby="titulo-preguntas-iniciales">
+          <div class="fila-titulo-faq">
+            <h3 id="titulo-preguntas-iniciales">Preguntas</h3>
+            <button type="button" id="btn-agregar-pregunta-inicial" class="btn-azul-modal btn-compacto">Añadir</button>
           </div>
-          <p class="ayuda-campo">Toda categoría nueva debe incluir al menos una pregunta válida.</p>
           <p id="error-preguntas-iniciales" class="error-campo" role="alert" hidden></p>
-          <div id="lista-preguntas-iniciales"></div>
+          <div id="lista-preguntas-iniciales" class="lista-preguntas-iniciales"></div>
         </section>
 
-        <div class="acciones-modal-conocimiento">
-          <button type="button" id="cancelar-modal-categoria" class="btn-secundario-conocimiento">Cancelar</button>
-          <button type="submit" id="guardar-categoria" class="btn-primario-conocimiento">Guardar categoría</button>
+        <div class="acciones-modal-faq">
+          <button type="submit" id="guardar-categoria" class="btn-azul-modal">Registrar</button>
+          <button type="button" id="cancelar-modal-categoria" class="btn-rojo-modal">Cancelar</button>
         </div>
       </form>
     </section>
   </div>
 
-  <!-- Modal de pregunta frecuente (EQ-157) -->
+  <!-- Modal de pregunta frecuente (EQ-157 · prototipo) -->
   <div class="capa-modal-conocimiento" id="capa-modal-pregunta" hidden>
-    <section class="modal-conocimiento" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-pregunta">
-      <div class="modal-cabecera-conocimiento">
-        <h2 id="titulo-modal-pregunta">Agregar pregunta</h2>
-        <button type="button" id="cerrar-modal-pregunta" class="btn-cerrar-modal-conocimiento" aria-label="Cerrar formulario">×</button>
+    <section class="modal-conocimiento modal-faq-prototipo" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-pregunta">
+      <div class="cabecera-modal-azul">
+        <h2 id="titulo-modal-pregunta">Editar pregunta</h2>
+        <div class="acciones-cabecera-modal-azul">
+          <button type="button" id="btn-eliminar-pregunta-modal" class="btn-basura-rojo" aria-label="Eliminar pregunta" title="Eliminar pregunta" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+              <path d="M10 11v6"/>
+              <path d="M14 11v6"/>
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+            </svg>
+          </button>
+          <button type="button" id="cerrar-modal-pregunta" class="btn-cerrar-modal-azul" aria-label="Cerrar formulario">×</button>
+        </div>
       </div>
-      <p id="error-modal-pregunta" class="aviso-estado-conocimiento error" role="alert" hidden></p>
-      <form id="form-pregunta" class="formulario-conocimiento" novalidate>
+      <form id="form-pregunta" class="cuerpo-modal-faq" novalidate>
+        <p id="error-modal-pregunta" class="aviso-estado-conocimiento error aviso-modal-faq" role="alert" hidden></p>
+
         <div class="grupo-campo-conocimiento">
-          <label for="campo-pregunta-categoria">Categoría <span class="requerido">*</span></label>
-          <select id="campo-pregunta-categoria"></select>
+          <label for="campo-pregunta-categoria">Categoría:</label>
+          <select id="campo-pregunta-categoria" class="select-categoria-azul"></select>
           <p id="error-campo-pregunta-categoria" class="error-campo" hidden></p>
         </div>
+
         <div class="grupo-campo-conocimiento">
-          <label for="campo-pregunta-texto">Pregunta <span class="requerido">*</span></label>
-          <textarea id="campo-pregunta-texto" rows="2"></textarea>
+          <label for="campo-pregunta-texto">Pregunta:</label>
+          <input id="campo-pregunta-texto" type="text" autocomplete="off" placeholder="Escribe la pregunta frecuente">
           <p id="error-campo-pregunta-texto" class="error-campo" hidden></p>
         </div>
+
         <div class="grupo-campo-conocimiento">
-          <label for="campo-pregunta-respuesta">Respuesta <span class="requerido">*</span></label>
-          <textarea id="campo-pregunta-respuesta" rows="5"></textarea>
+          <label for="campo-pregunta-respuesta">Respuesta:</label>
+          <textarea id="campo-pregunta-respuesta" rows="7" placeholder="Escribe la respuesta que verán los aspirantes y la IA"></textarea>
           <p id="error-campo-pregunta-respuesta" class="error-campo" hidden></p>
         </div>
+
         <div class="fila-dos-columnas">
           <div class="grupo-campo-conocimiento">
-            <label for="campo-pregunta-alcance">Alcance <span class="requerido">*</span></label>
+            <label for="campo-pregunta-alcance">Alcance:</label>
             <select id="campo-pregunta-alcance">
               <option value="GENERAL">General</option>
               <option value="ESPECIFICO">Específico</option>
             </select>
           </div>
           <div class="grupo-campo-conocimiento" id="grupo-pregunta-programa" hidden>
-            <label for="campo-pregunta-programa">Programa o proceso <span class="requerido">*</span></label>
+            <label for="campo-pregunta-programa">Programa o proceso:</label>
             <input id="campo-pregunta-programa" type="text" maxlength="150" autocomplete="off" placeholder="Ej. Ingeniería en Software">
             <p id="error-campo-pregunta-programa" class="error-campo" hidden></p>
           </div>
         </div>
-        <div class="acciones-modal-conocimiento">
-          <button type="button" id="cancelar-modal-pregunta" class="btn-secundario-conocimiento">Cancelar</button>
-          <button type="submit" id="guardar-pregunta" class="btn-primario-conocimiento">Guardar pregunta</button>
+
+        <div class="acciones-modal-faq">
+          <button type="submit" id="guardar-pregunta" class="btn-azul-modal">Guardar</button>
+          <button type="button" id="cancelar-modal-pregunta" class="btn-rojo-modal">Cancelar</button>
         </div>
       </form>
     </section>
   </div>
 
+  <!-- Modal gestor de categorías de FAQ (⋯) -->
+  <div class="capa-modal-conocimiento" id="capa-modal-gestionar-categorias" hidden>
+    <section class="modal-conocimiento modal-faq-prototipo" role="dialog" aria-modal="true" aria-labelledby="titulo-gestionar-categorias">
+      <div class="cabecera-modal-azul">
+        <h2 id="titulo-gestionar-categorias">Categorías</h2>
+        <button type="button" id="cerrar-modal-gestionar-categorias" class="btn-cerrar-modal-azul" aria-label="Cerrar">×</button>
+      </div>
+      <div class="cuerpo-modal-faq">
+        <p id="error-gestionar-categorias" class="aviso-estado-conocimiento error aviso-modal-faq" role="alert" hidden></p>
+        <div id="lista-gestionar-categorias" class="lista-gestionar-categorias"></div>
+        <div class="acciones-modal-faq">
+          <button type="button" id="cerrar-btn-gestionar-categorias" class="btn-secundario-conocimiento">Cerrar</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
   <!-- Confirmación de eliminación (EQ-157) -->
   <div class="capa-modal-conocimiento" id="capa-confirmar-faq" hidden>
-    <section class="modal-conocimiento modal-confirmacion" role="alertdialog" aria-modal="true" aria-labelledby="titulo-confirmar-faq" aria-describedby="texto-confirmar-faq">
-      <div class="modal-cabecera-conocimiento">
+    <section class="modal-conocimiento modal-confirmacion modal-faq-prototipo" role="alertdialog" aria-modal="true" aria-labelledby="titulo-confirmar-faq" aria-describedby="texto-confirmar-faq">
+      <div class="cabecera-modal-azul">
         <h2 id="titulo-confirmar-faq">¡Atención!</h2>
       </div>
-      <p id="texto-confirmar-faq"></p>
-      <div class="acciones-modal-conocimiento">
-        <button type="button" id="cancelar-confirmar-faq" class="btn-secundario-conocimiento">Cancelar</button>
-        <button type="button" id="aceptar-confirmar-faq" class="btn-peligro-conocimiento">Eliminar</button>
+      <div class="cuerpo-modal-faq">
+        <p id="texto-confirmar-faq"></p>
+        <div class="acciones-modal-faq">
+          <button type="button" id="aceptar-confirmar-faq" class="btn-rojo-modal">Eliminar</button>
+          <button type="button" id="cancelar-confirmar-faq" class="btn-secundario-conocimiento">Cancelar</button>
+        </div>
       </div>
     </section>
   </div>

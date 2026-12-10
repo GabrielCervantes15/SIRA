@@ -1,6 +1,7 @@
 /**
  * Pestaña Preguntas frecuentes del Centro de Conocimiento (EQ-157 / HU10-12).
- * Conecta con /api/v1/conocimiento/faq/... (solo administrador). DOM con createElement y textContent.
+ * Diseño alineado al prototipo Figma: tarjetas planas clicables, modal azul y edición al clic.
+ * Construye todo el DOM con createElement y textContent (sin asignación HTML directa).
  */
 import {
   normalizarTextoComparacion,
@@ -19,13 +20,13 @@ const estado = {
   cargado: false,
   cargando: false,
   pagina: 1,
-  totalFiltradas: 0,
   filtroCategoria: "",
   filtroAlcance: "",
   busqueda: "",
   temporizadorBusqueda: null,
   editandoCategoriaId: null,
-  editandoPreguntaId: null,
+  editandoPregunta: null,
+  editandoPreguntaCategoria: null,
   accionConfirmada: null,
   guardando: false,
   ultimoFoco: null,
@@ -37,11 +38,43 @@ function crearNodo(etiqueta, opciones = {}, hijos = []) {
   if (opciones.texto !== undefined) nodo.textContent = opciones.texto;
   if (opciones.atributos) {
     for (const [clave, valor] of Object.entries(opciones.atributos)) {
-      if (valor !== undefined && valor !== null) nodo.setAttribute(clave, String(valor));
+      if (valor !== undefined && valor !== null) {
+        nodo.setAttribute(clave, String(valor));
+      }
     }
   }
-  for (const hijo of hijos) nodo.append(hijo);
+  for (const hijo of hijos) {
+    nodo.append(hijo);
+  }
   return nodo;
+}
+
+function crearIconoBasura() {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+
+  const partes = [
+    { tag: "polyline", points: "3 6 5 6 21 6" },
+    { tag: "path", d: "M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" },
+    { tag: "path", d: "M10 11v6" },
+    { tag: "path", d: "M14 11v6" },
+    { tag: "path", d: "M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" },
+  ];
+  for (const def of partes) {
+    const el = document.createElementNS(ns, def.tag);
+    for (const [k, v] of Object.entries(def)) {
+      if (k !== "tag") el.setAttribute(k, v);
+    }
+    svg.append(el);
+  }
+  return svg;
 }
 
 async function solicitarJson(ruta, opciones = {}) {
@@ -69,7 +102,9 @@ async function solicitarJson(ruta, opciones = {}) {
 function mostrarEstado(texto = "", tipo = "") {
   const el = $("faq-estado");
   el.textContent = texto;
-  el.className = tipo ? `aviso-estado-conocimiento ${tipo}` : "aviso-estado-conocimiento";
+  el.className = tipo
+    ? `aviso-estado-conocimiento ${tipo}`
+    : "aviso-estado-conocimiento";
   el.hidden = !texto;
 }
 
@@ -86,7 +121,7 @@ function textoExito(base, respuesta) {
     : base;
 }
 
-// ---------- Filtrado y paginación en cliente ----------
+// ---------- Filtrado, tarjetas planas y paginación ----------
 
 function aplanarPreguntas() {
   const termino = normalizarTextoComparacion(estado.busqueda);
@@ -112,10 +147,15 @@ function aplanarPreguntas() {
 function poblarFiltroCategorias() {
   const select = $("faq-filtro-categoria");
   const valorActual = estado.filtroCategoria;
-  const opciones = [crearNodo("option", { texto: "Categoría: todas", atributos: { value: "" } })];
+  const opciones = [
+    crearNodo("option", { texto: "Categoría", atributos: { value: "" } }),
+  ];
   for (const categoria of estado.categorias) {
     opciones.push(
-      crearNodo("option", { texto: categoria.nombre, atributos: { value: categoria.id } })
+      crearNodo("option", {
+        texto: categoria.nombre,
+        atributos: { value: categoria.id },
+      })
     );
   }
   select.replaceChildren(...opciones);
@@ -124,73 +164,51 @@ function poblarFiltroCategorias() {
   select.value = estado.filtroCategoria;
 }
 
-function construirInsigniaAlcance(pregunta) {
-  const texto =
-    pregunta.alcance === "ESPECIFICO"
-      ? `Específico: ${pregunta.programaOProceso || ""}`
-      : "General";
-  return crearNodo("span", {
-    clase: `insignia-alcance-faq ${pregunta.alcance === "ESPECIFICO" ? "especifico" : "general"}`,
-    texto,
-  });
-}
-
 function construirTarjetaPregunta(categoria, pregunta) {
-  const btnEditar = crearNodo("button", {
-    clase: "btn-secundario-conocimiento btn-compacto",
-    texto: "Editar / reasignar",
-    atributos: { type: "button", "data-faq-editar": pregunta.id },
+  const tarjeta = crearNodo(
+    "article",
+    {
+      clase: "tarjeta-faq",
+      atributos: {
+        role: "button",
+        tabindex: "0",
+        "data-faq-card": pregunta.id,
+        "aria-label": `Editar pregunta: ${pregunta.pregunta}`,
+      },
+    },
+    [
+      crearNodo("span", { clase: "etiqueta-categoria-faq" }, [
+        document.createTextNode("Categoría"),
+        crearNodo("span", { texto: categoria.nombre }),
+      ]),
+      crearNodo("h4", { texto: pregunta.pregunta }),
+      crearNodo("p", { clase: "respuesta-faq", texto: pregunta.respuesta }),
+    ]
+  );
+
+  if (pregunta.alcance === "ESPECIFICO" && pregunta.programaOProceso) {
+    tarjeta.append(
+      crearNodo("p", {
+        clase: "alcance-faq-tarjeta",
+        texto: `Específico: ${pregunta.programaOProceso}`,
+      })
+    );
+  }
+
+  tarjeta.addEventListener("click", () => abrirModalPregunta(pregunta, categoria));
+  tarjeta.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      abrirModalPregunta(pregunta, categoria);
+    }
   });
-  btnEditar.addEventListener("click", () => abrirModalPregunta(pregunta));
 
-  const btnEliminar = crearNodo("button", {
-    clase: "btn-peligro-conocimiento btn-compacto",
-    texto: "Eliminar",
-    atributos: { type: "button", "data-faq-eliminar": pregunta.id },
-  });
-  btnEliminar.addEventListener("click", () => pedirEliminarPregunta(categoria, pregunta));
-
-  return crearNodo("article", { clase: "tarjeta-faq" }, [
-    crearNodo("div", { clase: "cabecera-tarjeta-faq" }, [construirInsigniaAlcance(pregunta)]),
-    crearNodo("h4", { texto: pregunta.pregunta }),
-    crearNodo("p", { clase: "respuesta-faq", texto: pregunta.respuesta }),
-    crearNodo("div", { clase: "acciones-tarjeta-faq" }, [btnEditar, btnEliminar]),
-  ]);
-}
-
-function construirCabeceraCategoria(categoria) {
-  const btnEditar = crearNodo("button", {
-    clase: "btn-secundario-conocimiento btn-compacto",
-    texto: "Editar categoría",
-    atributos: { type: "button", "data-faq-editar-categoria": categoria.id },
-  });
-  btnEditar.addEventListener("click", () => abrirModalCategoria(categoria));
-
-  const btnEliminar = crearNodo("button", {
-    clase: "btn-peligro-conocimiento btn-compacto",
-    texto: "Eliminar categoría",
-    atributos: { type: "button", "data-faq-eliminar-categoria": categoria.id },
-  });
-  btnEliminar.addEventListener("click", () => pedirEliminarCategoria(categoria));
-
-  const total = Number(categoria.totalPreguntas) || (categoria.preguntas || []).length;
-  return crearNodo("div", { clase: "cabecera-categoria-faq" }, [
-    crearNodo("div", { clase: "titulo-categoria-faq" }, [
-      crearNodo("span", { texto: "Categoría" }),
-      crearNodo("strong", { clase: "chip-categoria-faq", texto: categoria.nombre }),
-      crearNodo("span", {
-        clase: "conteo-categoria-faq",
-        texto: total === 1 ? "1 pregunta" : `${total} preguntas`,
-      }),
-    ]),
-    crearNodo("div", { clase: "acciones-categoria-faq" }, [btnEditar, btnEliminar]),
-  ]);
+  return tarjeta;
 }
 
 function renderizar() {
   const contenedor = $("faq-lista");
   const filas = aplanarPreguntas();
-  estado.totalFiltradas = filas.length;
 
   const totalPaginas = Math.max(1, Math.ceil(filas.length / TAMANO_PAGINA));
   if (estado.pagina > totalPaginas) estado.pagina = totalPaginas;
@@ -201,14 +219,16 @@ function renderizar() {
   const fin = filas.length === 0 ? 0 : inicioIdx + pagina.length;
   $("faq-texto-paginacion").textContent = `${inicio} - ${fin} de ${filas.length}`;
   $("faq-pag-anterior").disabled = estado.pagina <= 1;
-  $("faq-pag-siguiente").disabled = estado.pagina >= totalPaginas || filas.length === 0;
+  $("faq-pag-siguiente").disabled =
+    estado.pagina >= totalPaginas || filas.length === 0;
   $("faq-resumen").textContent =
     estado.categorias.length === 1
       ? "1 categoría registrada."
       : `${estado.categorias.length} categorías registradas.`;
 
   if (pagina.length === 0) {
-    const hayFiltros = estado.busqueda || estado.filtroAlcance || estado.filtroCategoria;
+    const hayFiltros =
+      estado.busqueda || estado.filtroAlcance || estado.filtroCategoria;
     contenedor.replaceChildren(
       crearNodo("div", { clase: "estado-vacio-conocimiento" }, [
         crearNodo("p", {
@@ -221,26 +241,9 @@ function renderizar() {
     return;
   }
 
-  const grupos = [];
-  for (const fila of pagina) {
-    const ultimo = grupos[grupos.length - 1];
-    if (ultimo && ultimo.categoria.id === fila.categoria.id) {
-      ultimo.preguntas.push(fila.pregunta);
-    } else {
-      grupos.push({ categoria: fila.categoria, preguntas: [fila.pregunta] });
-    }
-  }
-
   contenedor.replaceChildren(
-    ...grupos.map((grupo) =>
-      crearNodo("section", { clase: "grupo-categoria-faq" }, [
-        construirCabeceraCategoria(grupo.categoria),
-        crearNodo(
-          "div",
-          { clase: "cuadricula-faq" },
-          grupo.preguntas.map((p) => construirTarjetaPregunta(grupo.categoria, p))
-        ),
-      ])
+    ...pagina.map(({ categoria, pregunta }) =>
+      construirTarjetaPregunta(categoria, pregunta)
     )
   );
 }
@@ -254,11 +257,16 @@ async function cargarFaq() {
     estado.cargado = true;
     poblarFiltroCategorias();
     renderizar();
+    if (!$("capa-modal-gestionar-categorias").hidden) {
+      renderizarGestorCategorias();
+    }
   } catch (error) {
     mostrarEstado(error.message, "error");
     $("faq-lista").replaceChildren(
       crearNodo("div", { clase: "estado-vacio-conocimiento" }, [
-        crearNodo("p", { texto: "No fue posible cargar las preguntas frecuentes." }),
+        crearNodo("p", {
+          texto: "No fue posible cargar las preguntas frecuentes.",
+        }),
       ])
     );
   } finally {
@@ -279,7 +287,7 @@ function cerrarCapa(idCapa) {
   if (estado.ultimoFoco instanceof HTMLElement) estado.ultimoFoco.focus();
 }
 
-// --- Categoría ---
+// --- Modal de Categoría (Registro / Edición) ---
 
 function crearFilaPreguntaInicial() {
   const select = crearNodo("select", { atributos: { "data-ini-alcance": "1" } }, [
@@ -299,27 +307,46 @@ function crearFilaPreguntaInicial() {
     programa.hidden = select.value !== "ESPECIFICO";
   });
 
-  const btnQuitar = crearNodo("button", {
-    clase: "btn-peligro-conocimiento btn-compacto",
-    texto: "Quitar",
-    atributos: { type: "button" },
-  });
-  const fila = crearNodo("div", { clase: "subtarjeta-editor", atributos: { "data-fila-inicial": "1" } }, [
-    crearNodo("div", { clase: "cabecera-subtarjeta" }, [
-      crearNodo("strong", { texto: "Pregunta" }),
-      btnQuitar,
-    ]),
-    crearNodo("div", { clase: "campos-subtarjeta" }, [
+  const btnQuitar = crearNodo(
+    "button",
+    {
+      clase: "btn-basura-rojo",
+      atributos: {
+        type: "button",
+        "aria-label": "Quitar pregunta",
+        title: "Quitar pregunta",
+      },
+    },
+    [crearIconoBasura()]
+  );
+
+  const fila = crearNodo(
+    "div",
+    { clase: "subtarjeta-faq-inicial", atributos: { "data-fila-inicial": "1" } },
+    [
+      crearNodo("label", { texto: "Pregunta:" }),
       crearNodo("input", {
-        atributos: { type: "text", placeholder: "Pregunta", "data-ini-pregunta": "1" },
+        atributos: {
+          type: "text",
+          placeholder: "Escribe la pregunta",
+          "data-ini-pregunta": "1",
+        },
       }),
+      crearNodo("label", { texto: "Respuesta:" }),
       crearNodo("textarea", {
-        atributos: { rows: "3", placeholder: "Respuesta", "data-ini-respuesta": "1" },
+        atributos: {
+          rows: "3",
+          placeholder: "Escribe la respuesta",
+          "data-ini-respuesta": "1",
+        },
       }),
+      crearNodo("label", { texto: "Alcance:" }),
       select,
       programa,
-    ]),
-  ]);
+      crearNodo("div", { clase: "pie-subtarjeta-faq" }, [btnQuitar]),
+    ]
+  );
+
   btnQuitar.addEventListener("click", () => fila.remove());
   return fila;
 }
@@ -340,10 +367,16 @@ function abrirModalCategoria(categoria = null) {
   mostrarError("error-modal-categoria", "");
   mostrarError("error-campo-categoria-nombre", "");
   mostrarError("error-preguntas-iniciales", "");
-  $("titulo-modal-categoria").textContent = categoria ? "Editar categoría" : "Agregar categoría";
+
+  $("titulo-modal-categoria").textContent = categoria
+    ? "Editar categoría"
+    : "Registro de categoría";
+  $("guardar-categoria").textContent = categoria ? "Guardar" : "Registrar";
   $("campo-categoria-nombre").value = categoria ? categoria.nombre : "";
   $("grupo-preguntas-iniciales").hidden = Boolean(categoria);
-  $("lista-preguntas-iniciales").replaceChildren(...(categoria ? [] : [crearFilaPreguntaInicial()]));
+  $("lista-preguntas-iniciales").replaceChildren(
+    ...(categoria ? [] : [crearFilaPreguntaInicial()])
+  );
   abrirCapa("capa-modal-categoria", "campo-categoria-nombre");
 }
 
@@ -372,31 +405,106 @@ async function guardarCategoria(evento) {
   $("guardar-categoria").disabled = true;
   try {
     const respuesta = esEdicion
-      ? await solicitarJson(`${RAIZ_API}/categorias/${encodeURIComponent(estado.editandoCategoriaId)}`, {
-        method: "PUT",
-        body: JSON.stringify({ nombre: validacion.datos.nombre }),
-      })
+      ? await solicitarJson(
+        `${RAIZ_API}/categorias/${encodeURIComponent(estado.editandoCategoriaId)}`,
+        {
+          method: "PUT",
+          body: JSON.stringify({ nombre: validacion.datos.nombre }),
+        }
+      )
       : await solicitarJson(`${RAIZ_API}/categorias`, {
         method: "POST",
         body: JSON.stringify(validacion.datos),
       });
     cerrarCapa("capa-modal-categoria");
     mostrarEstado(
-      textoExito(esEdicion ? "Categoría actualizada correctamente." : "Categoría registrada correctamente.", respuesta),
+      textoExito(
+        esEdicion
+          ? "Categoría actualizada correctamente."
+          : "Categoría registrada correctamente.",
+        respuesta
+      ),
       "exito"
     );
     await cargarFaq();
   } catch (error) {
     mostrarError("error-modal-categoria", error.message);
-    if (error.errores?.nombre) mostrarError("error-campo-categoria-nombre", error.errores.nombre);
-    if (error.errores?.preguntas) mostrarError("error-preguntas-iniciales", error.errores.preguntas);
+    if (error.errores?.nombre) {
+      mostrarError("error-campo-categoria-nombre", error.errores.nombre);
+    }
+    if (error.errores?.preguntas) {
+      mostrarError("error-preguntas-iniciales", error.errores.preguntas);
+    }
   } finally {
     estado.guardando = false;
     $("guardar-categoria").disabled = false;
   }
 }
 
-// --- Pregunta ---
+// --- Gestor de categorías (⋯) ---
+
+function renderizarGestorCategorias() {
+  mostrarError("error-gestionar-categorias", "");
+  const lista = $("lista-gestionar-categorias");
+  if (estado.categorias.length === 0) {
+    lista.replaceChildren(
+      crearNodo("p", {
+        clase: "ayuda-campo",
+        texto: "Aún no hay categorías registradas.",
+      })
+    );
+    return;
+  }
+
+  lista.replaceChildren(
+    ...estado.categorias.map((categoria) => {
+      const total =
+        Number(categoria.totalPreguntas) || (categoria.preguntas || []).length;
+      const btnRenombrar = crearNodo("button", {
+        clase: "btn-secundario-conocimiento btn-compacto",
+        texto: "Editar nombre",
+        atributos: {
+          type: "button",
+          "data-faq-editar-categoria": categoria.id,
+        },
+      });
+      btnRenombrar.addEventListener("click", () => {
+        cerrarCapa("capa-modal-gestionar-categorias");
+        abrirModalCategoria(categoria);
+      });
+
+      const btnEliminar = crearNodo("button", {
+        clase: "btn-peligro-conocimiento btn-compacto",
+        texto: "Eliminar",
+        atributos: {
+          type: "button",
+          "data-faq-eliminar-categoria": categoria.id,
+        },
+      });
+      btnEliminar.addEventListener("click", () => pedirEliminarCategoria(categoria));
+
+      return crearNodo("div", { clase: "fila-gestion-categoria" }, [
+        crearNodo("div", { clase: "info-gestion-categoria" }, [
+          crearNodo("strong", { texto: categoria.nombre }),
+          crearNodo("span", {
+            texto: total === 1 ? "1 pregunta" : `${total} preguntas`,
+          }),
+        ]),
+        crearNodo("div", { clase: "acciones-gestion-categoria" }, [
+          btnRenombrar,
+          btnEliminar,
+        ]),
+      ]);
+    })
+  );
+}
+
+function abrirGestorCategorias() {
+  renderizarGestorCategorias();
+  abrirCapa("capa-modal-gestionar-categorias", "cerrar-modal-gestionar-categorias");
+}
+
+// --- Modal de Pregunta (Editar al hacer clic en tarjeta / Agregar) ---
 
 function poblarSelectCategoriaPregunta(valor) {
   $("campo-pregunta-categoria").replaceChildren(
@@ -412,21 +520,31 @@ function actualizarVisibilidadPrograma() {
   $("grupo-pregunta-programa").hidden = !especifico;
 }
 
-function abrirModalPregunta(pregunta = null) {
+function abrirModalPregunta(pregunta = null, categoria = null) {
   if (estado.categorias.length === 0) {
     mostrarEstado("Primero crea una categoría con al menos una pregunta.", "error");
     return;
   }
-  estado.editandoPreguntaId = pregunta ? pregunta.id : null;
+
+  estado.editandoPregunta = pregunta || null;
+  estado.editandoPreguntaCategoria = categoria || null;
+
   for (const id of [
     "error-modal-pregunta",
     "error-campo-pregunta-categoria",
     "error-campo-pregunta-texto",
     "error-campo-pregunta-respuesta",
     "error-campo-pregunta-programa",
-  ]) mostrarError(id, "");
+  ]) {
+    mostrarError(id, "");
+  }
 
-  $("titulo-modal-pregunta").textContent = pregunta ? "Editar pregunta" : "Agregar pregunta";
+  $("titulo-modal-pregunta").textContent = pregunta
+    ? "Editar pregunta"
+    : "Agregar pregunta";
+  $("guardar-pregunta").textContent = pregunta ? "Guardar" : "Registrar";
+  $("btn-eliminar-pregunta-modal").hidden = !pregunta;
+
   poblarSelectCategoriaPregunta(
     pregunta ? pregunta.categoriaId : estado.filtroCategoria || estado.categorias[0].id
   );
@@ -441,13 +559,16 @@ function abrirModalPregunta(pregunta = null) {
 async function guardarPregunta(evento) {
   evento.preventDefault();
   if (estado.guardando) return;
+
   for (const id of [
     "error-modal-pregunta",
     "error-campo-pregunta-categoria",
     "error-campo-pregunta-texto",
     "error-campo-pregunta-respuesta",
     "error-campo-pregunta-programa",
-  ]) mostrarError(id, "");
+  ]) {
+    mostrarError(id, "");
+  }
 
   const validacion = validarPreguntaFaqCliente({
     categoriaId: $("campo-pregunta-categoria").value,
@@ -464,19 +585,27 @@ async function guardarPregunta(evento) {
     return;
   }
 
-  const esEdicion = Boolean(estado.editandoPreguntaId);
+  const esEdicion = Boolean(estado.editandoPregunta?.id);
   estado.guardando = true;
   $("guardar-pregunta").disabled = true;
   try {
     const respuesta = await solicitarJson(
       esEdicion
-        ? `${RAIZ_API}/preguntas/${encodeURIComponent(estado.editandoPreguntaId)}`
+        ? `${RAIZ_API}/preguntas/${encodeURIComponent(estado.editandoPregunta.id)}`
         : `${RAIZ_API}/preguntas`,
-      { method: esEdicion ? "PUT" : "POST", body: JSON.stringify(validacion.datos) }
+      {
+        method: esEdicion ? "PUT" : "POST",
+        body: JSON.stringify(validacion.datos),
+      }
     );
     cerrarCapa("capa-modal-pregunta");
     mostrarEstado(
-      textoExito(esEdicion ? "Pregunta actualizada correctamente." : "Pregunta registrada correctamente.", respuesta),
+      textoExito(
+        esEdicion
+          ? "Pregunta actualizada correctamente."
+          : "Pregunta registrada correctamente.",
+        respuesta
+      ),
       "exito"
     );
     await cargarFaq();
@@ -499,20 +628,22 @@ function pedirConfirmacion(titulo, texto, textoBoton, accion) {
 }
 
 function pedirEliminarPregunta(categoria, pregunta) {
-  const permiso = puedeEliminarPreguntaCliente(pregunta, categoria.preguntas || []);
+  const permiso = puedeEliminarPreguntaCliente(pregunta, categoria?.preguntas || []);
   if (!permiso.permitido) {
+    mostrarError("error-modal-pregunta", permiso.mensaje);
     mostrarEstado(permiso.mensaje, "error");
     return;
   }
   pedirConfirmacion(
     "¡Atención!",
     `¿Eliminar la pregunta «${pregunta.pregunta}»? Esta acción no se puede deshacer.`,
-    "Eliminar pregunta",
+    "Eliminar",
     async () => {
       const respuesta = await solicitarJson(
         `${RAIZ_API}/preguntas/${encodeURIComponent(pregunta.id)}`,
         { method: "DELETE" }
       );
+      cerrarCapa("capa-modal-pregunta");
       return textoExito("Pregunta eliminada correctamente.", respuesta);
     }
   );
@@ -521,17 +652,19 @@ function pedirEliminarPregunta(categoria, pregunta) {
 function pedirEliminarCategoria(categoria) {
   const permiso = puedeEliminarCategoriaCliente(categoria);
   if (!permiso.permitido) {
+    mostrarError("error-gestionar-categorias", permiso.mensaje);
     mostrarEstado(permiso.mensaje, "error");
     return;
   }
   pedirConfirmacion(
     "¡Atención!",
     `¿Eliminar la categoría «${categoria.nombre}»?`,
-    "Eliminar categoría",
+    "Eliminar",
     async () => {
-      await solicitarJson(`${RAIZ_API}/categorias/${encodeURIComponent(categoria.id)}`, {
-        method: "DELETE",
-      });
+      await solicitarJson(
+        `${RAIZ_API}/categorias/${encodeURIComponent(categoria.id)}`,
+        { method: "DELETE" }
+      );
       return "Categoría eliminada correctamente.";
     }
   );
@@ -594,27 +727,62 @@ function configurarEventos() {
     renderizar();
   });
 
-  $("faq-btn-agregar-categoria").addEventListener("click", () => abrirModalCategoria(null));
-  $("faq-btn-agregar-pregunta").addEventListener("click", () => abrirModalPregunta(null));
+  $("faq-btn-agregar-categoria").addEventListener("click", () =>
+    abrirModalCategoria(null)
+  );
+  $("faq-btn-agregar-pregunta").addEventListener("click", () =>
+    abrirModalPregunta(null, null)
+  );
+  $("faq-btn-gestionar-categorias").addEventListener("click", abrirGestorCategorias);
 
   $("btn-agregar-pregunta-inicial").addEventListener("click", () =>
     $("lista-preguntas-iniciales").append(crearFilaPreguntaInicial())
   );
   $("form-categoria").addEventListener("submit", guardarCategoria);
-  $("cerrar-modal-categoria").addEventListener("click", () => cerrarCapa("capa-modal-categoria"));
-  $("cancelar-modal-categoria").addEventListener("click", () => cerrarCapa("capa-modal-categoria"));
+  $("cerrar-modal-categoria").addEventListener("click", () =>
+    cerrarCapa("capa-modal-categoria")
+  );
+  $("cancelar-modal-categoria").addEventListener("click", () =>
+    cerrarCapa("capa-modal-categoria")
+  );
 
   $("form-pregunta").addEventListener("submit", guardarPregunta);
   $("campo-pregunta-alcance").addEventListener("change", actualizarVisibilidadPrograma);
-  $("cerrar-modal-pregunta").addEventListener("click", () => cerrarCapa("capa-modal-pregunta"));
-  $("cancelar-modal-pregunta").addEventListener("click", () => cerrarCapa("capa-modal-pregunta"));
+  $("btn-eliminar-pregunta-modal").addEventListener("click", () => {
+    if (estado.editandoPregunta) {
+      pedirEliminarPregunta(
+        estado.editandoPreguntaCategoria,
+        estado.editandoPregunta
+      );
+    }
+  });
+  $("cerrar-modal-pregunta").addEventListener("click", () =>
+    cerrarCapa("capa-modal-pregunta")
+  );
+  $("cancelar-modal-pregunta").addEventListener("click", () =>
+    cerrarCapa("capa-modal-pregunta")
+  );
+
+  $("cerrar-modal-gestionar-categorias").addEventListener("click", () =>
+    cerrarCapa("capa-modal-gestionar-categorias")
+  );
+  $("cerrar-btn-gestionar-categorias").addEventListener("click", () =>
+    cerrarCapa("capa-modal-gestionar-categorias")
+  );
 
   $("aceptar-confirmar-faq").addEventListener("click", aceptarConfirmacion);
-  $("cancelar-confirmar-faq").addEventListener("click", () => cerrarCapa("capa-confirmar-faq"));
+  $("cancelar-confirmar-faq").addEventListener("click", () =>
+    cerrarCapa("capa-confirmar-faq")
+  );
 
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
-    for (const id of ["capa-confirmar-faq", "capa-modal-pregunta", "capa-modal-categoria"]) {
+    for (const id of [
+      "capa-confirmar-faq",
+      "capa-modal-pregunta",
+      "capa-modal-categoria",
+      "capa-modal-gestionar-categorias",
+    ]) {
       if (!$(id).hidden) {
         cerrarCapa(id);
         return;
