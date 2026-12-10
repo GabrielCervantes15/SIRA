@@ -29,6 +29,7 @@ import { crearColaEnvioCorreo } from './modulos/disparo-automatico/aplicacion/co
 import { crearServicioCorreoSimulado } from './modulos/notificaciones/servicio-correo-simulado.js';
 import { crearRelojDesdeEntorno, crearRelojDesdeFuncion } from './compartido/tiempo/reloj.js';
 import { crearEnrutadorReloj } from './compartido/tiempo/rutas-reloj.js';
+import { crearEnrutadorSimulador, crearSimuladorWhatsApp, evaluarDisponibilidad } from './modulos/simulador-whatsapp/index.js';
 import { aplicarSemillaAmpliada, semillaAmpliadaActiva } from './compartido/semilla/semilla-ampliada.js';
 import { crearArchivadoDescarte, crearEnrutadorAlertas, crearModuloAlertas, demoAlertasActiva, programarDeteccionInactividad, sembrarAlertasDemo } from './modulos/alertas/index.js';
 import { TIPO_ENVIO_SOLICITADO } from './modulos/disparo-automatico/eventos.js';
@@ -250,18 +251,20 @@ export function crearServidor(opciones = {}) {
   });
   // EQ-115 (BASE-11): webhook público de Meta. Solo publica eventos después de
   // verificar el Verify Token (GET) o la firma HMAC del cuerpo original (POST).
+  // EQ-130: el simulador de WhatsApp publica por este mismo camino, como si Meta llamara al webhook.
+  const publicarWebhookWhatsApp = async (payload) => {
+    if (typeof busEventos.publicar !== 'function') return;
+    await busEventos.publicar('whatsapp.webhook.recibido', {
+      eventId: randomBytes(16).toString('hex'),
+      tipo: 'whatsapp.webhook.recibido',
+      version: 1,
+      publicadoEn: obtenerFechaReloj().toISOString(),
+      datos: payload,
+    });
+  };
   const servicioWebhookWhatsApp = opciones.servicioWebhookWhatsApp || crearServicioWebhookWhatsApp({
     ...leerConfiguracionWebhookWhatsApp(process.env),
-    alRecibirEvento: async (payload) => {
-      if (typeof busEventos.publicar !== 'function') return;
-      await busEventos.publicar('whatsapp.webhook.recibido', {
-        eventId: randomBytes(16).toString('hex'),
-        tipo: 'whatsapp.webhook.recibido',
-        version: 1,
-        publicadoEn: obtenerFechaReloj().toISOString(),
-        datos: payload,
-      });
-    },
+    alRecibirEvento: publicarWebhookWhatsApp,
   });
   // HU 6: módulo Colaboradores (EQ-55, EQ-59, EQ-64, EQ-71). La semilla de colaboradores
   // registrados solo acompaña a los usuarios semilla; si una prueba inyecta sus propios
@@ -434,6 +437,22 @@ export function crearServidor(opciones = {}) {
   }
 
   const enrutarReloj = crearEnrutadorReloj({ reloj: relojSistema, obtenerSesion, bus: busEventos });
+  // HU4-4 (EQ-130): simulador de WhatsApp (actuar como aspirante). Solo con el proveedor simulado y fuera de producción.
+  const enrutarSimulador = crearEnrutadorSimulador({
+    simulador: crearSimuladorWhatsApp({
+      repositorioMonitoreo: moduloMonitoreo.repositorio,
+      repositorioMensajeria: moduloMensajeria.repositorio,
+      publicarWebhook: publicarWebhookWhatsApp,
+      reloj: obtenerFechaReloj,
+      todosLosAspirantes: async () => moduloMonitoreo.repositorio.aspirantes ?? [],
+      disponibilidad: evaluarDisponibilidad({
+        entorno: NODE_ENV, proveedorSimulado: typeof proveedorWhatsApp.simularIndisponibilidad === 'function',
+      }),
+    }),
+    obtenerSesion,
+    relojControlable: () => Boolean(relojSistema.controlable),
+    registrarError: (mensaje, error) => console.error(mensaje, error),
+  });
   // HU5-7 (EQ-167): alertas de la cartera del colaborador.
   const enrutarAlertas = crearEnrutadorAlertas({
     repositorio: moduloAlertas.repositorio, obtenerSesion, reloj: obtenerFechaReloj,
@@ -453,6 +472,7 @@ export function crearServidor(opciones = {}) {
     try {
       // BASE-17 (EQ-126): estado y control del reloj (los cambios solo con reloj controlable).
       if (await enrutarReloj(req, res, url)) return;
+      if (await enrutarSimulador(req, res, url)) return;
       if (await enrutarAlertas(req, res, url)) return;
       if ((url.pathname === '/health' || url.pathname === '/api/v1/health') && req.method === 'GET') {
         return responderJson(res, 200, { status: 'UP', service: 'sira-crm-backend', environment: NODE_ENV, timestamp: new Date().toISOString(), uptimeSeconds: Math.floor(process.uptime()), database: { host: process.env.DB_HOST || 'localhost', database: process.env.DB_NAME || 'sira_db', schemasConfigured: ['usuarios', 'aspirantes', 'alertas', 'conocimiento'] }, eventBus: { type: process.env.RABBITMQ_HOST ? 'rabbitmq' : 'memoria', host: process.env.RABBITMQ_HOST || 'memoria' } });

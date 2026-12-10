@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simulador de WhatsApp · SIRA</title>
+  <link rel="stylesheet" href="/app/css/estilos.css">
+  <link rel="stylesheet" href="/app/css/simulador.css">
+</head>
+<body class="pagina-simulador">
+  <!-- HU4-4 (EQ-130): SIRA visto desde el WhatsApp del aspirante. Lo llena frontend/js/simulador.js. -->
+  <header class="barra-superior">
+    <nav class="menu-principal" aria-label="Principal">
+      <a href="/app" id="nav-aspirantes">Aspirantes</a>
+      <a href="/app/colaboradores/listado.html" id="nav-colaboradores">Colaboradores</a>
+      <a href="/app?vista=mensajes" id="nav-mensajes">Mensajes</a>
+      <a href="/app/simulador.html" id="nav-simulador" class="activo" aria-current="page">Simulador WhatsApp</a>
+    </nav>
+    <div class="usuario" id="usuario">
+      <span class="avatar" id="avatar-usuario" aria-hidden="true"></span>
+      <span id="nombre-usuario">Cargando…</span>
+      <button type="button" class="boton" id="cerrar-sesion">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main class="contenedor simulador">
+    <div class="sim-aviso" id="sim-aviso" role="alert" hidden></div>
+
+    <div class="sim-layout" id="sim-layout">
+      <!-- 1. A quién simular -->
+      <section class="tarjeta sim-aspirantes" aria-labelledby="titulo-aspirantes">
+        <header class="sim-encabezado-banda">
+          <p class="sim-sobretitulo">Simulador de WhatsApp</p>
+          <h1 id="titulo-aspirantes">Actúa como aspirante</h1>
+          <p>Elige un aspirante y escribe desde su teléfono. Todo entra a SIRA como un mensaje real de WhatsApp.</p>
+        </header>
+        <label class="sim-buscador">
+          <span class="sr-only">Buscar aspirante por nombre o teléfono</span>
+          <input id="buscar-aspirante" type="search" placeholder="Buscar por nombre o teléfono" autocomplete="off">
+        </label>
+        <p class="sim-conteo" id="conteo-aspirantes" aria-live="polite"></p>
+        <ul class="sim-lista" id="lista-aspirantes" aria-label="Aspirantes que puedes simular"></ul>
+      </section>
+
+      <!-- 2. El teléfono -->
+      <section class="sim-telefono-zona" aria-labelledby="titulo-telefono">
+        <p class="sim-identidad" id="sim-identidad">Selecciona un aspirante para empezar.</p>
+        <div class="telefono" id="telefono">
+          <div class="telefono-barra-estado" aria-hidden="true">
+            <span id="telefono-hora">--:--</span>
+            <span class="telefono-iconos">▲ ◉ ▮</span>
+          </div>
+          <header class="telefono-encabezado">
+            <span class="telefono-avatar" aria-hidden="true">SA</span>
+            <div>
+              <h2 id="titulo-telefono">Admisiones SIRA</h2>
+              <p id="telefono-subtitulo">Cuenta de empresa</p>
+            </div>
+          </header>
+          <div class="telefono-chat" id="telefono-chat" role="log" aria-live="polite" aria-label="Conversación de WhatsApp">
+            <p class="telefono-vacio" id="telefono-vacio">Aquí aparecerá la conversación del aspirante con SIRA.</p>
+          </div>
+          <form class="telefono-redactor" id="redactor" novalidate>
+            <label class="sr-only" for="texto-mensaje">Mensaje del aspirante</label>
+            <textarea id="texto-mensaje" rows="1" maxlength="4096" placeholder="Mensaje" disabled></textarea>
+            <button type="submit" class="telefono-enviar" id="enviar-mensaje" aria-label="Enviar como aspirante" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>
+            </button>
+          </form>
+        </div>
+        <p class="sim-error" id="error-envio" role="alert" hidden></p>
+      </section>
+
+      <!-- 3. Controles -->
+      <aside class="sim-controles" aria-label="Controles de la simulación">
+        <section class="tarjeta sim-reloj" aria-labelledby="titulo-reloj">
+          <div class="sim-tarjeta-titulo">
+            <h2 id="titulo-reloj">Hora del sistema</h2>
+            <span class="sim-chip" id="reloj-modo">Hora real</span>
+          </div>
+          <p class="sim-reloj-hora"><span id="reloj-hora">--:--</span><small id="reloj-segundos">:--</small></p>
+          <p class="sim-reloj-fecha" id="reloj-fecha">Cargando…</p>
+          <p class="sim-nota">Hora de Sonora. Mueve el reloj para probar horarios, ventana de 24 h e inactividad de 7 días.</p>
+          <div class="sim-botones" role="group" aria-label="Adelantar el reloj">
+            <button type="button" class="sim-boton" data-avanzar='{"horas":1}'>+1 hora</button>
+            <button type="button" class="sim-boton" data-avanzar='{"dias":1}'>+1 día</button>
+            <button type="button" class="sim-boton" data-avanzar='{"dias":7}'>+7 días</button>
+          </div>
+          <form class="sim-fijar" id="form-fijar" novalidate>
+            <label for="fijar-instante">Ir a una fecha y hora</label>
+            <div>
+              <input type="datetime-local" id="fijar-instante" required>
+              <button type="submit" class="sim-boton sim-boton-primario">Ir</button>
+            </div>
+          </form>
+          <div class="sim-botones sim-botones-secundarios">
+            <button type="button" class="sim-boton-texto" id="reloj-pausa">Pausar</button>
+            <button type="button" class="sim-boton-texto" id="reloj-real">Volver a la hora real</button>
+          </div>
+          <p class="sim-nota sim-nota-alerta" id="reloj-no-controlable" hidden>
+            El reloj no se puede mover: agrega <code>SIRA_RELOJ_CONTROLABLE=true</code> a tu <code>.env</code> y reinicia el servidor.
+          </p>
+          <p class="sim-error" id="error-reloj" role="alert" hidden></p>
+        </section>
+
+        <section class="tarjeta sim-conversacion" aria-labelledby="titulo-conversacion">
+          <div class="sim-tarjeta-titulo">
+            <h2 id="titulo-conversacion">En SIRA</h2>
+            <span class="sim-chip" id="estado-conversacion">Sin conversación</span>
+          </div>
+          <p class="sim-nota" id="detalle-conversacion">Elige un aspirante para ver cómo lo ve el CRM.</p>
+          <a class="sim-enlace" id="abrir-crm" href="/app" target="_blank" rel="noopener" hidden>Abrir su expediente en el CRM ↗</a>
+        </section>
+
+        <section class="tarjeta sim-entrega" aria-labelledby="titulo-entrega">
+          <h2 id="titulo-entrega">Estado de entrega</h2>
+          <p class="sim-nota" id="entrega-ayuda">Toca un mensaje de SIRA en el teléfono para marcar qué hizo WhatsApp con él.</p>
+          <div class="sim-entrega-seleccion" id="entrega-seleccion" hidden>
+            <p class="sim-entrega-texto" id="entrega-texto"></p>
+            <p>Estado actual: <strong id="entrega-actual"></strong></p>
+            <div class="sim-botones" role="group" aria-label="Nuevo estado de entrega">
+              <button type="button" class="sim-boton" data-estado="ENTREGADO">Entregado</button>
+              <button type="button" class="sim-boton" data-estado="LEIDO">Leído</button>
+              <button type="button" class="sim-boton sim-boton-peligro" data-estado="FALLIDO">Falló</button>
+            </div>
+          </div>
+          <button type="button" class="sim-boton-texto" id="marcar-leidos" disabled>Abrir el chat en el teléfono (marcar todo como leído)</button>
+          <p class="sim-error" id="error-entrega" role="alert" hidden></p>
+        </section>
+
+        <section class="tarjeta sim-atajos" aria-labelledby="titulo-atajos">
+          <h2 id="titulo-atajos">Escenarios rápidos</h2>
+          <p class="sim-nota">Llenan el mensaje; revísalo y envíalo.</p>
+          <div class="sim-atajos-lista" id="lista-atajos"></div>
+          <button type="button" class="sim-boton-texto" id="reentregar" disabled>Reentregar el último mensaje (mismo id de WhatsApp)</button>
+          <p class="sim-nota" id="resultado-reentrega" aria-live="polite"></p>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <script src="/app/js/simulador.js" type="module"></script>
+</body>
+</html>

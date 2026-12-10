@@ -37,6 +37,14 @@ export class RepositorioMensajeriaMemoria {
     return copiar(this.conversaciones.get(id)) ?? null;
   }
 
+  /** EQ-130 (simulador): todas las conversaciones del aspirante, abiertas y cerradas, de la más antigua a la más reciente. */
+  async listarPorAspirante(aspiranteId) {
+    return [...this.conversaciones.values()]
+      .filter((c) => c.aspiranteId === aspiranteId)
+      .sort((a, b) => new Date(a.creadaEn) - new Date(b.creadaEn))
+      .map(copiar);
+  }
+
   async listarPorColaborador(colaboradorId) {
     return [...this.conversaciones.values()]
       .filter((c) => c.colaboradorId === colaboradorId)
