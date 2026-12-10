@@ -99,6 +99,29 @@ export function correoReasignacionPorBaja(evento, receptor, { urlSira = "http://
   });
 }
 
+/**
+ * Correo de aviso para el colaborador cuando un administrador reactiva su cuenta (HU7).
+ * @param {Object} evento - Evento `colaboradores.reactivacion.confirmada`.
+ * @param {{ urlSira?: string }} [opciones]
+ */
+export function correoReactivacionColaborador(evento, { urlSira = "http://localhost:3000" } = {}) {
+  const nombre = evento.nombreCompleto || "colaborador";
+  const carreras = evento.carrerasAsignadas ?? [];
+  const datos = [["Campus", evento.campus]];
+  if (carreras.length > 0) datos.push(["Carreras asignadas", carreras.join(", ")]);
+  return armarCorreo({
+    para: evento.correoInstitucional,
+    asunto: "SIRA: tu cuenta de colaborador fue reactivada",
+    saludo: `Hola, ${nombre}:`,
+    parrafos: [
+      "Un administrador reactivó tu acceso como colaborador en SIRA.",
+      "Ya puedes iniciar sesión nuevamente con tu ID institucional y la contraseña de tu cuenta institucional.",
+    ],
+    datos,
+    enlace: { texto: "Acceso a SIRA:", url: urlSira },
+  });
+}
+
 
 const MOTIVOS_ALERTA_CORREO = Object.freeze({
   SOLICITUD_HUMANA: "Solicitud de atención humana",

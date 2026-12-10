@@ -1,0 +1,5 @@
+﻿services:
+  backend:
+    environment:
+      WHATSAPP_MOCK_ENABLED: "true"
+      SIRA_RELOJ_CONTROLABLE: "true"

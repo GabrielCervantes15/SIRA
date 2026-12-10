@@ -10,6 +10,7 @@ import {
 import { inicialesUsuario } from '../js/usuario.js';
 import { iniciarListadoColaboradores, recargarListado } from './listado-colaboradores.js';
 import { iniciarBaja } from './baja.js';
+import { iniciarReactivacion } from './reactivar.js';
 
 const $ = (id) => document.getElementById(id);
 const estado = {
@@ -420,7 +421,16 @@ async function iniciar() {
     return;
   }
   const baja = iniciarBaja({ solicitar, alConfirmar: recargarListado });
-  iniciarListadoColaboradores({ esAdministrador: true, alInactivar: baja.abrir });
+  const reactivacion = iniciarReactivacion({
+    solicitar,
+    obtenerCarrerasCampus: (campus) => estado.catalogo[campus] || [],
+    alConfirmar: recargarListado,
+  });
+  iniciarListadoColaboradores({
+    esAdministrador: true,
+    alInactivar: baja.abrir,
+    alReactivar: reactivacion.abrir,
+  });
   $('abrir-registro').addEventListener('click', abrirModal);
   $('cerrar-registro').addEventListener('click', cerrarModal);
   document.querySelectorAll('[data-cancelar]').forEach((b) => b.addEventListener('click', cerrarModal));

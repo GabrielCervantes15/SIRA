@@ -9,6 +9,7 @@ import { crearServicioCorreoSimulado } from "./servicio-correo-simulado.js";
 import { crearServicioCorreoSmtp } from "./servicio-correo-smtp.js";
 import { crearConsumidorRegistroConfirmado, PATRON_REGISTRO_CONFIRMADO } from "./consumidor-registro.js";
 import { crearConsumidorBajaConfirmada, PATRON_BAJA_CONFIRMADA } from "./consumidor-baja.js";
+import { crearConsumidorReactivacionConfirmada, PATRON_REACTIVACION_CONFIRMADA } from "./consumidor-reactivacion.js";
 import { crearConsumidorAlertaCreada, PATRON_ALERTA_CREADA } from "./consumidor-alerta.js";
 
 /**
@@ -38,6 +39,7 @@ export function crearModuloNotificaciones({ bus, servicioCorreo, opcionesConsumi
   const correo = servicioCorreo || crearServicioCorreoDesdeEntorno();
   const consumidorRegistro = crearConsumidorRegistroConfirmado({ bus, servicioCorreo: correo, ...opcionesConsumidor });
   const consumidorBaja = crearConsumidorBajaConfirmada({ bus, servicioCorreo: correo, ...opcionesConsumidor });
+  const consumidorReactivacion = crearConsumidorReactivacionConfirmada({ bus, servicioCorreo: correo, ...opcionesConsumidor });
   const consumidorAlerta = crearConsumidorAlertaCreada({
     bus, servicioCorreo: correo, resolverColaborador, obtenerAspirante, ...opcionesConsumidor,
   });
@@ -45,8 +47,14 @@ export function crearModuloNotificaciones({ bus, servicioCorreo, opcionesConsumi
     servicioCorreo: correo,
     consumidorRegistro,
     consumidorBaja,
+    consumidorReactivacion,
     consumidorAlerta,
-    detener: () => { consumidorRegistro.detener(); consumidorBaja.detener(); consumidorAlerta.detener(); },
+    detener: () => {
+      consumidorRegistro.detener();
+      consumidorBaja.detener();
+      consumidorReactivacion.detener();
+      consumidorAlerta.detener();
+    },
   };
 }
 
@@ -54,7 +62,14 @@ export {
   crearServicioCorreoSimulado, crearServicioCorreoSmtp,
   crearConsumidorRegistroConfirmado, PATRON_REGISTRO_CONFIRMADO,
   crearConsumidorBajaConfirmada, PATRON_BAJA_CONFIRMADA,
+  crearConsumidorReactivacionConfirmada, PATRON_REACTIVACION_CONFIRMADA,
   crearConsumidorAlertaCreada, PATRON_ALERTA_CREADA,
 };
-export { correoBienvenidaColaborador, correoReasignacionPorBaja, correoNuevaAlertaColaborador, armarCorreo } from "./plantillas.js";
+export {
+  correoBienvenidaColaborador,
+  correoReasignacionPorBaja,
+  correoReactivacionColaborador,
+  correoNuevaAlertaColaborador,
+  armarCorreo,
+} from "./plantillas.js";
 export { enviarConReintentos } from "./cola-envio.js";

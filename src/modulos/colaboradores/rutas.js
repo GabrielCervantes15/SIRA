@@ -52,6 +52,13 @@ export function crearEnrutadorColaboradores({ controlador }) {
       return true;
     }
 
+    // HU7: reactivación manual de un colaborador inactivo.
+    const reactivar = ruta.match(/^\/([^/]+)\/reactivar$/);
+    if (reactivar && req.method === "POST") {
+      await controlador.reactivar(req, res, contexto, reactivar[1]);
+      return true;
+    }
+
     // EQ-70: transferir manualmente un expediente de otro campus.
     if (ruta === "/transferencias-manuales" && req.method === "POST") {
       await controlador.transferirManual(req, res, contexto);

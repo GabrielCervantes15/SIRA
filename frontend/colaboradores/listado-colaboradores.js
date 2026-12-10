@@ -200,7 +200,7 @@ function tarjeta(c, indice) {
     }
     filaCasosEspeciales.append(etiquetaSwitch);
 
-    const boton = crearElemento('button', 'boton-inactivar');
+    const boton = crearElemento('button', c.activo ? 'boton-inactivar' : 'boton-inactivar boton-reactivar');
     boton.type = 'button';
     const marca = c.activo ? '<path d="M17 8l5 5M22 8l-5 5" stroke="currentColor" stroke-width="2"/>' : '<path d="M19.5 7v8M15.5 11h8" stroke="currentColor" stroke-width="2"/>';
     boton.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="9" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6" fill="none" stroke="currentColor" stroke-width="2"/>${marca}</svg>`;

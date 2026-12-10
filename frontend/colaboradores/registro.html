@@ -58,7 +58,6 @@
       </div>
       <p id="estado-casos-especiales" class="registro-mensaje aviso-casos-especiales" role="status" aria-live="polite" hidden></p>
       <div class="cuadricula-colaboradores" id="cuadricula-colaboradores" aria-live="polite"></div>
-      <p class="pie-tablero" id="pie-tablero">Nombre, correo y teléfono provienen del directorio institucional (simulado en este sprint).</p>
     </section>
   </main>
 
@@ -203,6 +202,32 @@
       <div class="acciones-modal acciones-baja">
         <button type="button" class="btn-volver" id="baja-cancelar">Cancelar</button>
         <button type="button" class="btn-baja" id="baja-confirmar" disabled>Dar de baja</button>
+      </div>
+    </section>
+  </div>
+  <!-- HU7 · Reactivación de colaborador -->
+  <div class="capa-modal" id="capa-reactivar" hidden>
+    <section class="modal-registro modal-baja modal-reactivar" role="dialog" aria-modal="true" aria-labelledby="reactivar-titulo">
+      <div class="modal-cabecera"><h2 id="reactivar-titulo">Reactivación de colaborador</h2><button type="button" id="cerrar-reactivar" aria-label="Cerrar">×</button></div>
+      <div class="panel-baja">
+        <p id="reactivar-estado" class="registro-mensaje" role="status" hidden></p>
+        <section aria-labelledby="reactivar-info-titulo">
+          <h3 class="baja-seccion" id="reactivar-info-titulo">Información actual:</h3>
+          <dl class="baja-info">
+            <div><dt>Campus:</dt><dd id="reactivar-campus">—</dd></div>
+            <div><dt>Periodo de baja:</dt><dd id="reactivar-periodo">—</dd></div>
+            <div><dt>Estado actual:</dt><dd>Inactivo</dd></div>
+          </dl>
+        </section>
+        <section class="reactivar-carreras" aria-labelledby="reactivar-carreras-titulo">
+          <h3 class="baja-seccion" id="reactivar-carreras-titulo">Carreras asignadas (opcional):</h3>
+          <p class="texto-instruccion">Al reactivar al colaborador recuperará su acceso a SIRA y podrá recibir futuras asignaciones. Los aspirantes reasignados durante su baja permanecerán con los colaboradores que los atienden actualmente.</p>
+          <div id="reactivar-carreras" class="lista-carreras" role="group" aria-label="Carreras disponibles para el campus"></div>
+        </section>
+      </div>
+      <div class="acciones-modal acciones-baja">
+        <button type="button" class="btn-volver" id="reactivar-cancelar">Cancelar</button>
+        <button type="button" class="btn-principal" id="reactivar-confirmar">Reactivar</button>
       </div>
     </section>
   </div>

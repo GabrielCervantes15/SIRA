@@ -111,6 +111,24 @@ export class RepositorioColaboradoresMemoria {
   }
 
   /**
+   * Reactiva a un colaborador inactivo (HU7): lo marca activo, limpia el periodo de baja
+   * y opcionalmente asigna carreras elegibles de su campus sin tocar la cartera transferida.
+   * @param {{ idInstitucional: string, carreras?: string[] }} params
+   * @returns {Promise<boolean>} false si no existe, no es colaborador o ya está activo.
+   */
+  async aplicarReactivacion({ idInstitucional, carreras = [] }) {
+    const colaborador = this.colaboradores.get(String(idInstitucional ?? "").trim());
+    if (!colaborador || colaborador.rol !== "colaborador" || colaborador.estado !== "inactivo") return false;
+    colaborador.estado = "activo";
+    colaborador.bajaDesde = null;
+    colaborador.bajaHasta = null;
+    if (Array.isArray(carreras) && carreras.length > 0) {
+      colaborador.carreras = [...new Set([...colaborador.carreras, ...carreras])];
+    }
+    return true;
+  }
+
+  /**
    * @param {import('../dominio/repositorio-colaboradores.js').RegistroTransferencia[]} registros
    */
   async registrarTransferencias(registros = []) {

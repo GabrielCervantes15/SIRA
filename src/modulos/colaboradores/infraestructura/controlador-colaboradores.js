@@ -83,6 +83,7 @@ export class ColaboradoresControlador {
     transferirAspiranteManual,
     previsualizarBaja,
     confirmarBaja,
+    confirmarReactivacion,
   }) {
     this.consultarColaborador = consultarColaborador;
     this.listarColaboradores = listarColaboradores;
@@ -92,6 +93,7 @@ export class ColaboradoresControlador {
     this.transferirAspiranteManual = transferirAspiranteManual;
     this.previsualizarBaja = previsualizarBaja;
     this.confirmarBaja = confirmarBaja;
+    this.confirmarReactivacion = confirmarReactivacion;
   }
 
   // EQ-55: consulta de perfil.
@@ -210,6 +212,20 @@ export class ColaboradoresControlador {
       return responder(res, 200, resultado);
     } catch (error) {
       return responderError(res, error, "No se pudo dar de baja al colaborador.");
+    }
+  }
+
+  // HU7: reactivar a un colaborador inactivo.
+  async reactivar(req, res, contexto = {}, idCrudo) {
+    try {
+      const cuerpo = await leerCuerpoJson(req);
+      const resultado = await this.confirmarReactivacion.ejecutar(
+        { ...cuerpo, idInstitucional: decodificarId(idCrudo) },
+        { administradorId: contexto.usuario?.idInstitucional ?? null }
+      );
+      return responder(res, 200, resultado);
+    } catch (error) {
+      return responderError(res, error, "No se pudo reactivar al colaborador.");
     }
   }
 

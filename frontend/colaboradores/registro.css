@@ -55,7 +55,10 @@ input:focus-visible + .pista-muestra { outline: 3px solid #ffd158; outline-offse
 .detalles-muestra p span { color: #656565; }
 .contacto-muestra { padding-top: 7px; font-size: 11px; display: grid; gap: 4px; }
 .contacto-muestra .correo-ficticio { color: #175b9d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tarjeta-colaborador.inactivo { opacity: .62; }
+.tarjeta-colaborador.inactivo { background: #f8f9fb; }
+.tarjeta-colaborador.inactivo > .superior-tarjeta,
+.tarjeta-colaborador.inactivo > .fila-casos-especiales,
+.tarjeta-colaborador.inactivo > .inferior-tarjeta .contacto-muestra { opacity: .62; }
 .cuadricula-vacia { grid-column: 1/-1; padding: 50px 10px; text-align: center; color: #777; }
 .pie-tablero { padding: 5px 20px 15px; font-size: 11px; color: #677381; margin: 0; }
 
@@ -199,6 +202,8 @@ a.correo-ficticio { text-decoration: underline; }
 .baja-receptor-carreras li b { font-variant-numeric: tabular-nums; }
 .acciones-baja { margin: 0; justify-content: flex-start; }
 .btn-baja { background: #1d1f22; color: #fff; }
+.reactivar-carreras { border-top: 1px solid #e4e4e4; margin-top: 10px; padding-top: 2px; }
+.modal-reactivar .lista-carreras { max-height: 220px; }
 @media(max-width: 570px) {
   .baja-receptor { grid-template-columns: 44px 1fr; }
   .baja-receptor-carreras { grid-column: 1 / -1; }

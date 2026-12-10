@@ -8,6 +8,7 @@ import { randomBytes } from "node:crypto";
 
 export const EXCHANGE_EVENTOS = "crm.eventos";
 export const EVENTO_BAJA_CONFIRMADA = "colaboradores.baja.confirmada";
+export const EVENTO_REACTIVACION_CONFIRMADA = "colaboradores.reactivacion.confirmada";
 export const VERSION_EVENTO = 1;
 
 const FECHA_ISO =
@@ -136,6 +137,76 @@ export function validarEventoBajaConfirmada(evento) {
         errores.push(`receptores[${idx}].carrerasRecibidas debe ser un arreglo.`);
       }
     }
+  }
+
+  return { valido: errores.length === 0, errores };
+}
+
+/**
+ * Construye un evento `colaboradores.reactivacion.confirmada` al reactivar a un colaborador (HU7).
+ *
+ * @param {Object} datos
+ * @param {string} [datos.eventId]
+ * @param {string} datos.colaboradorId
+ * @param {string|null} [datos.nombreCompleto]
+ * @param {string|null} [datos.correoInstitucional]
+ * @param {string} datos.campus
+ * @param {string[]} [datos.carrerasAsignadas]
+ * @param {{ indefinida: boolean, desde: string|null, hasta: string|null }|null} [datos.bajaAnterior]
+ * @param {string|null} [datos.realizadoPor]
+ * @param {string} datos.fechaConfirmacion
+ */
+export function crearEventoReactivacionConfirmada(datos = {}) {
+  return {
+    eventId: datos.eventId ?? `evt-reactivar-${randomBytes(6).toString("hex")}`,
+    tipo: EVENTO_REACTIVACION_CONFIRMADA,
+    colaboradorId: datos.colaboradorId,
+    nombreCompleto: datos.nombreCompleto ?? null,
+    correoInstitucional: datos.correoInstitucional ?? null,
+    campus: datos.campus,
+    carrerasAsignadas: Array.isArray(datos.carrerasAsignadas) ? [...datos.carrerasAsignadas] : [],
+    bajaAnterior: datos.bajaAnterior
+      ? {
+          indefinida: Boolean(datos.bajaAnterior.indefinida ?? datos.bajaAnterior.indefinido),
+          desde: datos.bajaAnterior.desde ?? null,
+          hasta: datos.bajaAnterior.hasta ?? null,
+        }
+      : null,
+    realizadoPor: datos.realizadoPor ?? null,
+    fechaConfirmacion: datos.fechaConfirmacion,
+  };
+}
+
+/**
+ * Valida la estructura e integridad de un evento `colaboradores.reactivacion.confirmada`.
+ *
+ * @param {unknown} evento
+ * @returns {{ valido: boolean, errores: string[] }}
+ */
+export function validarEventoReactivacionConfirmada(evento) {
+  if (evento === null || typeof evento !== "object" || Array.isArray(evento)) {
+    return { valido: false, errores: ["El evento debe ser un objeto."] };
+  }
+
+  const errores = [];
+
+  if (!esTextoNoVacio(evento.eventId)) {
+    errores.push("eventId es obligatorio.");
+  }
+  if (evento.tipo !== EVENTO_REACTIVACION_CONFIRMADA) {
+    errores.push(`tipo debe ser ${EVENTO_REACTIVACION_CONFIRMADA}.`);
+  }
+  if (!esTextoNoVacio(evento.colaboradorId)) {
+    errores.push("colaboradorId es obligatorio.");
+  }
+  if (!esTextoNoVacio(evento.campus)) {
+    errores.push("campus es obligatorio.");
+  }
+  if (!esFechaIso(evento.fechaConfirmacion)) {
+    errores.push("fechaConfirmacion debe ser una fecha ISO 8601.");
+  }
+  if (!Array.isArray(evento.carrerasAsignadas)) {
+    errores.push("carrerasAsignadas debe ser un arreglo.");
   }
 
   return { valido: errores.length === 0, errores };

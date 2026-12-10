@@ -182,6 +182,35 @@ export class RepositorioColaboradoresPostgres {
   }
 
   /**
+   * Reactiva a un colaborador inactivo (HU7): pasa a activo, limpia baja_desde/baja_hasta
+   * y opcionalmente registra carreras elegibles de su campus sin revertir aspirantes transferidos.
+   * @param {{ idInstitucional: string, carreras?: string[] }} params
+   * @returns {Promise<boolean>} false si no estaba inactivo.
+   */
+  async aplicarReactivacion({ idInstitucional, carreras = [] }) {
+    const { rows } = await this.db.query(
+      `UPDATE usuarios.usuario
+       SET estado = 'activo', baja_desde = NULL, baja_hasta = NULL, updated_at = now()
+       WHERE id_directorio = $1 AND rol = 'colaborador' AND estado = 'inactivo'
+       RETURNING id;`,
+      [String(idInstitucional ?? "").trim()]
+    );
+    if (rows.length === 0) return false;
+    if (Array.isArray(carreras) && carreras.length > 0) {
+      const carrerasIds = await Promise.all(carreras.map((c) => this.catalogoIds.idCarrera(c)));
+      if (carrerasIds.length > 0) {
+        await this.db.query(
+          `INSERT INTO usuarios.colaborador_carrera (usuario_id, carrera_id)
+           SELECT $1, unnest($2::smallint[])
+           ON CONFLICT DO NOTHING;`,
+          [rows[0].id, carrerasIds]
+        );
+      }
+    }
+    return true;
+  }
+
+  /**
    * Inserta en usuarios.bitacora_transferencia. Los colaboradores se guardan por su
    * UUID interno (se resuelven por id_directorio dentro de la misma consulta).
    *
