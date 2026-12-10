@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { crearProveedorAutenticacionSimulado, ErrorAutenticacion } from './modulos/autenticacion/index.js';
 import { crearModuloConocimiento } from './modulos/conocimiento/index.js';
+import { crearModuloMetricas } from './modulos/metricas/index.js';
 import { crearModuloMonitoreo } from './modulos/monitoreo/index.js';
 import {
   crearModuloMensajes,
@@ -241,6 +242,13 @@ export function crearServidor(opciones = {}) {
   });
   moduloMonitoreo = opciones.moduloMonitoreo || crearModuloMonitoreo({
     obtenerCatalogoPreparatorias: () => moduloConocimiento.catalogoPreparatorias.listarNombresPreparatorias(),
+  });
+  // HU 11 (EQ-186 / EQ-187): Métricas agregadas (consume exclusivamente moduloMonitoreo.metricas).
+  const moduloMetricas = opciones.moduloMetricas || crearModuloMetricas({
+    repositorioCupos: opciones.repositorioCuposMetricas,
+    datosSemillaCupos: opciones.datosSemillaCuposMetricas,
+    obtenerResumenAgregado: (filtros) => moduloMonitoreo.metricas.obtenerResumenAgregado(filtros),
+    reloj: obtenerFechaReloj,
   });
   // EQ-62/EQ-63: adaptadores TEMPORALES hasta integrar EQ-55 y EQ-57.
   const aspirantesDemo = leerJson(path.join(ROOT, 'datos-semilla/aspirantes.json'), { aspirantes: [] }).aspirantes;
@@ -737,6 +745,25 @@ export function crearServidor(opciones = {}) {
         });
       }
 
+      // HU 11 (EQ-187): Métricas agregadas, exclusivo de administrador.
+      if (/^\/api\/(?:v1\/)?metricas(?:\/|$)/.test(url.pathname)) {
+        const sesion = obtenerSesion(req);
+        const acceso = verificarAccesoRol(sesion, ['administrador']);
+        if (acceso) {
+          return responderJson(res, acceso.status, {
+            codigo: acceso.codigo,
+            mensaje: acceso.mensaje,
+          });
+        }
+
+        if (await moduloMetricas.enrutador(req, res, { usuario: sesion.usuario })) return;
+
+        return responderJson(res, 404, {
+          codigo: 'NO_ENCONTRADO',
+          mensaje: 'Recurso de métricas no encontrado.',
+        });
+      }
+
       // HU4-7 (EQ-133): API del chat. Solo colaboradores; el acceso por cartera lo valida el módulo.
       if (/^\/api\/(?:v1\/)?chat(?:\/|$)/.test(url.pathname)) {
         const sesion = obtenerSesion(req);
@@ -1089,6 +1116,7 @@ export function crearServidor(opciones = {}) {
   servidor.modulos = {
     monitoreo: moduloMonitoreo,
     conocimiento: moduloConocimiento,
+    metricas: moduloMetricas,
     colaboradores: moduloColaboradores,
     notificaciones: moduloNotificaciones,
     mensajes: moduloMensajes,

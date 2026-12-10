@@ -1,5 +1,5 @@
 /**
- * Módulo de Negocio: Métricas (HU 11 · EQ-186).
+ * Módulo de Negocio: Métricas (HU 11 · EQ-186 y EQ-187).
  *
  * Dueño exclusivo del esquema `metricas` (ADR-001). Para los conteos agregados de aspirantes
  * consume exclusivamente la interfaz pública `moduloMonitoreo.metricas`.
@@ -11,8 +11,11 @@ import {
   validarFiltrosMetricas,
   validarOfertaCupo,
 } from "./dominio/validaciones-metricas.js";
+import { ObtenerConteosMetricasCasoUso } from "./aplicacion/obtener-conteos.caso-uso.js";
 import { RepositorioCuposMemoria } from "./infraestructura/repositorio-cupos-memoria.js";
 import { RepositorioCuposPostgres } from "./infraestructura/repositorio-cupos-postgres.js";
+import { ControladorMetricas } from "./infraestructura/controlador-metricas.js";
+import { crearEnrutadorMetricas } from "./rutas.js";
 
 const RESUMEN_VACIO = Object.freeze({
   total: 0,
@@ -57,12 +60,27 @@ export function crearModuloMetricas(opciones = {}) {
         catalogos: { periodos: [], campus: [], carreras: [], colaboradores: [] },
       });
 
+  const obtenerConteosCasoUso = new ObtenerConteosMetricasCasoUso({
+    obtenerResumenAgregado,
+    repositorioCupos,
+    reloj: opciones.reloj,
+  });
+
+  const controlador = new ControladorMetricas({
+    obtenerConteosCasoUso,
+  });
+
+  const enrutador = crearEnrutadorMetricas({ controlador });
+
   return {
     repositorioCupos,
     obtenerResumenAgregado,
     obtenerCupoAgregado: (filtros) => repositorioCupos.obtenerCupoAgregado(filtros),
     listarOfertas: (filtros) => repositorioCupos.listarOfertas(filtros),
     obtenerPeriodoVigente: () => repositorioCupos.obtenerPeriodoVigente(),
+    obtenerConteosCasoUso,
+    controlador,
+    enrutador,
   };
 }
 
@@ -72,6 +90,9 @@ export {
   VALOR_SIN_ASIGNAR,
   validarFiltrosMetricas,
   validarOfertaCupo,
+  ObtenerConteosMetricasCasoUso,
   RepositorioCuposMemoria,
   RepositorioCuposPostgres,
+  ControladorMetricas,
+  crearEnrutadorMetricas,
 };
