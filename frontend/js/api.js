@@ -92,6 +92,8 @@ export const api = {
   alertas: {
     listar: (params = {}) => pedir("/api/v1/alertas", params),
     contador: () => pedir("/api/v1/alertas/contador"),
+    // EQ-170: descarte con confirmación explícita (EQ-167/EQ-168).
+    descartar: (id) => pedir(`/api/v1/alertas/${encodeURIComponent(id)}/descartar`, {}, { method: "POST", body: { confirmado: true } }),
   },
   // HU 9 (EQ-109, EQ-110): configuración de envío, solo administrador.
   // HU 8 (EQ-98, EQ-99): catálogo de mensajes predefinidos de la IA.

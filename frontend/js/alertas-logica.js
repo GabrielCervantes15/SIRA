@@ -67,3 +67,22 @@ export function idsNuevos(anteriores, nuevas) {
 export function textoMasPendientes(mostradas, total) {
   return total > mostradas ? `Mostrando ${mostradas} de ${total} alertas.` : "";
 }
+
+/** EQ-170: opciones del menú de cada alerta, en este orden. */
+export const OPCIONES_MENU_ALERTA = Object.freeze([
+  Object.freeze({ accion: "conversacion", texto: "Abrir conversación" }),
+  Object.freeze({ accion: "expediente", texto: "Ver expediente" }),
+  Object.freeze({ accion: "descartar", texto: "Descartar alerta", peligro: true }),
+]);
+
+/** Texto del diálogo de confirmación (RN-HU5-16: descartar es definitivo y explícito). */
+export function textoConfirmacionDescarte(nombre) {
+  return `¿Descartar la alerta de ${nombre || "este aspirante"}? No volverá a aparecer, aunque siga sin responder, y quedará registrada en su historial.`;
+}
+
+/** Mensaje cuando el servidor no permite descartar. */
+export function mensajeErrorDescarte(error) {
+  if (error?.estado === 409) return "Esta alerta ya fue atendida o descartada.";
+  if (error?.estado === 404) return "La alerta ya no está en tu cartera.";
+  return "No se pudo descartar la alerta. Inténtalo de nuevo.";
+}

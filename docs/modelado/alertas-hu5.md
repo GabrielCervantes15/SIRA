@@ -2,7 +2,7 @@
 
 **Reglas de origen:** `docs/EQ-161_HU5-1_definicion_funcional.md` (EQ-161), propuesta operativa del equipo.
 **Migración:** `docker/postgres/migrations/12_alertas.sql`. Usa el número 12 porque ya hay dos migraciones 11.
-**Código:** `src/modulos/alertas/`, con el dominio, un repositorio en memoria y otro en PostgreSQL, el cierre automático (EQ-166), los endpoints (EQ-167) el consumidor de eventos de HU 4 (EQ-164) la detección de inactividad (EQ-165) y el panel de la pantalla principal (EQ-169).
+**Código:** `src/modulos/alertas/`, con el dominio, un repositorio en memoria y otro en PostgreSQL, el cierre automático (EQ-166), los endpoints (EQ-167) el consumidor de eventos de HU 4 (EQ-164) la detección de inactividad (EQ-165) el panel de la pantalla principal (EQ-169), y el descarte definitivo con su menú (EQ-168 y EQ-170).
 
 El desglose original decía «pendiente, atendida, descartada, eliminada». EQ-161 cambió «eliminada» por **cerrada automáticamente**: la alerta no se borra al aceptar o rechazar al aspirante, se cierra y conserva su trazabilidad.
 
@@ -182,8 +182,23 @@ El panel está en la columna izquierda de **Aspirantes**, debajo de «Mensajes a
   Cuando exista el SSE, basta con llamar a `refrescar()` al recibir el evento.
 - **Alertas de demostración:** con `SIRA_ALERTAS_DEMO=true` en `.env` (nunca en producción), al arrancar se crean hasta 4 alertas por colaborador con aspirantes en trámite: dos solicitudes humanas (una combinada con contingencia), una contingencia y una inactividad. Sirven para revisar el panel en localhost sin WhatsApp real.
 
-## 9. Lo que queda para los siguientes tickets
+## 9. Descarte definitivo y menú de cada alerta (EQ-168 · HU5-8 y EQ-170 · HU5-10)
+
+**Descarte definitivo (EQ-168).** `POST /api/v1/alertas/:id/descartar` deja la alerta `DESCARTADA`. Después, `aplicacion/archivar-descarte.js`:
+- **Línea de tiempo:** registra en el expediente el evento `ALERTA_DESCARTADA` con el título «Alerta descartada», el motivo, quién y cuándo. En `metadatos` guarda el id de la alerta, sus motivos, las fechas y la conversación. La alerta no se borra.
+- **Bus:** publica `alertas.alerta.descartada` para el canal en tiempo real de HU 4 (EQ-139).
+- **Respuesta:** incluye `archivadoEnHistorial`. Si el historial falla, el descarte se mantiene y el error se registra.
+- **Definitivo:** la llave de la alerta impide que la misma ocurrencia reaparezca, ya sea por una reentrega del bus o por otra ejecución de la tarea de inactividad, aunque el aspirante siga sin escribir. Solo un episodio nuevo (otro mensaje y 7 días más) crea otra alerta.
+- **PostgreSQL:** la migración `13_historial_alerta_descartada.sql` agrega `ALERTA_DESCARTADA` a los tipos de `aspirantes.historial_eventos`. Se puede volver a ejecutar, y se probó con las 14 migraciones en orden.
+
+**Menú de cada alerta (EQ-170).** Es el botón **⋯** de cada tarjeta del panel, con tres opciones:
+- **Abrir conversación:** abre el expediente en la pestaña Chat.
+- **Ver expediente:** abre el expediente en la pestaña Contacto.
+- **Descartar alerta:** pide confirmación en un diálogo modal («¿Descartar la alerta de …? No volverá a aparecer…»). Al confirmar, la alerta sale de la lista y del contador. Si el expediente de ese aspirante está abierto en Actividades, el descarte aparece al momento.
+
+Si el servidor responde 409 o 404, el panel avisa («Esta alerta ya fue atendida o descartada.») y actualiza la lista. El menú se usa con teclado (flechas y Escape) y se cierra al dar clic fuera.
+
+## 10. Lo que queda para los siguientes tickets
 
 - **EQ-137 (bot):** publicar `mensajeria.contingencia_bot_registrada` con los datos de la sección 6 para que se creen las alertas de contingencia.
-- **EQ-168:** registrar el descarte en la línea de tiempo del expediente (HU 3).
 - **Sin decidir (EQ-161 §3.1):** el destino de las alertas de contingencia e inactividad cuando el aspirante no tiene colaborador asignado. El modelo ya soporta la bandeja por campus.

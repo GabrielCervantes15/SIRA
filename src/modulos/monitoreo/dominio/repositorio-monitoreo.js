@@ -46,8 +46,9 @@
  * @typedef {Object} EventoHistorial
  * @property {string} id
  * @property {string} aspiranteId
- * @property {"MENSAJE_ENVIADO"|"CONSTANCIA_ENTREGADA"|"CAMBIO_ESTADO"|"RECHAZO_SOLICITUD"|"NOTA_SEGUIMIENTO"|"MENSAJE_AUTOMATICO"} tipoEvento
+ * @property {"MENSAJE_ENVIADO"|"CONSTANCIA_ENTREGADA"|"CAMBIO_ESTADO"|"RECHAZO_SOLICITUD"|"NOTA_SEGUIMIENTO"|"MENSAJE_AUTOMATICO"|"ALERTA_DESCARTADA"} tipoEvento
  *   MENSAJE_AUTOMATICO: envío del lote de HU1, enviado o no enviado (EQ-87); `metadatos` lleva canal, lote y envío.
+ *   ALERTA_DESCARTADA: el colaborador descartó una alerta de HU 5 (EQ-168); `metadatos` lleva alerta, motivo y fechas.
  * @property {string} titulo
  * @property {string|null} [detalle]
  * @property {string|null} [motivoRechazo]
