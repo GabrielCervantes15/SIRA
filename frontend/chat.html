@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chat · SIRA</title>
+  <link rel="stylesheet" href="/app/css/estilos.css">
+  <link rel="stylesheet" href="/app/css/chat.css">
+</head>
+<body class="pagina-chat">
+  <!-- HU4-15/16/17 (EQ-141, EQ-142, EQ-143): chat del colaborador (Figma «Chat pantalla completa»). Lo llena js/chat.js. -->
+  <header class="barra-superior">
+    <nav class="menu-principal" aria-label="Principal">
+      <a href="/app" id="nav-aspirantes">Aspirantes</a>
+      <a href="/app/colaboradores/listado.html" id="nav-colaboradores">Colaboradores</a>
+      <a href="/app?vista=mensajes" id="nav-mensajes">Mensajes</a>
+    </nav>
+    <div class="usuario" id="usuario">
+      <span class="avatar" id="avatar-usuario" aria-hidden="true"></span>
+      <span id="nombre-usuario">Cargando…</span>
+      <button type="button" class="boton" id="cerrar-sesion">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main class="chat" id="chat">
+    <p class="chat-aviso" id="chat-aviso" role="alert" hidden></p>
+
+    <!-- EQ-141: lista de conversaciones -->
+    <aside class="chat-lista-panel" aria-labelledby="titulo-chat">
+      <h1 id="titulo-chat">Chat</h1>
+      <label class="chat-buscador">
+        <span class="sr-only">Buscar aspirante</span>
+        <input type="search" id="buscar" placeholder="Buscar aspirante…" autocomplete="off">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2a8 8 0 0 1 6.32 12.9l5.39 5.4-1.42 1.4-5.39-5.38A8 8 0 1 1 10 2m0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12"/></svg>
+      </label>
+      <div class="chat-filtros" id="filtros" role="group" aria-label="Filtrar conversaciones"></div>
+      <ul class="chat-conversaciones" id="conversaciones" aria-label="Conversaciones" aria-busy="true"></ul>
+      <p class="chat-lista-estado" id="lista-estado" aria-live="polite"></p>
+    </aside>
+
+    <!-- EQ-141/142: panel de la conversación -->
+    <section class="chat-conversacion" id="panel" aria-labelledby="panel-nombre">
+      <div class="chat-vacio" id="panel-vacio">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 3a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4h-4.72l-4.77 2.86A1 1 0 0 1 7 21.14V19H6a4 4 0 0 1-4-3.8V7a4 4 0 0 1 4-4z"/></svg>
+        <p>Selecciona una conversación para verla.</p>
+      </div>
+      <div class="chat-activa" id="panel-activa" hidden>
+        <header class="chat-cabecera">
+          <span class="chat-avatar chat-avatar-grande" id="panel-avatar" aria-hidden="true"></span>
+          <div class="chat-cabecera-datos">
+            <h2 id="panel-nombre"></h2>
+            <p id="panel-detalle"></p>
+          </div>
+          <span class="chat-chip" id="panel-estado"></span>
+          <a class="chat-boton-icono" id="ver-expediente" href="/app" title="Ver expediente del aspirante" aria-label="Ver expediente del aspirante">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7h-2V6.41l-9.29 9.3-1.42-1.42 9.3-9.29H14zM5 5h6v2H5v12h12v-6h2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2"/></svg>
+          </a>
+        </header>
+        <div class="chat-historial" id="historial" role="log" aria-live="polite" aria-label="Mensajes de la conversación">
+          <button type="button" class="chat-cargar-anteriores" id="cargar-anteriores" hidden>Cargar mensajes anteriores</button>
+          <div id="mensajes"></div>
+        </div>
+        <!-- EQ-142: estado de la IA y caja de texto -->
+        <div class="chat-banda" id="banda" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20m0 8a1 1 0 0 0-1 1v5a1 1 0 0 0 2 0v-5a1 1 0 0 0-1-1m0-4a1.25 1.25 0 1 0 0 2.5A1.25 1.25 0 0 0 12 6"/></svg>
+          <span id="banda-texto"></span>
+          <button type="button" class="chat-boton-accion" id="accion-ia" hidden></button>
+        </div>
+        <form class="chat-redactor" id="redactor" novalidate>
+          <label class="sr-only" for="texto">Mensaje para el aspirante</label>
+          <textarea id="texto" rows="1" maxlength="4096" placeholder="Escribe un mensaje…" disabled></textarea>
+          <button type="submit" class="chat-enviar" id="enviar" aria-label="Enviar mensaje" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>
+          </button>
+        </form>
+        <p class="chat-caja-aviso" id="caja-aviso" aria-live="polite"></p>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app/js/chat.js" type="module"></script>
+  <!-- HU4-14 (EQ-140): ícono global del chat con contador y reconexión (solo colaboradores). -->
+  <script src="/app/js/chat-icono.js" type="module"></script>
+</body>
+</html>
