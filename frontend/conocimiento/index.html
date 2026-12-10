@@ -206,6 +206,25 @@
           </div>
         </div>
 
+        <section class="seccion-editor-ficha" id="seccion-documentos-plantel" aria-labelledby="titulo-documentos-plantel">
+          <div class="cabecera-seccion-editor">
+            <h3 id="titulo-documentos-plantel">Documentos del plantel</h3>
+          </div>
+          <p class="ayuda-campo">Catálogo común fijo: activa un tipo para capturar las instrucciones particulares de este plantel. No es posible crear tipos nuevos.</p>
+          <p id="error-seccion-documentos" class="error-campo" role="alert" hidden></p>
+          <div id="editor-documentos-lista"></div>
+        </section>
+
+        <section class="seccion-editor-ficha" id="seccion-tramites-plantel" aria-labelledby="titulo-tramites-plantel">
+          <div class="cabecera-seccion-editor">
+            <h3 id="titulo-tramites-plantel">Trámites del plantel</h3>
+            <button type="button" id="btn-agregar-tramite" class="btn-secundario-conocimiento btn-compacto">＋ Agregar trámite</button>
+          </div>
+          <p class="ayuda-campo">Lista independiente por plantel. Usa las flechas para reordenar; el nombre no puede repetirse dentro del mismo plantel.</p>
+          <p id="error-seccion-tramites" class="error-campo" role="alert" hidden></p>
+          <div id="editor-tramites-lista"></div>
+        </section>
+
         <div class="acciones-modal-conocimiento">
           <button type="button" id="cancelar-modal-preparatoria" class="btn-secundario-conocimiento">Cancelar</button>
           <button type="submit" id="guardar-preparatoria" class="btn-primario-conocimiento">Guardar

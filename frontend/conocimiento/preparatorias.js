@@ -3,6 +3,7 @@
  * Conecta con los endpoints reales administrativos de /api/v1/conocimiento/preparatorias.
  */
 import { inicialesUsuario } from "../js/usuario.js";
+import { crearEditorDocumentosTramites } from "./editor-documentos-tramites.js";
 import {
   inicialesPreparatoria,
   normalizarCctCliente,
@@ -12,6 +13,7 @@ import {
 
 const TAMANO_PAGINA = 10;
 const $ = (id) => document.getElementById(id);
+let editorDocsTramites = null;
 
 const estado = {
   pagina: 1,
@@ -402,6 +404,7 @@ function abrirModalAlta() {
   $("btn-quitar-logo").hidden = true;
   $("estado-archivo-logo").textContent = "Sin logotipo seleccionado.";
   actualizarVistaPreviaLogo({ urlImagen: null, alias: "PR" });
+  editorDocsTramites?.cargar({ documentos: [], tramites: [] });
   abrirModalBase("Agregar preparatoria");
 }
 
@@ -411,9 +414,16 @@ async function abrirModalEdicion(id) {
   mostrarEstadoGeneral();
 
   try {
-    const { preparatoria } = await solicitarJson(
+    const { preparatoria, tiposDocumento } = await solicitarJson(
       `/api/v1/conocimiento/preparatorias/${encodeURIComponent(id)}`
     );
+    if (Array.isArray(tiposDocumento) && tiposDocumento.length > 0) {
+      editorDocsTramites?.establecerTiposDocumento(tiposDocumento);
+    }
+    editorDocsTramites?.cargar({
+      documentos: preparatoria.documentos || [],
+      tramites: preparatoria.tramites || [],
+    });
 
     estado.editandoId = preparatoria.id;
     estado.logoActualExistente = Boolean(preparatoria.logo?.ruta);
@@ -517,12 +527,21 @@ async function manejarGuardarPreparatoria(evento) {
     informacionAdicional: $("campo-info-adicional").value,
   });
 
-  if (!validacion.valido) {
+  const resultadoEditor = editorDocsTramites
+    ? editorDocsTramites.obtenerYValidar()
+    : { valido: true, documentos: [], tramites: [] };
+
+  if (!validacion.valido || !resultadoEditor.valido) {
     mostrarErrorCampo("error-campo-alias", validacion.errores.alias);
     mostrarErrorCampo("error-campo-nombre", validacion.errores.nombreCompleto);
     mostrarErrorCampo("error-campo-cct", validacion.errores.cct);
     return;
   }
+
+  const cuerpoPreparatoria = {
+    ...validacion.datos,
+    documentos: resultadoEditor.documentos,
+  };
 
   estado.guardando = true;
   const botonGuardar = $("guardar-preparatoria");
@@ -538,7 +557,7 @@ async function manejarGuardarPreparatoria(evento) {
         `/api/v1/conocimiento/preparatorias/${encodeURIComponent(estado.editandoId)}`,
         {
           method: "PUT",
-          body: JSON.stringify(validacion.datos),
+          body: JSON.stringify(cuerpoPreparatoria),
         }
       );
     } else {
@@ -546,7 +565,7 @@ async function manejarGuardarPreparatoria(evento) {
         "/api/v1/conocimiento/preparatorias",
         {
           method: "POST",
-          body: JSON.stringify(validacion.datos),
+          body: JSON.stringify(cuerpoPreparatoria),
         }
       );
     }
@@ -555,6 +574,16 @@ async function manejarGuardarPreparatoria(evento) {
     // Si recién se creó la ficha, conservar su ID por si falla la subida de logo.
     if (!eraEdicion && preparatoriaId) {
       estado.editandoId = preparatoriaId;
+    }
+
+    if (preparatoriaId) {
+      await solicitarJson(
+        `/api/v1/conocimiento/preparatorias/${encodeURIComponent(preparatoriaId)}/tramites`,
+        {
+          method: "PUT",
+          body: JSON.stringify({ tramites: resultadoEditor.tramites }),
+        }
+      );
     }
 
     if (estado.archivoLogoPendiente && preparatoriaId) {
@@ -691,6 +720,22 @@ async function iniciar() {
       "error"
     );
     return;
+  }
+
+  editorDocsTramites = crearEditorDocumentosTramites({
+    contenedorDocumentos: $("editor-documentos-lista"),
+    contenedorTramites: $("editor-tramites-lista"),
+    botonAgregarTramite: $("btn-agregar-tramite"),
+    errorDocumentos: $("error-seccion-documentos"),
+    errorTramites: $("error-seccion-tramites"),
+  });
+  try {
+    const { tiposDocumento } = await solicitarJson(
+      "/api/v1/conocimiento/tipos-documento"
+    );
+    editorDocsTramites.establecerTiposDocumento(tiposDocumento || []);
+  } catch (error) {
+    mostrarEstadoGeneral(error.message, "error");
   }
 
   configurarEventos();

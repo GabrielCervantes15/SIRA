@@ -146,3 +146,211 @@ export function inicialesPreparatoria(alias) {
   }
   return `${palabras[0][0] || ""}${palabras[1][0] || ""}`.toUpperCase();
 }
+
+/**
+ * Normaliza texto para comparaciones sin acentos ni distinción de mayúsculas.
+ * @param {unknown} texto
+ * @returns {string}
+ */
+export function normalizarTextoComparacion(texto) {
+  return String(texto ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase();
+}
+
+function limpiarTextoOpcionalCliente(valor, maxLongitud = null) {
+  if (typeof valor !== "string") return null;
+  const limpio = valor.trim();
+  if (!limpio) return null;
+  return maxLongitud ? limpio.slice(0, maxLongitud) : limpio;
+}
+
+/**
+ * Valida la lista de documentos configurados para una preparatoria contra el catálogo fijo.
+ * @param {Array<Record<string, unknown>>} [documentos]
+ * @param {Array<{ id: string, nombre?: string }>} [tiposDocumento]
+ */
+export function validarDocumentosPreparatoriaCliente(
+  documentos = [],
+  tiposDocumento = []
+) {
+  if (!Array.isArray(documentos)) {
+    return {
+      valido: false,
+      codigo: "DOCUMENTOS_INVALIDOS",
+      mensaje: "Los documentos deben proporcionarse como una lista.",
+      errores: [{ indice: 0, mensaje: "Lista de documentos inválida." }],
+      datos: [],
+    };
+  }
+
+  const tiposPermitidos = Array.isArray(tiposDocumento) && tiposDocumento.length > 0
+    ? new Set(tiposDocumento.map((t) => String(t.id)))
+    : null;
+  const tiposVistos = new Set();
+  const errores = [];
+  const datos = [];
+
+  documentos.forEach((doc, indice) => {
+    if (!doc || typeof doc !== "object" || doc.activo === false) {
+      return;
+    }
+
+    const tipoDocumentoId =
+      typeof doc.tipoDocumentoId === "string" ? doc.tipoDocumentoId.trim() : "";
+    const instrucciones =
+      typeof doc.instrucciones === "string" ? doc.instrucciones.trim() : "";
+    const errorItem = {};
+
+    if (!tipoDocumentoId) {
+      errorItem.tipoDocumentoId = "El tipo de documento es obligatorio.";
+    } else if (tiposPermitidos && !tiposPermitidos.has(tipoDocumentoId)) {
+      errorItem.tipoDocumentoId = "El tipo de documento no pertenece al catálogo fijo.";
+    } else if (tiposVistos.has(tipoDocumentoId)) {
+      errorItem.tipoDocumentoId = "Este tipo de documento está repetido.";
+    }
+
+    if (!instrucciones) {
+      errorItem.instrucciones =
+        "Las instrucciones para obtener el documento son obligatorias.";
+    }
+
+    if (Object.keys(errorItem).length > 0) {
+      errores.push({
+        indice,
+        tipoDocumentoId,
+        ...errorItem,
+        mensaje: Object.values(errorItem)[0],
+      });
+      return;
+    }
+
+    tiposVistos.add(tipoDocumentoId);
+    datos.push({
+      tipoDocumentoId,
+      instrucciones,
+      areaResponsable: limpiarTextoOpcionalCliente(doc.areaResponsable, 150),
+      requisitos: limpiarTextoOpcionalCliente(doc.requisitos),
+      enlacePortal: limpiarTextoOpcionalCliente(doc.enlacePortal, 300),
+    });
+  });
+
+  return {
+    valido: errores.length === 0,
+    codigo: errores.length === 0 ? "" : "DOCUMENTO_INVALIDO",
+    mensaje: errores[0]?.mensaje || "",
+    errores,
+    datos,
+  };
+}
+
+/**
+ * Valida los trámites hijos de una preparatoria, evitando vacíos y nombres duplicados.
+ * @param {Array<Record<string, unknown>>} [tramites]
+ */
+export function validarTramitesPreparatoriaCliente(tramites = []) {
+  if (!Array.isArray(tramites)) {
+    return {
+      valido: false,
+      codigo: "TRAMITES_INVALIDOS",
+      mensaje: "Los trámites deben proporcionarse como una lista.",
+      errores: [{ indice: 0, mensaje: "Lista de trámites inválida." }],
+      datos: [],
+    };
+  }
+
+  const nombresVistos = new Set();
+  const errores = [];
+  const datos = [];
+  let codigo = "";
+
+  tramites.forEach((tramite, indice) => {
+    const nombre = typeof tramite?.nombre === "string" ? tramite.nombre.trim() : "";
+    const descripcion =
+      typeof tramite?.descripcion === "string" ? tramite.descripcion.trim() : "";
+    const errorItem = {};
+
+    if (!nombre) {
+      errorItem.nombre = "El nombre del trámite es obligatorio.";
+    } else if (nombre.length > 150) {
+      errorItem.nombre = "El nombre del trámite no puede exceder 150 caracteres.";
+    } else {
+      const clave = normalizarTextoComparacion(nombre);
+      if (nombresVistos.has(clave)) {
+        errorItem.nombre =
+          "Ya existe un trámite con ese nombre en esta preparatoria.";
+        if (!codigo) codigo = "TRAMITE_DUPLICADO";
+      } else {
+        nombresVistos.add(clave);
+      }
+    }
+
+    if (!descripcion) {
+      errorItem.descripcion = "La descripción del trámite es obligatoria.";
+    }
+
+    if (Object.keys(errorItem).length > 0) {
+      if (!codigo) codigo = "TRAMITE_INVALIDO";
+      errores.push({
+        indice,
+        ...errorItem,
+        mensaje: Object.values(errorItem)[0],
+      });
+      return;
+    }
+
+    const idLimpio = typeof tramite?.id === "string" ? tramite.id.trim() : "";
+    datos.push({
+      ...(idLimpio ? { id: idLimpio } : {}),
+      nombre,
+      descripcion,
+      orden: indice + 1,
+    });
+  });
+
+  return {
+    valido: errores.length === 0,
+    codigo,
+    mensaje: errores[0]?.mensaje || "",
+    errores,
+    datos,
+  };
+}
+
+/**
+ * Reordena un trámite hacia arriba o abajo asignando `orden` consecutivo.
+ * @param {Array<Record<string, unknown>>} tramites
+ * @param {number} indice
+ * @param {"subir"|"bajar"|number} direccion
+ */
+export function moverTramiteEnLista(tramites = [], indice, direccion) {
+  if (!Array.isArray(tramites) || tramites.length === 0) return [];
+  const delta =
+    direccion === "subir" || direccion === -1
+      ? -1
+      : direccion === "bajar" || direccion === 1
+        ? 1
+        : 0;
+  const copia = tramites.map((item) => ({ ...item }));
+  const destino = indice + delta;
+
+  if (
+    delta !== 0 &&
+    indice >= 0 &&
+    indice < copia.length &&
+    destino >= 0 &&
+    destino < copia.length
+  ) {
+    const temporal = copia[indice];
+    copia[indice] = copia[destino];
+    copia[destino] = temporal;
+  }
+
+  return copia.map((item, idx) => ({
+    ...item,
+    orden: idx + 1,
+  }));
+}
