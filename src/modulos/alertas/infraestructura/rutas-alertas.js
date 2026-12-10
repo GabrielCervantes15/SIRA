@@ -64,10 +64,15 @@ function enteroDeConsulta(url, nombre, { minimo, maximo, porOmision }) {
 /**
  * @param {{ repositorio: object, obtenerSesion: (req:any)=>any, reloj: () => Date,
  *   obtenerAspirante?: (id: string) => Promise<{ id: string, nombreCompleto?: string } | null>,
- *   alDescartar?: (alerta: object) => Promise<{ archivado: boolean }> }} dependencias
+ *   alDescartar?: (alerta: object) => Promise<{ archivado: boolean }>,
+ *   antesDeConsultar?: (colaboradorId: string) => Promise<unknown> }} dependencias
+ *   `antesDeConsultar` (EQ-171) mueve al responsable vigente las alertas del colaborador que ya no son suyas.
  * @returns {(req:any, res:any, url:URL) => Promise<boolean>} true si atendió la petición.
  */
-export function crearEnrutadorAlertas({ repositorio, obtenerSesion, reloj, obtenerAspirante = async () => null, alDescartar = async () => ({ archivado: false }) }) {
+export function crearEnrutadorAlertas({
+  repositorio, obtenerSesion, reloj, obtenerAspirante = async () => null, alDescartar = async () => ({ archivado: false }),
+  antesDeConsultar = async () => {},
+}) {
   async function presentar(alertas, ahora) {
     const nombres = new Map();
     for (const id of new Set(alertas.map((a) => a.aspiranteId))) {
@@ -112,6 +117,8 @@ export function crearEnrutadorAlertas({ repositorio, obtenerSesion, reloj, obten
     const colaboradorId = String(sesion.usuario.idInstitucional);
     const descarte = ruta.match(/^\/api\/v1\/alertas\/([^/]+)\/descartar$/);
     try {
+      // EQ-171 (CA-HU5-19): si un aspirante ya no es de esta cartera, su alerta pasa al responsable vigente antes de responder.
+      await antesDeConsultar(colaboradorId).catch(() => {});
       if (ruta === RUTA_ALERTAS && req.method === "GET") {
         responder(res, 200, await listar(colaboradorId, url));
       } else if (ruta === `${RUTA_ALERTAS}/contador` && req.method === "GET") {

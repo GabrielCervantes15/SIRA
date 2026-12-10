@@ -407,7 +407,13 @@ export function crearServidor(opciones = {}) {
   }
   // La tarea programada solo corre en el servidor real (src/index.js) o si una prueba la pide.
   const tareaInactividad = opciones.programarTareas && moduloAlertas.inactividad
-    ? programarDeteccionInactividad(moduloAlertas.inactividad, { bus: busEventos, ...(opciones.tareaInactividad || {}) })
+    ? programarDeteccionInactividad({
+      // EQ-171: primero las alertas siguen a su responsable vigente (transferencias manuales); luego, inactividad.
+      ejecutar: async () => {
+        await moduloAlertas.reconciliacion?.reconciliar().catch(() => {});
+        return moduloAlertas.inactividad.ejecutar();
+      },
+    }, { bus: busEventos, ...(opciones.tareaInactividad || {}) })
     : null;
 
   // EQ-87 (HU1-11): consume los resultados (enviado, fallido, diferido): conteo de notificados,
@@ -432,6 +438,8 @@ export function crearServidor(opciones = {}) {
   const enrutarAlertas = crearEnrutadorAlertas({
     repositorio: moduloAlertas.repositorio, obtenerSesion, reloj: obtenerFechaReloj,
     obtenerAspirante: async (id) => moduloMonitoreo.repositorio.obtenerAspirantePorId?.(id) ?? null,
+    // EQ-171: las alertas de aspirantes reasignados pasan al responsable vigente.
+    antesDeConsultar: (colaboradorId) => moduloAlertas.reconciliacion?.reconciliar({ colaboradorId }),
     // HU5-8 (EQ-168): el descarte queda en la línea de tiempo del expediente (HU 3).
     alDescartar: crearArchivadoDescarte({
       registrarActividad: (evento) => moduloMonitoreo.repositorio.registrarActividad(evento),

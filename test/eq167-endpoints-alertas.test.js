@@ -38,13 +38,13 @@ async function conServidor(fn) {
   }
 }
 
-/** Alertas de Sebastián (una por motivo, de distinta antigüedad) y una de B. */
+/** Alertas de Sebastián (una por motivo, de distinta antigüedad) y una de B, con aspirantes de cada cartera. */
 async function sembrar(repositorio) {
   const a = {
     inactividad: nuevaAlerta({ motivo: "INACTIVIDAD", aspiranteId: "asp-001", ultimoMensajeEntranteId: "m-i", creadaEn: hace(3 * 24 * HORA), ocurrioEn: hace(3 * 24 * HORA) }),
     contingencia: nuevaAlerta({ motivo: "CONTINGENCIA_BOT", aspiranteId: "asp-001", mensajeId: "m-c", creadaEn: hace(2 * HORA), ocurrioEn: hace(2 * HORA) }),
-    humana: nuevaAlerta({ aspiranteId: "asp-002", conversacionId: "conv-2", mensajeId: "m-h", creadaEn: hace(5 * 60_000), ocurrioEn: hace(6 * 60_000) }),
-    deB: nuevaAlerta({ colaboradorId: B.id, aspiranteId: "asp-010", conversacionId: "conv-10", mensajeId: "m-b", creadaEn: hace(HORA), ocurrioEn: hace(HORA) }),
+    humana: nuevaAlerta({ aspiranteId: "asp-007", conversacionId: "conv-7", mensajeId: "m-h", creadaEn: hace(5 * 60_000), ocurrioEn: hace(6 * 60_000) }),
+    deB: nuevaAlerta({ colaboradorId: B.id, aspiranteId: "asp-004", conversacionId: "conv-4", mensajeId: "m-b", creadaEn: hace(HORA), ocurrioEn: hace(HORA) }),
   };
   for (const alerta of Object.values(a)) await repositorio.registrar(alerta);
   return a;

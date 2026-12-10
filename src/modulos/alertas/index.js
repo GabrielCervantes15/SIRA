@@ -6,11 +6,13 @@
  * - EQ-164 (HU5-4): consumidor de eventos de HU 4 que crea y atiende alertas sin duplicar.
  * - EQ-165 (HU5-5): detección de inactividad con tarea programada.
  * - EQ-168 (HU5-8): descarte definitivo archivado en la línea de tiempo del expediente.
+ * - EQ-171 (HU5-11): las pendientes siguen al responsable vigente del aspirante (reconciliación).
  */
 import { RepositorioAlertasMemoria } from "./infraestructura/repositorio-alertas-memoria.js";
 import { crearCierreAlertasPorEstado, TIPO_ESTADO_CAMBIADO } from "./aplicacion/cerrar-alertas-por-estado.js";
 import { crearConsumidorEventosHU4, TIPOS_CONSUMIDOS } from "./aplicacion/consumir-eventos-hu4.js";
 import { crearDeteccionInactividad } from "./aplicacion/detectar-inactividad.js";
+import { crearReconciliacionCartera, TIPO_BAJA_CONFIRMADA } from "./aplicacion/reconciliar-cartera.js";
 
 export * from "./dominio/alerta.js";
 export * from "./dominio/repositorio-alertas.js";
@@ -22,6 +24,7 @@ export * from "./aplicacion/consumir-eventos-hu4.js";
 export * from "./aplicacion/detectar-inactividad.js";
 export { demoAlertasActiva, sembrarAlertasDemo } from "./aplicacion/sembrar-alertas-demo.js";
 export * from "./aplicacion/archivar-descarte.js";
+export * from "./aplicacion/reconciliar-cartera.js";
 export { crearEnrutadorAlertas, RUTA_ALERTAS } from "./infraestructura/rutas-alertas.js";
 
 /**
@@ -63,5 +66,14 @@ export function crearModuloAlertas(opciones = {}) {
       registrarError: opciones.registrarError,
     })
     : null;
-  return { repositorio, cierrePorEstado, consumidorHU4, inactividad };
+  // EQ-171: con resolverDestino, las pendientes siguen al responsable vigente (CA-HU5-18).
+  const reconciliacion = opciones.resolverDestino
+    ? crearReconciliacionCartera({
+      repositorio, resolverDestino: opciones.resolverDestino, reloj: opciones.reloj, registrarError: opciones.registrarError,
+    })
+    : null;
+  if (reconciliacion && opciones.bus?.suscribir) {
+    opciones.bus.suscribir(TIPO_BAJA_CONFIRMADA, (evento) => reconciliacion.alConfirmarseBaja(evento));
+  }
+  return { repositorio, cierrePorEstado, consumidorHU4, inactividad, reconciliacion };
 }
