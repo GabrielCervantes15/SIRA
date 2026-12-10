@@ -3,6 +3,7 @@
  * Traduce solicitudes HTTP a casos de uso y serializa respuestas y errores de dominio.
  */
 import { verificarAdministrador } from "../aplicacion/autorizacion.js";
+import { ENLACE_CATALOGO_HU8 } from "../dominio/generador-mensajes-hu8.js";
 
 function responder(res, status, cuerpo) {
   res.writeHead(status, {
@@ -97,6 +98,7 @@ export class ConocimientoControlador {
     listarFaqCasoUso,
     gestionarCategoriasFaqCasoUso,
     gestionarPreguntasFaqCasoUso,
+    sincronizadorHu8 = null,
   }) {
     this.repositorio = repositorio;
     this.listarPreparatoriasCasoUso = listarPreparatoriasCasoUso;
@@ -107,6 +109,7 @@ export class ConocimientoControlador {
     this.listarFaqCasoUso = listarFaqCasoUso;
     this.gestionarCategoriasFaqCasoUso = gestionarCategoriasFaqCasoUso;
     this.gestionarPreguntasFaqCasoUso = gestionarPreguntasFaqCasoUso;
+    this.sincronizadorHu8 = sincronizadorHu8;
   }
 
   async listarTiposDocumento(_req, res, contexto = {}) {
@@ -286,6 +289,31 @@ export class ConocimientoControlador {
       return responder(res, 200, resultado);
     } catch (error) {
       return responderError(res, error, "No se pudo eliminar la pregunta frecuente.");
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Sincronización y regeneración de mensajes en catálogo HU 8 (EQ-153 / HU10-8)
+  // ---------------------------------------------------------------------------
+
+  async regenerarMensajesHu8(_req, res, contexto = {}) {
+    try {
+      verificarAdministrador(contexto);
+      if (typeof this.sincronizadorHu8?.regenerarTodo !== "function") {
+        return responder(res, 200, {
+          regenerados: 0,
+          creados: 0,
+          actualizados: 0,
+          desactivados: 0,
+          total: 0,
+          ids: [],
+          enlaceCatalogo: ENLACE_CATALOGO_HU8,
+        });
+      }
+      const resultado = await this.sincronizadorHu8.regenerarTodo();
+      return responder(res, 200, resultado);
+    } catch (error) {
+      return responderError(res, error, "No se pudieron regenerar los mensajes hacia el catálogo de HU 8.");
     }
   }
 }

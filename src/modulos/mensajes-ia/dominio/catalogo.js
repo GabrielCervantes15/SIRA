@@ -105,7 +105,9 @@ export function validarMensaje(m) {
     errores.push(`${id}: variables declaradas (${declaradas.join(", ") || "ninguna"}) ≠ usadas en el texto (${usadas.join(", ") || "ninguna"}).`);
   }
   for (const v of usadas) if (!(v in VARIABLES)) errores.push(`${id}: variable desconocida «${v}».`);
-  if (/\d{1,2}:\d{2}/.test(m?.texto ?? "")) errores.push(`${id}: el texto no debe fijar un horario (se consulta en HU9).`);
+  if (m?.fuente !== "HU10" && /\d{1,2}:\d{2}/.test(m?.texto ?? "")) {
+    errores.push(`${id}: el texto no debe fijar un horario (se consulta en HU9).`);
+  }
 
   if (m?.categoria === "RESPUESTA" && m?.disparador !== "RESPUESTA" && m?.disparador !== "AUTOMATICO") {
     errores.push(`${id}: un mensaje de respuesta solo puede ser RESPUESTA o AUTOMATICO.`);
@@ -205,4 +207,55 @@ export function aDetalle(m, valores) {
     },
     soloLectura: true,
   };
+}
+
+/**
+ * Normaliza y valida un mensaje de categoría `RESPUESTA` generado desde HU 10 (EQ-153).
+ * Garantiza cumplimiento estricto del modelo de HU 8 y límites de columnas PostgreSQL.
+ * @param {Object} entrada
+ * @param {number} orden
+ */
+export function normalizarMensajeGenerado(entrada, orden) {
+  const texto = String(entrada?.texto ?? entrada?.mensaje ?? "").trim();
+  const llaves = Array.isArray(entrada?.llaves)
+    ? entrada.llaves
+      .map((l) => ({
+        tipo: String(l?.tipo ?? "").trim().slice(0, 60),
+        valor: String(l?.valor ?? "").trim().slice(0, 300),
+      }))
+      .filter((l) => l.tipo && l.valor)
+    : [];
+  const faq = llaves.find((l) => l.tipo === "FAQ");
+  const nombreCrudo = entrada?.nombre ?? (faq ? faq.valor : llaves.map((l) => l.valor).join(" · ")) ?? entrada?.id ?? "";
+  const preguntaCruda = entrada?.pregunta ?? (faq ? faq.valor : null);
+  const reglas = Array.isArray(entrada?.reglas) && entrada.reglas.length > 0
+    ? entrada.reglas.map((r) => String(r ?? "").trim()).filter(Boolean)
+    : llaves.map((l) => (l.tipo === "FAQ"
+      ? `Se usa para responder la pregunta «${l.valor}».`
+      : `Aplica cuando ${l.tipo.toLowerCase()} es «${l.valor}».`));
+
+  const mensaje = {
+    id: String(entrada?.id ?? "").trim(),
+    categoria: "RESPUESTA",
+    nombre: String(nombreCrudo).trim().slice(0, 120),
+    orden: Number(orden),
+    grupo: entrada?.grupo != null && String(entrada.grupo).trim() ? String(entrada.grupo).trim().slice(0, 60) : null,
+    pregunta: preguntaCruda != null && String(preguntaCruda).trim() ? String(preguntaCruda).trim().slice(0, 300) : null,
+    disparador: "RESPUESTA",
+    canal: String(entrada?.canal ?? "WHATSAPP").trim().slice(0, 20) || "WHATSAPP",
+    requierePlantillaMeta: false,
+    plantillaMeta: null,
+    texto,
+    variables: Array.isArray(entrada?.variables) ? [...entrada.variables] : variablesDeTexto(texto),
+    llaves,
+    reglas,
+    activo: true,
+    fuente: "HU10",
+  };
+
+  const errores = validarMensaje(mensaje);
+  if (errores.length > 0) {
+    throw new ErrorCatalogo(400, "MENSAJE_CATALOGO_INVALIDO", errores.join(" "));
+  }
+  return mensaje;
 }

@@ -4,8 +4,9 @@
  *   EQ-95 · HU8-3  modelo de datos y semilla (dominio/catalogo.js, migración 05, semilla)
  *   EQ-96 · HU8-4  GET /api/v1/mensajes-ia            lista por categoría
  *   EQ-97 · HU8-5  GET /api/v1/mensajes-ia/:id        detalle con vista previa y reglas
+ *   EQ-153 · HU10-8 interfaz interna `sincronizacionConocimiento` consumida por Conocimiento
  *
- * Solo lectura para Administrador y Colaborador (decisión del PO en EQ-93).
+ * Solo lectura por HTTP para Administrador y Colaborador (decisión del PO en EQ-93 / RN-146-15).
  */
 import { RepositorioCatalogoMemoria } from "./infraestructura/repositorio-catalogo-memoria.js";
 import { RepositorioCatalogoPostgres } from "./infraestructura/repositorio-catalogo-postgres.js";
@@ -24,8 +25,16 @@ export function crearModuloCatalogoMensajes({ repositorio, mensajes } = {}) {
   const listarMensajes = new ListarMensajesCasoUso({ repositorioCatalogo });
   const obtenerDetalleMensaje = new ObtenerDetalleMensajeCasoUso({ repositorioCatalogo });
   const controlador = new CatalogoMensajesControlador({ listarMensajes, obtenerDetalleMensaje });
+
+  // Interfaz interna explícita para que HU 10 sincronice mensajes RESPUESTA sin tocar el esquema `mensajes`.
+  const sincronizacionConocimiento = Object.freeze({
+    guardarMensajeGenerado: (mensaje) => repositorioCatalogo.guardarMensajeGenerado(mensaje),
+    desactivarMensajeGenerado: (id) => repositorioCatalogo.desactivarMensajeGenerado(id),
+  });
+
   return {
     repositorio: repositorioCatalogo,
+    sincronizacionConocimiento,
     listarMensajes,
     obtenerDetalleMensaje,
     controlador,

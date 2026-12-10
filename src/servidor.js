@@ -225,20 +225,24 @@ export function crearServidor(opciones = {}) {
   // Las sesiones siguen la hora real cuando el reloj es simulado: adelantar 7 días no cierra la sesión.
   const relojSesion = opciones.reloj ? obtenerFechaReloj : () => new Date();
   const sinAcceso = new Set([...(permisos.usuariosSinAcceso || []), ...(process.env.SIRA_DENIED_IDS || '').split(',').map((v) => v.trim()).filter(Boolean)]);
-  // HU 10 (EQ-148 / EQ-149 / EQ-152): Centro de Conocimiento y unificación del catálogo con Monitoreo.
+  // HU 8 (EQ-95..97 / EQ-153): catálogo de mensajes aprobado en EQ-93 (solo lectura por HTTP;
+  // expone `sincronizacionConocimiento` como interfaz interna para HU 10).
+  const moduloCatalogoMensajes = opciones.moduloCatalogoMensajes || crearModuloCatalogoMensajes();
+  // HU 10 (EQ-148 / EQ-149 / EQ-152 / EQ-153): Centro de Conocimiento, unificación con Monitoreo
+  // y sincronización idempotente hacia el catálogo de HU 8.
   let moduloMonitoreo;
   const moduloConocimiento = opciones.moduloConocimiento || crearModuloConocimiento({
     repositorio: opciones.repositorioConocimiento,
     datosSemilla: opciones.datosSemillaConocimiento,
-    sincronizadorHu8: opciones.sincronizadorHu8 ?? null,
+    ...(opciones.sincronizadorHu8 !== undefined ? { sincronizadorHu8: opciones.sincronizadorHu8 } : {}),
+    sincronizacionCatalogoHu8:
+      opciones.sincronizacionCatalogoHu8 ?? moduloCatalogoMensajes.sincronizacionConocimiento,
     contarAspirantesPorPreparatoria: () => moduloMonitoreo.cartera.contarAspirantesPorPreparatoria(),
     reloj: obtenerFechaReloj,
   });
   moduloMonitoreo = opciones.moduloMonitoreo || crearModuloMonitoreo({
     obtenerCatalogoPreparatorias: () => moduloConocimiento.catalogoPreparatorias.listarNombresPreparatorias(),
   });
-  // HU 8 (EQ-95..97): catálogo de mensajes aprobado en EQ-93.
-  const moduloCatalogoMensajes = opciones.moduloCatalogoMensajes || crearModuloCatalogoMensajes();
   // EQ-62/EQ-63: adaptadores TEMPORALES hasta integrar EQ-55 y EQ-57.
   const aspirantesDemo = leerJson(path.join(ROOT, 'datos-semilla/aspirantes.json'), { aspirantes: [] }).aspirantes;
   const catalogoRegistro = opciones.catalogoRegistro || crearCatalogoRegistroDemo(aspirantesDemo);

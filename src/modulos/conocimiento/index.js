@@ -43,6 +43,18 @@ import {
 } from "./dominio/puntuacion-faq.js";
 import { GestionarCategoriasFaqCasoUso } from "./aplicacion/gestionar-categorias-faq.caso-uso.js";
 import { GestionarPreguntasFaqCasoUso } from "./aplicacion/gestionar-preguntas-faq.caso-uso.js";
+import { crearSincronizadorHu8 } from "./aplicacion/sincronizador-hu8.js";
+import {
+  ENLACE_CATALOGO_HU8,
+  PATRON_ID_HU8,
+  construirIdEstableHu8,
+  construirMensajeHu8DesdeDocumento,
+  construirMensajeHu8DesdeFaq,
+  generarIdMensajeHu8Documento,
+  generarIdMensajeHu8Faq,
+  generarLlaveHu8Faq,
+  slugEstableHu8,
+} from "./dominio/generador-mensajes-hu8.js";
 import { RepositorioConocimientoMemoria } from "./infraestructura/repositorio-conocimiento-memoria.js";
 import { RepositorioConocimientoPostgres } from "./infraestructura/repositorio-conocimiento-postgres.js";
 import { ConocimientoControlador } from "./infraestructura/controlador-conocimiento.js";
@@ -94,6 +106,14 @@ export function crearModuloConocimiento(opciones = {}) {
     obtenerPreparatoriaPorNombre: (nombre) => repositorio.obtenerPreparatoriaPorNombre(nombre),
   });
 
+  const sincronizadorHu8 =
+    opciones.sincronizadorHu8 !== undefined
+      ? opciones.sincronizadorHu8
+      : crearSincronizadorHu8({
+        repositorio,
+        sincronizacionCatalogo: opciones.sincronizacionCatalogoHu8 ?? null,
+      });
+
   const listarPreparatoriasCasoUso = new ListarPreparatoriasCasoUso({
     repositorio,
     contarAspirantesPorPreparatoria,
@@ -107,19 +127,20 @@ export function crearModuloConocimiento(opciones = {}) {
   const crearPreparatoriaCasoUso = new CrearPreparatoriaCasoUso({
     repositorio,
     contarAspirantesPorPreparatoria,
+    sincronizadorHu8,
   });
 
   const actualizarPreparatoriaCasoUso = new ActualizarPreparatoriaCasoUso({
     repositorio,
     contarAspirantesPorPreparatoria,
+    sincronizadorHu8,
   });
 
   const eliminarPreparatoriaCasoUso = new EliminarPreparatoriaCasoUso({
     repositorio,
     contarAspirantesPorPreparatoria,
+    sincronizadorHu8,
   });
-
-  const sincronizadorHu8 = opciones.sincronizadorHu8 ?? null;
 
   const listarFaqCasoUso = new ListarFaqCasoUso({ repositorio });
   const umbralConfigurado =
@@ -161,6 +182,7 @@ export function crearModuloConocimiento(opciones = {}) {
     consultaBot,
     gestionarCategoriasFaqCasoUso,
     gestionarPreguntasFaqCasoUso,
+    sincronizadorHu8,
   });
 
   const enrutador = crearEnrutadorConocimiento({ controlador });
@@ -169,6 +191,7 @@ export function crearModuloConocimiento(opciones = {}) {
     repositorio,
     catalogoPreparatorias,
     contarAspirantesPorPreparatoria,
+    sincronizadorHu8,
     listarPreparatoriasCasoUso,
     obtenerPreparatoriaCasoUso,
     crearPreparatoriaCasoUso,
@@ -212,6 +235,16 @@ export {
   tokenizarPreguntaFaq,
   GestionarCategoriasFaqCasoUso,
   GestionarPreguntasFaqCasoUso,
+  crearSincronizadorHu8,
+  ENLACE_CATALOGO_HU8,
+  PATRON_ID_HU8,
+  construirIdEstableHu8,
+  construirMensajeHu8DesdeDocumento,
+  construirMensajeHu8DesdeFaq,
+  generarIdMensajeHu8Documento,
+  generarIdMensajeHu8Faq,
+  generarLlaveHu8Faq,
+  slugEstableHu8,
   RepositorioConocimientoMemoria,
   RepositorioConocimientoPostgres,
   ConocimientoControlador,

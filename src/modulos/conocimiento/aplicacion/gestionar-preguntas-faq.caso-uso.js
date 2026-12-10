@@ -71,9 +71,13 @@ export class GestionarPreguntasFaqCasoUso {
     }
 
     const creada = await this.repositorio.crearPreguntaFaq(categoriaId, validada);
-    await this.sincronizadorHu8?.alCrearPregunta?.(creada, contexto);
+    const sync = await this.sincronizadorHu8?.alCrearPregunta?.(creada, contexto);
+    const preguntaFinal = sync?.faq ?? creada;
 
-    return { pregunta: creada };
+    return {
+      pregunta: preguntaFinal,
+      ...(sync?.resumen ? { mensajesHu8: sync.resumen } : {}),
+    };
   }
 
   /**
@@ -158,12 +162,16 @@ export class GestionarPreguntasFaqCasoUso {
       ...validada,
     });
 
-    await this.sincronizadorHu8?.alActualizarPregunta?.(actualizada, {
+    const sync = await this.sincronizadorHu8?.alActualizarPregunta?.(actualizada, {
       anterior: actual,
       ...contexto,
     });
+    const preguntaFinal = sync?.faq ?? actualizada;
 
-    return { pregunta: actualizada };
+    return {
+      pregunta: preguntaFinal,
+      ...(sync?.resumen ? { mensajesHu8: sync.resumen } : {}),
+    };
   }
 
   /**

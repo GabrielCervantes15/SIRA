@@ -18,10 +18,12 @@ export class EliminarPreparatoriaCasoUso {
    * @param {Object} dependencias
    * @param {Object} dependencias.repositorio
    * @param {() => Promise<Record<string, number>>} dependencias.contarAspirantesPorPreparatoria
+   * @param {Object|null} [dependencias.sincronizadorHu8]
    */
-  constructor({ repositorio, contarAspirantesPorPreparatoria }) {
+  constructor({ repositorio, contarAspirantesPorPreparatoria, sincronizadorHu8 = null }) {
     this.repositorio = repositorio;
     this.contarAspirantesPorPreparatoria = contarAspirantesPorPreparatoria;
+    this.sincronizadorHu8 = sincronizadorHu8;
   }
 
   /**
@@ -61,7 +63,9 @@ export class EliminarPreparatoriaCasoUso {
       );
     }
 
+    const documentos = await this.repositorio.listarDocumentosDePreparatoria(preparatoria.id);
     await this.repositorio.eliminarPreparatoria(preparatoria.id);
+    await this.sincronizadorHu8?.desactivarPreparatoria?.(preparatoria, { documentos });
 
     return {
       eliminada: true,

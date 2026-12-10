@@ -130,9 +130,18 @@ export class GestionarCategoriasFaqCasoUso {
       preguntas: creada.preguntas,
     };
 
-    await this.sincronizadorHu8?.alCrearCategoria?.(respuesta, contexto);
+    const sync = await this.sincronizadorHu8?.alCrearCategoria?.(respuesta, contexto);
+    const preguntasFinales = sync?.preguntas ?? respuesta.preguntas;
+    const categoriaFinal = {
+      ...respuesta,
+      totalPreguntas: preguntasFinales.length,
+      preguntas: preguntasFinales,
+    };
 
-    return { categoria: respuesta };
+    return {
+      categoria: categoriaFinal,
+      ...(sync?.resumen ? { mensajesHu8: sync.resumen } : {}),
+    };
   }
 
   /**
@@ -188,6 +197,7 @@ export class GestionarCategoriasFaqCasoUso {
         : null;
 
     let resultado;
+    const preguntasEliminadas = [];
     try {
       resultado = await this.repositorio.transaccion(async (tx) => {
         const actualizada = await tx.actualizarCategoriaFaq(idLimpio, {
@@ -209,14 +219,15 @@ export class GestionarCategoriasFaqCasoUso {
 
           for (const preg of preguntasValidadas) {
             if (preg.id && idsExistentes.has(preg.id)) {
+              const previa = existentes.find((e) => e.id === preg.id);
               await tx.actualizarPreguntaFaq(preg.id, {
                 categoriaId: idLimpio,
                 pregunta: preg.pregunta,
                 respuesta: preg.respuesta,
                 alcance: preg.alcance,
                 programaOProceso: preg.programaOProceso,
-                llaveHu8: preg.llaveHu8,
-                mensajeHu8Id: preg.mensajeHu8Id,
+                llaveHu8: preg.llaveHu8 ?? previa?.llaveHu8 ?? null,
+                mensajeHu8Id: preg.mensajeHu8Id ?? previa?.mensajeHu8Id ?? null,
                 orden: preg.orden,
               });
               idsConservados.add(preg.id);
@@ -236,6 +247,7 @@ export class GestionarCategoriasFaqCasoUso {
 
           for (const vieja of existentes) {
             if (!idsConservados.has(vieja.id)) {
+              preguntasEliminadas.push(vieja);
               await tx.eliminarPreguntaFaq(vieja.id);
             }
           }
@@ -252,9 +264,21 @@ export class GestionarCategoriasFaqCasoUso {
       throw traducirConflictoCategoria(error);
     }
 
-    await this.sincronizadorHu8?.alActualizarCategoria?.(resultado, contexto);
+    const sync = await this.sincronizadorHu8?.alActualizarCategoria?.(resultado, {
+      ...contexto,
+      preguntasEliminadas,
+    });
+    const preguntasFinales = sync?.preguntas ?? resultado.preguntas;
+    const categoriaFinal = {
+      ...resultado,
+      totalPreguntas: preguntasFinales.length,
+      preguntas: preguntasFinales,
+    };
 
-    return { categoria: resultado };
+    return {
+      categoria: categoriaFinal,
+      ...(sync?.resumen ? { mensajesHu8: sync.resumen } : {}),
+    };
   }
 
   /**

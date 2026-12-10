@@ -101,6 +101,15 @@ export function crearEnrutadorConocimiento({ controlador }) {
       }
     }
 
+    // Regeneración idempotente de mensajes hacia catálogo HU 8 (EQ-153 / HU10-8)
+    if (
+      (ruta === "/mensajes-hu8/regenerar" || ruta === "/mensajes-hu8/regenerar/") &&
+      req.method === "POST"
+    ) {
+      await controlador.regenerarMensajesHu8(req, res, contexto);
+      return true;
+    }
+
     return false;
   };
 }
