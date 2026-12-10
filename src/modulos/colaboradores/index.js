@@ -19,6 +19,7 @@ import { ActualizarCasosEspecialesCasoUso } from "./aplicacion/actualizar-casos-
 import { TransferirAspiranteManualCasoUso } from "./aplicacion/transferir-aspirante-manual.caso-uso.js";
 import { PrevisualizarBajaCasoUso } from "./aplicacion/previsualizar-baja.caso-uso.js";
 import { ConfirmarBajaCasoUso, EVENTO_BAJA_CONFIRMADA } from "./aplicacion/confirmar-baja.caso-uso.js";
+import { PrevisualizarReactivacionCasoUso } from "./aplicacion/previsualizar-reactivacion.caso-uso.js";
 import { ConfirmarReactivacionCasoUso, EVENTO_REACTIVACION_CONFIRMADA } from "./aplicacion/confirmar-reactivacion.caso-uso.js";
 import {
   EXCHANGE_EVENTOS,
@@ -100,8 +101,15 @@ export function crearModuloColaboradores({
     bus,
     reloj,
   });
+  const previsualizarReactivacion = new PrevisualizarReactivacionCasoUso({
+    repositorioColaboradores,
+    cartera,
+    catalogo,
+    proveedorAutenticacion,
+  });
   const confirmarReactivacion = new ConfirmarReactivacionCasoUso({
     repositorioColaboradores,
+    cartera,
     proveedorAutenticacion,
     catalogo,
     bus,
@@ -117,6 +125,7 @@ export function crearModuloColaboradores({
     transferirAspiranteManual,
     previsualizarBaja,
     confirmarBaja,
+    previsualizarReactivacion,
     confirmarReactivacion,
   });
 
@@ -130,6 +139,7 @@ export function crearModuloColaboradores({
     transferirAspiranteManual,
     previsualizarBaja,
     confirmarBaja,
+    previsualizarReactivacion,
     confirmarReactivacion,
     controlador,
     enrutador: crearEnrutadorColaboradores({ controlador }),
@@ -149,6 +159,7 @@ export {
   EVENTO_REGISTRO_CONFIRMADO,
   PrevisualizarBajaCasoUso,
   ConfirmarBajaCasoUso,
+  PrevisualizarReactivacionCasoUso,
   ConfirmarReactivacionCasoUso,
   EVENTO_BAJA_CONFIRMADA,
   EVENTO_REACTIVACION_CONFIRMADA,

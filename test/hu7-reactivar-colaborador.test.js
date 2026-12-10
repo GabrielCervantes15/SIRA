@@ -47,7 +47,7 @@ const listar = async (base, cookie) => {
   return (await r.json()).colaboradores;
 };
 
-test('reactivar colaborador inactivo: recupera acceso, conserva cartera transferida, publica evento y envía correo', async () => {
+test('reactivar colaborador inactivo: calcula y reasigna aspirantes, recupera acceso, publica evento y envía correo', async () => {
   const bus = crearBusEnMemoria();
   const servicioCorreo = crearServicioCorreoSimulado();
   const eventos = [];
@@ -70,14 +70,22 @@ test('reactivar colaborador inactivo: recupera acceso, conserva cartera transfer
     assert.equal(loginInactivo.status, 403);
     assert.equal(loginInactivo.body.codigo, 'USUARIO_SIN_ACCESO');
 
-    // 2. Reactivar sin carreras
+    // Vista previa calcula distribución equilibrada sin modificar nada
+    const vpRes = await post(base, `/api/v1/colaboradores/${NAINARI_1}/reactivar/vista-previa`, admin.cookie, {});
+    assert.equal(vpRes.status, 200);
+    const vp = await vpRes.json();
+    assert.ok(vp.totalAspirantes > 0, 'la vista previa debe calcular aspirantes a reasignar');
+    assert.ok(vp.carrerasSeleccionadas.length > 0);
+
+    // 2. Reactivar con cálculo automático (sin carreras en el body)
     const reactivar = await post(base, `/api/v1/colaboradores/${NAINARI_1}/reactivar`, admin.cookie, {});
     assert.equal(reactivar.status, 200);
     const resultado = await reactivar.json();
     assert.equal(resultado.confirmado, true);
     assert.equal(resultado.colaborador.activo, true);
     assert.equal(resultado.colaborador.periodoBaja, null);
-    assert.deepEqual(resultado.colaborador.carreras, []);
+    assert.ok(resultado.colaborador.carreras.length > 0);
+    assert.equal(resultado.asignacion.totalAspirantesAsignados, vp.totalAspirantes);
 
     // Verifica evento válido y correo enviado
     assert.equal(eventos.length, 1);
@@ -86,14 +94,15 @@ test('reactivar colaborador inactivo: recupera acceso, conserva cartera transfer
     const correosReactivacion = servicioCorreo.bandeja().filter((c) => c.asunto.includes('reactivada'));
     assert.equal(correosReactivacion.length, 1);
 
-    // 3. El listado refleja estado activo y la cartera transferida NO se revierte
+    // 3. El listado refleja estado activo y la cartera reasignada equitativamente
     const trasReactivar = await listar(base, admin.cookie);
     const reactivado = trasReactivar.find((c) => c.idInstitucional === NAINARI_1);
     const receptorDespues = trasReactivar.find((c) => c.idInstitucional === NAINARI_2);
+    const cargaReceptor = vp.cargas.find((c) => c.colaboradorId === NAINARI_2);
     assert.equal(reactivado.activo, true);
     assert.equal(reactivado.periodoBaja, null);
-    assert.equal(reactivado.totalAspirantes, 0);
-    assert.equal(receptorDespues.totalAspirantes, aspirantesReceptorTrasBaja);
+    assert.equal(reactivado.totalAspirantes, vp.totalAspirantes);
+    if (cargaReceptor) assert.equal(receptorDespues.totalAspirantes, cargaReceptor.despues);
 
     // 4. Puede volver a iniciar sesión
     const loginActivo = await login(base, COLAB_1);

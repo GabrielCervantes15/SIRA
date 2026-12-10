@@ -52,7 +52,12 @@ export function crearEnrutadorColaboradores({ controlador }) {
       return true;
     }
 
-    // HU7: reactivación manual de un colaborador inactivo.
+    // HU7: reactivación manual de un colaborador inactivo (vista previa y confirmación).
+    const vistaReactivar = ruta.match(/^\/([^/]+)\/reactivar\/vista-previa$/);
+    if (vistaReactivar && req.method === "POST") {
+      await controlador.vistaPreviaReactivacion(req, res, contexto, vistaReactivar[1]);
+      return true;
+    }
     const reactivar = ruta.match(/^\/([^/]+)\/reactivar$/);
     if (reactivar && req.method === "POST") {
       await controlador.reactivar(req, res, contexto, reactivar[1]);

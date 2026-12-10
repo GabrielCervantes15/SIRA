@@ -216,18 +216,25 @@
           <dl class="baja-info">
             <div><dt>Campus:</dt><dd id="reactivar-campus">—</dd></div>
             <div><dt>Periodo de baja:</dt><dd id="reactivar-periodo">—</dd></div>
-            <div><dt>Estado actual:</dt><dd>Inactivo</dd></div>
+            <div><dt>Aspirantes a recibir:</dt><dd id="reactivar-aspirantes">—</dd></div>
           </dl>
         </section>
         <section class="reactivar-carreras" aria-labelledby="reactivar-carreras-titulo">
-          <h3 class="baja-seccion" id="reactivar-carreras-titulo">Carreras asignadas (opcional):</h3>
-          <p class="texto-instruccion">Al reactivar al colaborador recuperará su acceso a SIRA y podrá recibir futuras asignaciones. Los aspirantes reasignados durante su baja permanecerán con los colaboradores que los atienden actualmente.</p>
+          <h3 class="baja-seccion" id="reactivar-carreras-titulo">Carreras y reasignación de aspirantes:</h3>
+          <p class="texto-instruccion">Se calculó una distribución equilibrada para su campus. Puedes ajustar las carreras seleccionadas antes de confirmar.</p>
           <div id="reactivar-carreras" class="lista-carreras" role="group" aria-label="Carreras disponibles para el campus"></div>
+        </section>
+        <section aria-labelledby="reactivar-cargas-titulo">
+          <h3 class="baja-seccion" id="reactivar-cargas-titulo">Impacto en la carga del campus:</h3>
+          <table class="tabla-revision">
+            <thead><tr><th scope="col">Colaborador</th><th scope="col">Antes</th><th scope="col">Después</th></tr></thead>
+            <tbody id="reactivar-cargas"></tbody>
+          </table>
         </section>
       </div>
       <div class="acciones-modal acciones-baja">
         <button type="button" class="btn-volver" id="reactivar-cancelar">Cancelar</button>
-        <button type="button" class="btn-principal" id="reactivar-confirmar">Reactivar</button>
+        <button type="button" class="btn-principal" id="reactivar-confirmar" disabled>Reactivar</button>
       </div>
     </section>
   </div>

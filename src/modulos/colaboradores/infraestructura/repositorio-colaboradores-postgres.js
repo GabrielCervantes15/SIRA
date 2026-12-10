@@ -192,13 +192,24 @@ export class RepositorioColaboradoresPostgres {
       `UPDATE usuarios.usuario
        SET estado = 'activo', baja_desde = NULL, baja_hasta = NULL, updated_at = now()
        WHERE id_directorio = $1 AND rol = 'colaborador' AND estado = 'inactivo'
-       RETURNING id;`,
+       RETURNING id, campus_id AS "campusId";`,
       [String(idInstitucional ?? "").trim()]
     );
     if (rows.length === 0) return false;
     if (Array.isArray(carreras) && carreras.length > 0) {
       const carrerasIds = await Promise.all(carreras.map((c) => this.catalogoIds.idCarrera(c)));
       if (carrerasIds.length > 0) {
+        if (rows[0].campusId != null) {
+          await this.db.query(
+            `DELETE FROM usuarios.colaborador_carrera cc
+             USING usuarios.usuario u
+             WHERE cc.usuario_id = u.id
+               AND u.id <> $1
+               AND u.campus_id = $2
+               AND cc.carrera_id = ANY($3::smallint[]);`,
+            [rows[0].id, rows[0].campusId, carrerasIds]
+          );
+        }
         await this.db.query(
           `INSERT INTO usuarios.colaborador_carrera (usuario_id, carrera_id)
            SELECT $1, unnest($2::smallint[])
@@ -299,7 +310,7 @@ export class RepositorioColaboradoresPostgres {
       await cliente.query("COMMIT");
       return resultado;
     } catch (error) {
-      await cliente.query("ROLLBACK").catch(() => {});
+      await cliente.query("ROLLBACK").catch(() => { });
       throw error;
     } finally {
       cliente.release?.();

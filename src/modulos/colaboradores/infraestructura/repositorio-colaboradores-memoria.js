@@ -117,13 +117,20 @@ export class RepositorioColaboradoresMemoria {
    * @returns {Promise<boolean>} false si no existe, no es colaborador o ya está activo.
    */
   async aplicarReactivacion({ idInstitucional, carreras = [] }) {
-    const colaborador = this.colaboradores.get(String(idInstitucional ?? "").trim());
+    const id = String(idInstitucional ?? "").trim();
+    const colaborador = this.colaboradores.get(id);
     if (!colaborador || colaborador.rol !== "colaborador" || colaborador.estado !== "inactivo") return false;
     colaborador.estado = "activo";
     colaborador.bajaDesde = null;
     colaborador.bajaHasta = null;
     if (Array.isArray(carreras) && carreras.length > 0) {
+      const asignadas = new Set(carreras);
       colaborador.carreras = [...new Set([...colaborador.carreras, ...carreras])];
+      for (const otro of this.colaboradores.values()) {
+        if (otro.idInstitucional !== id && otro.rol === "colaborador" && otro.campus === colaborador.campus) {
+          otro.carreras = otro.carreras.filter((c) => !asignadas.has(c));
+        }
+      }
     }
     return true;
   }

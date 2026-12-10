@@ -83,6 +83,7 @@ export class ColaboradoresControlador {
     transferirAspiranteManual,
     previsualizarBaja,
     confirmarBaja,
+    previsualizarReactivacion,
     confirmarReactivacion,
   }) {
     this.consultarColaborador = consultarColaborador;
@@ -93,6 +94,7 @@ export class ColaboradoresControlador {
     this.transferirAspiranteManual = transferirAspiranteManual;
     this.previsualizarBaja = previsualizarBaja;
     this.confirmarBaja = confirmarBaja;
+    this.previsualizarReactivacion = previsualizarReactivacion;
     this.confirmarReactivacion = confirmarReactivacion;
   }
 
@@ -212,6 +214,20 @@ export class ColaboradoresControlador {
       return responder(res, 200, resultado);
     } catch (error) {
       return responderError(res, error, "No se pudo dar de baja al colaborador.");
+    }
+  }
+
+  // HU7: vista previa de la reactivación y cálculo de reasignación.
+  async vistaPreviaReactivacion(req, res, _contexto, idCrudo) {
+    try {
+      const cuerpo = await leerCuerpoJson(req);
+      const resultado = await this.previsualizarReactivacion.ejecutar({
+        ...cuerpo,
+        idInstitucional: decodificarId(idCrudo),
+      });
+      return responder(res, 200, resultado);
+    } catch (error) {
+      return responderError(res, error, "No se pudo calcular la distribución de la reactivación.");
     }
   }
 
