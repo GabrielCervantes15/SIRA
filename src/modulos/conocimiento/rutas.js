@@ -33,6 +33,24 @@ export function crearEnrutadorConocimiento({ controlador }) {
       }
     }
 
+    // Logotipo opcional de preparatoria (EQ-150 / HU10-5).
+    const matchLogoPreparatoria = ruta.match(/^\/preparatorias\/([^/]+)\/logo\/?$/);
+    if (matchLogoPreparatoria) {
+      const idCrudo = matchLogoPreparatoria[1];
+      if (req.method === "GET") {
+        await controlador.obtenerLogoPreparatoria(req, res, contexto, idCrudo);
+        return true;
+      }
+      if (req.method === "PUT") {
+        await controlador.subirLogoPreparatoria(req, res, contexto, idCrudo);
+        return true;
+      }
+      if (req.method === "DELETE") {
+        await controlador.eliminarLogoPreparatoria(req, res, contexto, idCrudo);
+        return true;
+      }
+    }
+
     // Recurso individual de preparatoria (detalle, edición y eliminación).
     const matchPreparatoria = ruta.match(/^\/preparatorias\/([^/]+)$/);
     if (matchPreparatoria) {

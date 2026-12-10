@@ -3,6 +3,7 @@
  * Traduce solicitudes HTTP a casos de uso y serializa respuestas y errores de dominio.
  */
 import { verificarAdministrador } from "../aplicacion/autorizacion.js";
+import { TAMANO_MAXIMO_LOGO_BYTES } from "../aplicacion/gestionar-logo-preparatoria.caso-uso.js";
 import { ENLACE_CATALOGO_HU8 } from "../dominio/generador-mensajes-hu8.js";
 
 function responder(res, status, cuerpo) {
@@ -78,6 +79,101 @@ function decodificarId(idCrudo) {
   }
 }
 
+export function leerCuerpoBinario(req, maxBytes = TAMANO_MAXIMO_LOGO_BYTES) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let totalBytes = 0;
+    let excedido = false;
+    let finalizado = false;
+    const limiteCorte = maxBytes * 16;
+
+    req.on("data", (chunk) => {
+      if (finalizado) return;
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      totalBytes += buf.length;
+      if (totalBytes > maxBytes) {
+        excedido = true;
+        chunks.length = 0;
+        if (totalBytes > limiteCorte) {
+          finalizado = true;
+          reject(
+            Object.assign(
+              new Error("El logotipo excede el tamaño máximo permitido de 1 MB."),
+              {
+                status: 413,
+                codigo: "LOGO_DEMASIADO_GRANDE",
+              }
+            )
+          );
+          req.destroy();
+          return;
+        }
+        req.resume();
+        return;
+      }
+      chunks.push(buf);
+    });
+
+    req.on("end", () => {
+      if (finalizado) return;
+      finalizado = true;
+      if (excedido) {
+        reject(
+          Object.assign(
+            new Error("El logotipo excede el tamaño máximo permitido de 1 MB."),
+            {
+              status: 413,
+              codigo: "LOGO_DEMASIADO_GRANDE",
+            }
+          )
+        );
+        return;
+      }
+      resolve(Buffer.concat(chunks));
+    });
+
+    req.on("error", (error) => {
+      if (finalizado) return;
+      finalizado = true;
+      reject(error);
+    });
+  });
+}
+
+function decodificarBase64Logo(contenidoBase64) {
+  if (typeof contenidoBase64 !== "string" || !contenidoBase64.trim()) {
+    throw Object.assign(
+      new Error("Debes proporcionar el contenido de la imagen en base64."),
+      { status: 400, codigo: "LOGO_BASE64_INVALIDO" }
+    );
+  }
+
+  let base64Limpio = contenidoBase64.trim();
+  let tipoMimeDataUri = null;
+  const matchDataUri = base64Limpio.match(/^data:([^;,\s]+);base64,([\s\S]+)$/i);
+  if (matchDataUri) {
+    tipoMimeDataUri = matchDataUri[1].trim().toLowerCase();
+    base64Limpio = matchDataUri[2].trim();
+  }
+
+  base64Limpio = base64Limpio.replace(/\s+/g, "");
+  if (
+    !base64Limpio ||
+    base64Limpio.length % 4 !== 0 ||
+    !/^[A-Za-z0-9+/]*={0,2}$/.test(base64Limpio)
+  ) {
+    throw Object.assign(
+      new Error("El contenido base64 proporcionado no es válido."),
+      { status: 400, codigo: "LOGO_BASE64_INVALIDO" }
+    );
+  }
+
+  return {
+    buffer: Buffer.from(base64Limpio, "base64"),
+    tipoMimeDataUri,
+  };
+}
+
 export class ConocimientoControlador {
   /**
    * @param {Object} dependencias
@@ -98,6 +194,7 @@ export class ConocimientoControlador {
     listarFaqCasoUso,
     gestionarCategoriasFaqCasoUso,
     gestionarPreguntasFaqCasoUso,
+    gestionarLogoPreparatoriaCasoUso = null,
     sincronizadorHu8 = null,
   }) {
     this.repositorio = repositorio;
@@ -109,6 +206,7 @@ export class ConocimientoControlador {
     this.listarFaqCasoUso = listarFaqCasoUso;
     this.gestionarCategoriasFaqCasoUso = gestionarCategoriasFaqCasoUso;
     this.gestionarPreguntasFaqCasoUso = gestionarPreguntasFaqCasoUso;
+    this.gestionarLogoPreparatoriaCasoUso = gestionarLogoPreparatoriaCasoUso;
     this.sincronizadorHu8 = sincronizadorHu8;
   }
 
@@ -181,6 +279,95 @@ export class ConocimientoControlador {
       return responder(res, 200, resultado);
     } catch (error) {
       return responderError(res, error, "No se pudo eliminar la preparatoria.");
+    }
+  }
+
+  async subirLogoPreparatoria(req, res, contexto = {}, idCrudo) {
+    try {
+      const id = decodificarId(idCrudo);
+      const contentType = String(req.headers["content-type"] || "");
+      const mimeHeader = contentType.split(";")[0].trim().toLowerCase();
+
+      let buffer;
+      let tipoMime = null;
+      let nombreArchivo = req.headers["x-nombre-archivo"]
+        ? String(req.headers["x-nombre-archivo"])
+        : null;
+
+      if (mimeHeader === "application/json") {
+        const bufferJson = await leerCuerpoBinario(
+          req,
+          Math.ceil(TAMANO_MAXIMO_LOGO_BYTES * 1.5) + 16_384
+        );
+        let cuerpo = {};
+        try {
+          const textoJson = bufferJson.toString("utf8");
+          cuerpo = textoJson ? JSON.parse(textoJson) : {};
+        } catch {
+          throw Object.assign(
+            new Error("El cuerpo de la solicitud no contiene JSON válido."),
+            { status: 400, codigo: "JSON_INVALIDO" }
+          );
+        }
+        const decodificado = decodificarBase64Logo(cuerpo?.contenidoBase64);
+        buffer = decodificado.buffer;
+        tipoMime =
+          typeof cuerpo?.tipoMime === "string" && cuerpo.tipoMime.trim()
+            ? cuerpo.tipoMime.trim()
+            : decodificado.tipoMimeDataUri;
+        if (typeof cuerpo?.nombreArchivo === "string" && cuerpo.nombreArchivo.trim()) {
+          nombreArchivo = cuerpo.nombreArchivo.trim();
+        }
+      } else {
+        buffer = await leerCuerpoBinario(req, TAMANO_MAXIMO_LOGO_BYTES);
+        if (mimeHeader && mimeHeader !== "application/octet-stream") {
+          tipoMime = mimeHeader;
+        }
+      }
+
+      const resultado = await this.gestionarLogoPreparatoriaCasoUso.subirLogo(
+        {
+          preparatoriaId: id,
+          buffer,
+          tipoMime,
+          nombreArchivo,
+        },
+        contexto
+      );
+      return responder(res, 200, resultado);
+    } catch (error) {
+      return responderError(res, error, "No se pudo guardar el logotipo de la preparatoria.");
+    }
+  }
+
+  async obtenerLogoPreparatoria(_req, res, contexto = {}, idCrudo) {
+    try {
+      const id = decodificarId(idCrudo);
+      const { buffer, tipoMime } =
+        await this.gestionarLogoPreparatoriaCasoUso.obtenerLogo(id, contexto);
+      res.writeHead(200, {
+        "Content-Type": tipoMime,
+        "Content-Length": buffer.length,
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+      });
+      res.end(buffer);
+      return;
+    } catch (error) {
+      return responderError(res, error, "No se pudo obtener el logotipo de la preparatoria.");
+    }
+  }
+
+  async eliminarLogoPreparatoria(_req, res, contexto = {}, idCrudo) {
+    try {
+      const id = decodificarId(idCrudo);
+      const resultado = await this.gestionarLogoPreparatoriaCasoUso.eliminarLogo(
+        id,
+        contexto
+      );
+      return responder(res, 200, resultado);
+    } catch (error) {
+      return responderError(res, error, "No se pudo eliminar el logotipo de la preparatoria.");
     }
   }
 

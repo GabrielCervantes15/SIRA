@@ -31,6 +31,14 @@ import { ObtenerPreparatoriaCasoUso } from "./aplicacion/obtener-preparatoria.ca
 import { CrearPreparatoriaCasoUso } from "./aplicacion/crear-preparatoria.caso-uso.js";
 import { ActualizarPreparatoriaCasoUso } from "./aplicacion/actualizar-preparatoria.caso-uso.js";
 import { EliminarPreparatoriaCasoUso } from "./aplicacion/eliminar-preparatoria.caso-uso.js";
+import {
+  DIRECTORIO_LOGOS_POR_DEFECTO,
+  TAMANO_MAXIMO_LOGO_BYTES,
+  TIPOS_MIME_LOGO_PERMITIDOS,
+  GestionarLogoPreparatoriaCasoUso,
+  detectarTipoImagenPorMagicBytes,
+  validarImagenLogo,
+} from "./aplicacion/gestionar-logo-preparatoria.caso-uso.js";
 import { ListarFaqCasoUso } from "./aplicacion/listar-faq.caso-uso.js";
 import {
   ConsultarFaqBotCasoUso,
@@ -169,6 +177,13 @@ export function crearModuloConocimiento(opciones = {}) {
     repositorio,
     sincronizadorHu8,
   });
+  const gestionarLogoPreparatoriaCasoUso = new GestionarLogoPreparatoriaCasoUso({
+    repositorio,
+    directorioLogos:
+      opciones.directorioLogos ||
+      process.env.SIRA_DIRECTORIO_LOGOS ||
+      DIRECTORIO_LOGOS_POR_DEFECTO,
+  });
 
   const controlador = new ConocimientoControlador({
     repositorio,
@@ -182,6 +197,7 @@ export function crearModuloConocimiento(opciones = {}) {
     consultaBot,
     gestionarCategoriasFaqCasoUso,
     gestionarPreguntasFaqCasoUso,
+    gestionarLogoPreparatoriaCasoUso,
     sincronizadorHu8,
   });
 
@@ -202,6 +218,7 @@ export function crearModuloConocimiento(opciones = {}) {
     consultaBot,
     gestionarCategoriasFaqCasoUso,
     gestionarPreguntasFaqCasoUso,
+    gestionarLogoPreparatoriaCasoUso,
     controlador,
     enrutador,
   };
@@ -227,6 +244,12 @@ export {
   CrearPreparatoriaCasoUso,
   ActualizarPreparatoriaCasoUso,
   EliminarPreparatoriaCasoUso,
+  DIRECTORIO_LOGOS_POR_DEFECTO,
+  TAMANO_MAXIMO_LOGO_BYTES,
+  TIPOS_MIME_LOGO_PERMITIDOS,
+  GestionarLogoPreparatoriaCasoUso,
+  detectarTipoImagenPorMagicBytes,
+  validarImagenLogo,
   ListarFaqCasoUso,
   ConsultarFaqBotCasoUso,
   UMBRAL_COINCIDENCIA_FAQ_PREDETERMINADO,

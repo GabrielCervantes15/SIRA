@@ -234,6 +234,7 @@ export function crearServidor(opciones = {}) {
   const moduloConocimiento = opciones.moduloConocimiento || crearModuloConocimiento({
     repositorio: opciones.repositorioConocimiento,
     datosSemilla: opciones.datosSemillaConocimiento,
+    directorioLogos: opciones.directorioLogos,
     ...(opciones.sincronizadorHu8 !== undefined ? { sincronizadorHu8: opciones.sincronizadorHu8 } : {}),
     sincronizacionCatalogoHu8:
       opciones.sincronizacionCatalogoHu8 ?? moduloCatalogoMensajes.sincronizacionConocimiento,
