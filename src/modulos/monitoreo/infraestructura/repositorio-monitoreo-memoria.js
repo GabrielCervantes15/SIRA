@@ -653,4 +653,97 @@ export class RepositorioMonitoreoMemoria {
     this.conversaciones.push({ ...mensaje });
     return true;
   }
+
+  /**
+   * Calcula conteos agregados de aspirantes deduplicados por `id` para HU 11 (EQ-186).
+   * @param {{ periodo?: string, campus?: string, carrera?: string, colaboradorId?: string }} [filtros]
+   */
+  async obtenerResumenAgregado({ periodo, campus, carrera, colaboradorId } = {}) {
+    const porId = new Map();
+    for (const asp of this.aspirantes) {
+      if (!asp || asp.id == null) continue;
+      const clave = String(asp.id);
+      if (!porId.has(clave)) {
+        porId.set(clave, asp);
+      }
+    }
+    const unicos = [...porId.values()];
+
+    const periodos = new Set();
+    const campusSet = new Set();
+    const carreras = new Set();
+    const colaboradores = new Set();
+
+    for (const a of unicos) {
+      if (a.periodo) periodos.add(String(a.periodo));
+      if (a.campus) campusSet.add(String(a.campus));
+      if (a.carreraSolicitada) carreras.add(String(a.carreraSolicitada));
+      if (a.colaboradorId) {
+        colaboradores.add(this.idInstitucionalDe(a.colaboradorId));
+      }
+    }
+
+    const periodoLimpio = typeof periodo === "string" ? periodo.trim() : "";
+    const campusLimpio = typeof campus === "string" ? campus.trim() : "";
+    const carreraLimpia = typeof carrera === "string" ? carrera.trim() : "";
+    const colabLimpio = typeof colaboradorId === "string" ? colaboradorId.trim() : "";
+    const idsColab = colabLimpio && colabLimpio !== "sin-asignar"
+      ? this._obtenerIdsColaborador(colabLimpio)
+      : null;
+
+    let total = 0;
+    let aceptadas = 0;
+    let rechazadas = 0;
+    let pendientes = 0;
+    let notificados = 0;
+    let desconocidos = 0;
+
+    for (const a of unicos) {
+      if (periodoLimpio && String(a.periodo || "") !== periodoLimpio) continue;
+      if (campusLimpio && String(a.campus || "") !== campusLimpio) continue;
+      if (carreraLimpia && String(a.carreraSolicitada || "") !== carreraLimpia) continue;
+
+      if (colabLimpio === "sin-asignar") {
+        if (a.colaboradorId != null && String(a.colaboradorId).trim() !== "") continue;
+      } else if (idsColab) {
+        if (a.colaboradorId == null || !idsColab.has(String(a.colaboradorId).trim())) continue;
+      }
+
+      total += 1;
+      if (Number(a.vecesNotificado) > 0) notificados += 1;
+
+      switch (a.estadoSolicitud) {
+        case "ACEPTADA":
+          aceptadas += 1;
+          break;
+        case "RECHAZADA":
+          rechazadas += 1;
+          break;
+        case "RECIBIDA":
+        case "EN_REVISION":
+        case "CONSTANCIA_RECHAZADA":
+          pendientes += 1;
+          break;
+        default:
+          desconocidos += 1;
+          break;
+      }
+    }
+
+    return {
+      total,
+      aceptadas,
+      rechazadas,
+      pendientes,
+      concluidas: aceptadas + rechazadas,
+      notificados,
+      desconocidos,
+      catalogos: {
+        periodos: [...periodos].sort(),
+        campus: [...campusSet].sort(),
+        carreras: [...carreras].sort(),
+        colaboradores: [...colaboradores].sort(),
+      },
+    };
+  }
 }

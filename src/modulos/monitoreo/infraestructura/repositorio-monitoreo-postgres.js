@@ -434,5 +434,91 @@ export class RepositorioMonitoreoPostgres {
     );
     return rowCount > 0;
   }
+
+  /**
+   * Consulta agregada sobre `aspirantes.aspirantes` contando cada `id` una sola vez (EQ-186).
+   * @param {{ periodo?: string, campus?: string, carrera?: string, colaboradorId?: string }} [filtros]
+   */
+  async obtenerResumenAgregado({ periodo, campus, carrera, colaboradorId } = {}) {
+    const condiciones = [];
+    const params = [];
+
+    const periodoLimpio = typeof periodo === "string" ? periodo.trim() : "";
+    const campusLimpio = typeof campus === "string" ? campus.trim() : "";
+    const carreraLimpia = typeof carrera === "string" ? carrera.trim() : "";
+    const colabLimpio = typeof colaboradorId === "string" ? colaboradorId.trim() : "";
+
+    if (periodoLimpio) {
+      params.push(periodoLimpio);
+      condiciones.push(`periodo = $${params.length}`);
+    }
+    if (campusLimpio) {
+      params.push(campusLimpio);
+      condiciones.push(`campus = $${params.length}`);
+    }
+    if (carreraLimpia) {
+      params.push(carreraLimpia);
+      condiciones.push(`carrera_solicitada = $${params.length}`);
+    }
+    if (colabLimpio === "sin-asignar") {
+      condiciones.push("(colaborador_id IS NULL OR BTRIM(colaborador_id) = '')");
+    } else if (colabLimpio) {
+      params.push(colabLimpio);
+      condiciones.push(`colaborador_id = $${params.length}`);
+    }
+
+    const where = condiciones.length > 0 ? `WHERE ${condiciones.join(" AND ")}` : "";
+
+    const sqlAgregado = `
+      SELECT
+        COUNT(DISTINCT id)::int AS total,
+        COUNT(DISTINCT id) FILTER (WHERE estado_solicitud = 'ACEPTADA')::int AS aceptadas,
+        COUNT(DISTINCT id) FILTER (WHERE estado_solicitud = 'RECHAZADA')::int AS rechazadas,
+        COUNT(DISTINCT id) FILTER (
+          WHERE estado_solicitud IN ('RECIBIDA', 'EN_REVISION', 'CONSTANCIA_RECHAZADA')
+        )::int AS pendientes,
+        COUNT(DISTINCT id) FILTER (WHERE COALESCE(veces_notificado, 0) > 0)::int AS notificados,
+        COUNT(DISTINCT id) FILTER (
+          WHERE estado_solicitud IS NULL
+             OR estado_solicitud NOT IN ('ACEPTADA', 'RECHAZADA', 'RECIBIDA', 'EN_REVISION', 'CONSTANCIA_RECHAZADA')
+        )::int AS desconocidos
+      FROM aspirantes.aspirantes
+      ${where};
+    `;
+
+    const sqlCatalogos = `
+      SELECT
+        ARRAY(SELECT DISTINCT periodo FROM aspirantes.aspirantes WHERE periodo IS NOT NULL ORDER BY periodo) AS periodos,
+        ARRAY(SELECT DISTINCT campus FROM aspirantes.aspirantes WHERE campus IS NOT NULL ORDER BY campus) AS campus,
+        ARRAY(SELECT DISTINCT carrera_solicitada FROM aspirantes.aspirantes WHERE carrera_solicitada IS NOT NULL ORDER BY carrera_solicitada) AS carreras,
+        ARRAY(SELECT DISTINCT colaborador_id FROM aspirantes.aspirantes WHERE colaborador_id IS NOT NULL AND BTRIM(colaborador_id) <> '' ORDER BY colaborador_id) AS colaboradores;
+    `;
+
+    const [resAgregado, resCatalogos] = await Promise.all([
+      this.db.query(sqlAgregado, params),
+      this.db.query(sqlCatalogos),
+    ]);
+
+    const fila = resAgregado.rows[0] || {};
+    const cat = resCatalogos.rows[0] || {};
+    const aceptadas = Number(fila.aceptadas) || 0;
+    const rechazadas = Number(fila.rechazadas) || 0;
+
+    return {
+      total: Number(fila.total) || 0,
+      aceptadas,
+      rechazadas,
+      pendientes: Number(fila.pendientes) || 0,
+      concluidas: aceptadas + rechazadas,
+      notificados: Number(fila.notificados) || 0,
+      desconocidos: Number(fila.desconocidos) || 0,
+      catalogos: {
+        periodos: Array.isArray(cat.periodos) ? cat.periodos : [],
+        campus: Array.isArray(cat.campus) ? cat.campus : [],
+        carreras: Array.isArray(cat.carreras) ? cat.carreras : [],
+        colaboradores: Array.isArray(cat.colaboradores) ? cat.colaboradores : [],
+      },
+    };
+  }
 }
 

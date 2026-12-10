@@ -86,9 +86,15 @@ export function crearModuloMonitoreo(opciones = {}) {
     transferirAspiranteManual: (params) => repositorio.transferirAspiranteManual(params),
   });
 
+  // Interfaz pública agregada para el módulo Métricas (HU 11 · EQ-186).
+  const metricas = Object.freeze({
+    obtenerResumenAgregado: (filtros) => repositorio.obtenerResumenAgregado(filtros),
+  });
+
   return {
     repositorio,
     cartera,
+    metricas,
     obtenerFiltrosCasoUso,
     listarAspirantesCasoUso,
     obtenerDetalleAspiranteCasoUso,
