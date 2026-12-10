@@ -11,9 +11,10 @@
   list-style: none; margin: 0; padding: 0 4px 0 0; display: flex; flex-direction: column; gap: 8px;
   max-height: 420px; overflow-y: auto;
 }
+.alerta { position: relative; }
 .alerta-tarjeta {
   width: 100%; text-align: left; background: #fff; border: 1px solid var(--borde, #d9dde2); border-radius: 6px;
-  padding: 12px 14px; font: inherit; color: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 4px;
+  padding: 12px 40px 12px 14px; font: inherit; color: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 4px;
   border-left: 4px solid #c62828;
 }
 .alerta-tarjeta[data-motivo="CONTINGENCIA_BOT"] { border-left-color: #ef8a17; }
@@ -28,3 +29,29 @@
 .alertas-nota { margin: 8px 0 0; font-size: 12px; color: var(--texto-suave, #5f6670); }
 .alertas-nota:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { .alerta.nueva .alerta-tarjeta { animation: none; } }
+
+/* EQ-170 · Menú de cada alerta y confirmación del descarte. */
+.alerta-mas {
+  position: absolute; top: 6px; right: 6px; width: 30px; height: 26px; border: 0; border-radius: 4px;
+  background: transparent; font-size: 20px; line-height: 1; color: #3d4148; cursor: pointer;
+}
+.alerta-mas:hover, .alerta-mas[aria-expanded="true"] { background: #e9eef5; }
+.alerta-mas:focus-visible { outline: 2px solid #0b4f9c; outline-offset: 1px; }
+.alerta-menu {
+  position: absolute; z-index: 50; width: 220px; margin: 0; padding: 6px 0; list-style: none; background: #fff;
+  border: 1px solid var(--borde, #d9dde2); border-radius: 6px; box-shadow: 0 6px 20px rgba(16, 24, 40, .15);
+}
+.alerta-menu button {
+  width: 100%; text-align: left; padding: 9px 14px; border: 0; background: none; font: inherit; font-size: 14px; cursor: pointer;
+}
+.alerta-menu button:hover, .alerta-menu button:focus-visible { background: #f0f5fb; outline: none; }
+.alerta-menu button.peligro { color: #b3261e; }
+.alertas-aviso { margin: 0 0 8px; padding: 8px 10px; border-radius: 4px; background: #fdecea; color: #8c1d18; font-size: 13px; }
+.dialogo-descarte { max-width: 420px; border: 0; border-radius: 8px; padding: 22px 24px; box-shadow: 0 12px 40px rgba(16, 24, 40, .25); }
+.dialogo-descarte::backdrop { background: rgba(16, 24, 40, .45); }
+.dialogo-descarte h3 { margin: 0 0 8px; font-size: 18px; }
+.dialogo-descarte p { margin: 0 0 18px; font-size: 14px; line-height: 1.45; }
+.dialogo-acciones { display: flex; justify-content: flex-end; gap: 10px; }
+.boton-peligro { background: #b3261e; border-color: #b3261e; color: #fff; }
+.boton-peligro:hover { background: #8c1d18; }
+.dialogo-acciones .boton { padding: 8px 16px; border-radius: 4px; font-size: 14px; cursor: pointer; }

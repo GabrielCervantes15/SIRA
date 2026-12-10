@@ -30,7 +30,7 @@ import { crearServicioCorreoSimulado } from './modulos/notificaciones/servicio-c
 import { crearRelojDesdeEntorno, crearRelojDesdeFuncion } from './compartido/tiempo/reloj.js';
 import { crearEnrutadorReloj } from './compartido/tiempo/rutas-reloj.js';
 import { aplicarSemillaAmpliada, semillaAmpliadaActiva } from './compartido/semilla/semilla-ampliada.js';
-import { crearEnrutadorAlertas, crearModuloAlertas, demoAlertasActiva, programarDeteccionInactividad, sembrarAlertasDemo } from './modulos/alertas/index.js';
+import { crearArchivadoDescarte, crearEnrutadorAlertas, crearModuloAlertas, demoAlertasActiva, programarDeteccionInactividad, sembrarAlertasDemo } from './modulos/alertas/index.js';
 import { TIPO_ENVIO_SOLICITADO } from './modulos/disparo-automatico/eventos.js';
 import { crearProveedorWhatsAppCloudApi, crearProveedorWhatsAppSimulado, leerConfiguracionCloudApi } from './modulos/whatsapp/index.js';
 import { crearServicioWebhookWhatsApp, leerConfiguracionWebhookWhatsApp, RUTA_WEBHOOK_WHATSAPP } from './modulos/whatsapp/webhook.js';
@@ -443,6 +443,12 @@ export function crearServidor(opciones = {}) {
   const enrutarAlertas = crearEnrutadorAlertas({
     repositorio: moduloAlertas.repositorio, obtenerSesion, reloj: obtenerFechaReloj,
     obtenerAspirante: async (id) => moduloMonitoreo.repositorio.obtenerAspirantePorId?.(id) ?? null,
+    // HU5-8 (EQ-168): el descarte queda en la línea de tiempo del expediente (HU 3).
+    alDescartar: crearArchivadoDescarte({
+      registrarActividad: (evento) => moduloMonitoreo.repositorio.registrarActividad(evento),
+      bus: busEventos,
+      registrarError: (mensaje) => console.error(mensaje),
+    }),
   });
 
   const servidor = http.createServer(async (req, res) => {

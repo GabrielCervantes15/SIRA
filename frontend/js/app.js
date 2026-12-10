@@ -232,6 +232,7 @@ function etiquetaTipo(tipo) {
     CAMBIO_ESTADO: "Estado",
     NOTA_SEGUIMIENTO: "Seguimiento",
     MENSAJE_AUTOMATICO: "Mensaje automático", // EQ-87: lote de HU1, enviado o no enviado
+    ALERTA_DESCARTADA: "Alerta descartada", // EQ-168: el colaborador descartó una alerta de HU 5
   }[tipo] ?? "Actividad";
 }
 
@@ -638,6 +639,11 @@ async function iniciar() {
         await abrirPanel(aspiranteId);
         seleccionarPestana("chat");
       },
+      abrirExpediente: (aspiranteId) => abrirPanel(aspiranteId),
+    });
+    // EQ-168: si el expediente del aspirante está abierto en Actividades, se ve el descarte al momento.
+    window.addEventListener("sira:alerta-descartada", (e) => {
+      if (e.detail?.aspiranteId === estado.aspiranteId && !$("vista-actividades").hidden) cargarActividades();
     });
 
     // EQ-71: los dos roles ven el listado de colaboradores.

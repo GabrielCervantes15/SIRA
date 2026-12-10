@@ -9,12 +9,13 @@
  *   `sira:alertas-cambiaron`. `refrescar()` es el punto donde se conectará el SSE.
  * - Clic en una alerta: abre el expediente del aspirante en la pestaña Chat. Abrir no atiende la
  *   alerta (RN-HU5-13).
- * - El menú de cada alerta (descartar, chat, expediente) es EQ-170.
+ * - Menú de cada alerta (EQ-170): Abrir conversación, Ver expediente y Descartar alerta. Descartar
+ *   pide confirmación; al confirmar, la alerta sale de la lista y queda en el historial (EQ-168).
  * - Solo para colaboradores: el administrador no tiene cartera (EQ-167 responde 403).
  */
 import {
-  idsNuevos, INTERVALO_SONDEO_MS, INTERVALO_TIEMPO_MS, TEXTO_AYUDA_ALERTAS, TEXTO_ERROR_ALERTAS, TEXTO_SIN_ALERTAS,
-  textoAlerta, textoContador, textoMasPendientes, tiempoRelativo,
+  idsNuevos, INTERVALO_SONDEO_MS, INTERVALO_TIEMPO_MS, mensajeErrorDescarte, OPCIONES_MENU_ALERTA, TEXTO_AYUDA_ALERTAS,
+  TEXTO_ERROR_ALERTAS, TEXTO_SIN_ALERTAS, textoAlerta, textoConfirmacionDescarte, textoContador, textoMasPendientes, tiempoRelativo,
 } from "./alertas-logica.js";
 
 export const EVENTO_ALERTAS_CAMBIARON = "sira:alertas-cambiaron";
@@ -32,11 +33,11 @@ function nodo(etiqueta, atributos = {}, hijos = []) {
 }
 
 /**
- * @param {{ api: { alertas: { listar: Function } }, contenedor: HTMLElement, esColaborador: boolean,
- *   abrirConversacion: (aspiranteId: string) => void }} opciones
+ * @param {{ api: { alertas: { listar: Function, descartar: Function } }, contenedor: HTMLElement, esColaborador: boolean,
+ *   abrirConversacion: (aspiranteId: string) => void, abrirExpediente?: (aspiranteId: string) => void }} opciones
  * @returns {{ refrescar: () => Promise<void>, detener: () => void } | null}
  */
-export function inicializarPanelAlertas({ api, contenedor, esColaborador, abrirConversacion }) {
+export function inicializarPanelAlertas({ api, contenedor, esColaborador, abrirConversacion, abrirExpediente = abrirConversacion }) {
   if (!contenedor) return null;
   if (!esColaborador) {
     contenedor.hidden = true;
@@ -54,7 +55,75 @@ export function inicializarPanelAlertas({ api, contenedor, esColaborador, abrirC
   reintentar.hidden = true;
   const lista = nodo("ul", { class: "alertas-lista", "aria-labelledby": "titulo-alertas" });
   const nota = nodo("p", { class: "alertas-nota" });
-  contenedor.replaceChildren(titulo, ayuda, estadoTexto, reintentar, lista, nota);
+  const aviso = nodo("p", { class: "alertas-aviso", role: "alert" });
+  aviso.hidden = true;
+  contenedor.replaceChildren(titulo, ayuda, estadoTexto, reintentar, aviso, lista, nota);
+
+  // EQ-170: un solo menú flotante y un solo diálogo de confirmación para todas las tarjetas.
+  const menu = nodo("ul", { class: "alerta-menu", role: "menu", id: "menu-alerta" });
+  menu.hidden = true;
+  document.body.append(menu);
+  const dialogo = crearDialogoConfirmacion();
+  let menuAbierto = null;
+
+  function cerrarMenu({ devolverFoco = false } = {}) {
+    if (!menuAbierto) return;
+    menu.hidden = true;
+    menuAbierto.boton.setAttribute("aria-expanded", "false");
+    if (devolverFoco) menuAbierto.boton.focus();
+    menuAbierto = null;
+  }
+
+  function abrirMenu(boton, alerta) {
+    if (menuAbierto?.boton === boton) { cerrarMenu(); return; }
+    cerrarMenu();
+    menu.replaceChildren(...OPCIONES_MENU_ALERTA.map(({ accion, texto, peligro }) => {
+      const opcion = nodo("button", { type: "button", role: "menuitem", class: peligro ? "peligro" : "", text: texto });
+      opcion.addEventListener("click", () => { cerrarMenu(); ejecutar(accion, alerta); });
+      return nodo("li", { role: "none" }, [opcion]);
+    }));
+    const caja = boton.getBoundingClientRect();
+    menu.style.top = `${window.scrollY + caja.bottom + 4}px`;
+    menu.style.left = `${Math.max(8, window.scrollX + caja.right - 220)}px`;
+    menu.hidden = false;
+    boton.setAttribute("aria-expanded", "true");
+    menuAbierto = { boton };
+    menu.querySelector("button")?.focus();
+  }
+
+  async function ejecutar(accion, alerta) {
+    if (accion === "conversacion") return abrirConversacion(alerta.aspirante.id);
+    if (accion === "expediente") return abrirExpediente(alerta.aspirante.id);
+    if (accion !== "descartar") return undefined;
+    const { nombre } = textoAlerta(alerta);
+    if (!(await dialogo.confirmar(textoConfirmacionDescarte(nombre)))) return undefined;
+    aviso.hidden = true;
+    let descartada = false;
+    try {
+      await api.alertas.descartar(alerta.id);
+      descartada = true;
+    } catch (error) {
+      aviso.textContent = mensajeErrorDescarte(error);
+      aviso.hidden = false;
+    }
+    await refrescar();
+    if (descartada) window.dispatchEvent(new CustomEvent("sira:alerta-descartada", { detail: { aspiranteId: alerta.aspirante.id } }));
+    return undefined;
+  }
+
+  const alClicFuera = (e) => { if (menuAbierto && !menu.contains(e.target) && e.target !== menuAbierto.boton) cerrarMenu(); };
+  const alTecla = (e) => {
+    if (!menuAbierto) return;
+    if (e.key === "Escape") { cerrarMenu({ devolverFoco: true }); return; }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      const opciones = [...menu.querySelectorAll("button")];
+      const i = opciones.indexOf(document.activeElement);
+      opciones[(i + (e.key === "ArrowDown" ? 1 : opciones.length - 1)) % opciones.length]?.focus();
+      e.preventDefault();
+    }
+  };
+  document.addEventListener("click", alClicFuera);
+  document.addEventListener("keydown", alTecla);
 
   let alertas = null;
   let cargando = false;
@@ -71,6 +140,7 @@ export function inicializarPanelAlertas({ api, contenedor, esColaborador, abrirC
     estadoTexto.textContent = datos.total === 0 ? TEXTO_SIN_ALERTAS : "";
     estadoTexto.hidden = datos.total !== 0;
     reintentar.hidden = true;
+    cerrarMenu();
     lista.replaceChildren(...datos.alertas.map((alerta) => {
       const { nombre, frase, complementos } = textoAlerta(alerta);
       const boton = nodo("button", {
@@ -82,8 +152,12 @@ export function inicializarPanelAlertas({ api, contenedor, esColaborador, abrirC
         nodo("span", { class: "alerta-tiempo", "data-creada-en": alerta.creadaEn, text: tiempoRelativo(alerta.creadaEn) }),
       ]);
       boton.addEventListener("click", () => abrirConversacion(alerta.aspirante.id));
-      const item = nodo("li", { class: nuevas.has(alerta.id) ? "alerta nueva" : "alerta" }, [boton]);
-      return item;
+      const botonMenu = nodo("button", {
+        type: "button", class: "alerta-mas", "aria-haspopup": "menu", "aria-expanded": "false", "aria-controls": "menu-alerta",
+        "aria-label": `Opciones de la alerta de ${nombre}`, text: "⋯",
+      });
+      botonMenu.addEventListener("click", (e) => { e.stopPropagation(); abrirMenu(botonMenu, alerta); });
+      return nodo("li", { class: nuevas.has(alerta.id) ? "alerta nueva" : "alerta" }, [boton, botonMenu]);
     }));
     nota.textContent = textoMasPendientes(datos.alertas.length, datos.total);
   }
@@ -131,9 +205,40 @@ export function inicializarPanelAlertas({ api, contenedor, esColaborador, abrirC
     window.clearInterval(sondeo);
     window.clearInterval(reloj);
     document.removeEventListener("visibilitychange", alVolver);
+    document.removeEventListener("click", alClicFuera);
+    document.removeEventListener("keydown", alTecla);
     window.removeEventListener(EVENTO_ALERTAS_CAMBIARON, alCambiar);
+    cerrarMenu();
   }
 
   refrescar();
   return { refrescar, detener };
+}
+
+/** Diálogo modal de confirmación (EQ-170). Devuelve una promesa con true si se confirma. */
+function crearDialogoConfirmacion() {
+  const texto = nodo("p", { id: "confirmar-descarte-texto" });
+  const cancelar = nodo("button", { type: "button", class: "boton", value: "cancelar", text: "Cancelar" });
+  const aceptar = nodo("button", { type: "button", class: "boton boton-peligro", value: "aceptar", text: "Descartar" });
+  const dialogo = nodo("dialog", { class: "dialogo-descarte", "aria-labelledby": "confirmar-descarte-titulo", "aria-describedby": "confirmar-descarte-texto" }, [
+    nodo("h3", { id: "confirmar-descarte-titulo", text: "Descartar alerta" }), texto,
+    nodo("div", { class: "dialogo-acciones" }, [cancelar, aceptar]),
+  ]);
+  document.body.append(dialogo);
+  let resolver = null;
+  const terminar = (valor) => { if (dialogo.open) dialogo.close(); resolver?.(valor); resolver = null; };
+  cancelar.addEventListener("click", () => terminar(false));
+  aceptar.addEventListener("click", () => terminar(true));
+  dialogo.addEventListener("cancel", (e) => { e.preventDefault(); terminar(false); });
+  return {
+    confirmar(mensaje) {
+      texto.textContent = mensaje;
+      return new Promise((resolve) => {
+        resolver = resolve;
+        if (typeof dialogo.showModal === "function") dialogo.showModal();
+        else resolve(window.confirm(mensaje));
+        cancelar.focus();
+      });
+    },
+  };
 }

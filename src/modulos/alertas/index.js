@@ -5,6 +5,7 @@
  * - EQ-167 (HU5-7): endpoints de listado, contador y descarte (infraestructura/rutas-alertas.js).
  * - EQ-164 (HU5-4): consumidor de eventos de HU 4 que crea y atiende alertas sin duplicar.
  * - EQ-165 (HU5-5): detección de inactividad con tarea programada.
+ * - EQ-168 (HU5-8): descarte definitivo archivado en la línea de tiempo del expediente.
  */
 import { RepositorioAlertasMemoria } from "./infraestructura/repositorio-alertas-memoria.js";
 import { crearCierreAlertasPorEstado, TIPO_ESTADO_CAMBIADO } from "./aplicacion/cerrar-alertas-por-estado.js";
@@ -20,6 +21,7 @@ export { presentarAlerta, tiempoTranscurrido } from "./aplicacion/presentar-aler
 export * from "./aplicacion/consumir-eventos-hu4.js";
 export * from "./aplicacion/detectar-inactividad.js";
 export { demoAlertasActiva, sembrarAlertasDemo } from "./aplicacion/sembrar-alertas-demo.js";
+export * from "./aplicacion/archivar-descarte.js";
 export { crearEnrutadorAlertas, RUTA_ALERTAS } from "./infraestructura/rutas-alertas.js";
 
 /**

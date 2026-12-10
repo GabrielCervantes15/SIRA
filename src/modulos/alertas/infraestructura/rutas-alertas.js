@@ -11,7 +11,7 @@
  * - El administrador no tiene cartera: 403. La bandeja sin asignar por campus (EQ-127) queda para
  *   cuando se defina quién la atiende (EQ-161 §3.1).
  * - Descartar pide confirmación explícita y solo aplica a alertas PENDIENTES (409 si ya no lo está).
- *   El registro en la línea de tiempo del expediente es EQ-168.
+ *   Después se archiva en la línea de tiempo del expediente (EQ-168, `alDescartar`).
  * - `colaboradorId` de la alerta es el ID institucional del colaborador (el mismo de la sesión).
  */
 import { descartarAlerta, ErrorAlerta } from "../dominio/alerta.js";
@@ -63,10 +63,11 @@ function enteroDeConsulta(url, nombre, { minimo, maximo, porOmision }) {
 
 /**
  * @param {{ repositorio: object, obtenerSesion: (req:any)=>any, reloj: () => Date,
- *   obtenerAspirante?: (id: string) => Promise<{ id: string, nombreCompleto?: string } | null> }} dependencias
+ *   obtenerAspirante?: (id: string) => Promise<{ id: string, nombreCompleto?: string } | null>,
+ *   alDescartar?: (alerta: object) => Promise<{ archivado: boolean }> }} dependencias
  * @returns {(req:any, res:any, url:URL) => Promise<boolean>} true si atendió la petición.
  */
-export function crearEnrutadorAlertas({ repositorio, obtenerSesion, reloj, obtenerAspirante = async () => null }) {
+export function crearEnrutadorAlertas({ repositorio, obtenerSesion, reloj, obtenerAspirante = async () => null, alDescartar = async () => ({ archivado: false }) }) {
   async function presentar(alertas, ahora) {
     const nombres = new Map();
     for (const id of new Set(alertas.map((a) => a.aspiranteId))) {
@@ -90,8 +91,9 @@ export function crearEnrutadorAlertas({ repositorio, obtenerSesion, reloj, obten
       throw error(400, "CONFIRMACION_REQUERIDA", "Confirma que quieres descartar la alerta: no volverá a aparecer.");
     }
     const guardada = await repositorio.guardarTransicion(descartarAlerta(alerta, { por: colaboradorId, en: reloj() }));
+    const { archivado } = await alDescartar(guardada).catch(() => ({ archivado: false }));
     const [presentada] = await presentar([guardada], reloj());
-    return { alerta: presentada, pendientes: await repositorio.contarPendientes({ colaboradorId }) };
+    return { alerta: presentada, archivadoEnHistorial: archivado, pendientes: await repositorio.contarPendientes({ colaboradorId }) };
   }
 
   return async function enrutar(req, res, url) {
