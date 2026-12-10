@@ -104,7 +104,7 @@ async function conServidor(fn, { opcionesCanalChat = { intervaloLatidoMs: 40 } }
     await repo.agregarMensaje(c.id, { direccion: "ENTRANTE", remitenteTipo: "ASPIRANTE", contenido: "Hola", fechaEnvio: hace(2) });
     await repo.agregarMensaje(c.id, { direccion: "SALIENTE", remitenteTipo: "BOT_IA", contenido: "Hola", estadoEntrega: "ENVIADO", whatsappMessageId: `wamid.b-${c.id}`, fechaEnvio: hace(1.9) });
   }
-  const servidor = crearServidor({ busEventos: bus, moduloMonitoreo, moduloMensajeria, proveedorWhatsApp: proveedor, reloj: () => AHORA.getTime(), opcionesCanalChat });
+  const servidor = crearServidor({ busEventos: bus, moduloMonitoreo, moduloMensajeria, proveedorWhatsApp: proveedor, reloj: () => AHORA.getTime(), opcionesCanalChat, botActivo: false });
   await new Promise((resolve, reject) => { servidor.once("error", reject); servidor.listen(0, "127.0.0.1", resolve); });
   const base = `http://127.0.0.1:${servidor.address().port}`;
   const iniciarSesion = async (id, password = "Password123!") => {

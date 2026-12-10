@@ -43,6 +43,8 @@ export const ACCIONES_INTERVENCION = Object.freeze(["TOMAR", "ENVIAR", "DEVOLVER
  * @property {string|null} whatsappMessageId  Llave de idempotencia del webhook (EQ-131).
  * @property {string} fechaEnvio              ISO 8601.
  * @property {string|null} [motivoFalla]      Solo si estadoEntrega es FALLIDO (EQ-132).
+ * @property {string} [enRespuestaA]          Id del mensaje del aspirante al que responde el bot (EQ-137); evita responder dos veces.
+ * @property {string} [origenBot]             ACLARACION_SOLICITUD, CONFIRMACION_SOLICITUD, FAQ o CONTINGENCIA (EQ-137).
  * @property {string} [estadoActualizadoEn]   ISO 8601 del último cambio de estado informado por WhatsApp (EQ-132).
  */
 
