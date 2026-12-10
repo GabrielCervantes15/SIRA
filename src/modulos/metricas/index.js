@@ -6,12 +6,18 @@
  */
 import { ErrorMetricas } from "./dominio/errores.js";
 import {
+  CATALOGO_METRICAS,
+  calcularSeisMetricas,
+  redondearPorcentaje,
+} from "./dominio/calculadora-metricas.js";
+import {
   FUENTES_CUPO_PERMITIDAS,
   VALOR_SIN_ASIGNAR,
   validarFiltrosMetricas,
   validarOfertaCupo,
 } from "./dominio/validaciones-metricas.js";
 import { ObtenerConteosMetricasCasoUso } from "./aplicacion/obtener-conteos.caso-uso.js";
+import { ObtenerMetricasCasoUso } from "./aplicacion/obtener-metricas.caso-uso.js";
 import { RepositorioCuposMemoria } from "./infraestructura/repositorio-cupos-memoria.js";
 import { RepositorioCuposPostgres } from "./infraestructura/repositorio-cupos-postgres.js";
 import { ControladorMetricas } from "./infraestructura/controlador-metricas.js";
@@ -66,8 +72,15 @@ export function crearModuloMetricas(opciones = {}) {
     reloj: opciones.reloj,
   });
 
+  const obtenerMetricasCasoUso = new ObtenerMetricasCasoUso({
+    obtenerConteosCasoUso,
+    repositorioCupos,
+    reloj: opciones.reloj,
+  });
+
   const controlador = new ControladorMetricas({
     obtenerConteosCasoUso,
+    obtenerMetricasCasoUso,
   });
 
   const enrutador = crearEnrutadorMetricas({ controlador });
@@ -79,6 +92,7 @@ export function crearModuloMetricas(opciones = {}) {
     listarOfertas: (filtros) => repositorioCupos.listarOfertas(filtros),
     obtenerPeriodoVigente: () => repositorioCupos.obtenerPeriodoVigente(),
     obtenerConteosCasoUso,
+    obtenerMetricasCasoUso,
     controlador,
     enrutador,
   };
@@ -86,11 +100,15 @@ export function crearModuloMetricas(opciones = {}) {
 
 export {
   ErrorMetricas,
+  CATALOGO_METRICAS,
+  calcularSeisMetricas,
+  redondearPorcentaje,
   FUENTES_CUPO_PERMITIDAS,
   VALOR_SIN_ASIGNAR,
   validarFiltrosMetricas,
   validarOfertaCupo,
   ObtenerConteosMetricasCasoUso,
+  ObtenerMetricasCasoUso,
   RepositorioCuposMemoria,
   RepositorioCuposPostgres,
   ControladorMetricas,

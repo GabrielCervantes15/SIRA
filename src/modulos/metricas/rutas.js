@@ -24,6 +24,14 @@ export function crearEnrutadorMetricas({ controlador }) {
       return true;
     }
 
+    if (
+      (ruta === "/indicadores" || ruta === "/indicadores/" || ruta === "/") &&
+      req.method === "GET"
+    ) {
+      await controlador.obtenerIndicadores(req, res, contexto);
+      return true;
+    }
+
     return false;
   };
 }

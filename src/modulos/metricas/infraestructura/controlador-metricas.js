@@ -33,9 +33,11 @@ export class ControladorMetricas {
   /**
    * @param {Object} dependencias
    * @param {Object} dependencias.obtenerConteosCasoUso
+   * @param {Object} [dependencias.obtenerMetricasCasoUso]
    */
-  constructor({ obtenerConteosCasoUso }) {
+  constructor({ obtenerConteosCasoUso, obtenerMetricasCasoUso = null }) {
     this.obtenerConteosCasoUso = obtenerConteosCasoUso;
+    this.obtenerMetricasCasoUso = obtenerMetricasCasoUso;
   }
 
   async obtenerFiltros(_req, res, contexto = {}) {
@@ -62,6 +64,24 @@ export class ControladorMetricas {
       return responder(res, 200, resultado);
     } catch (error) {
       return responderError(res, error, "No se pudieron calcular los conteos de métricas.");
+    }
+  }
+
+  async obtenerIndicadores(req, res, contexto = {}) {
+    try {
+      const q = new URL(req.url, "http://localhost").searchParams;
+      const resultado = await this.obtenerMetricasCasoUso.ejecutar(
+        {
+          periodo: q.get("periodo") ?? undefined,
+          campus: q.get("campus") ?? undefined,
+          carrera: q.get("carrera") ?? undefined,
+          colaboradorId: q.get("colaboradorId") ?? q.get("colaborador_id") ?? undefined,
+        },
+        contexto
+      );
+      return responder(res, 200, resultado);
+    } catch (error) {
+      return responderError(res, error, "No se pudieron calcular los indicadores de métricas.");
     }
   }
 }
