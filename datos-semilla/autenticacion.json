@@ -64,6 +64,46 @@
       "telefono": "+526449990011",
       "fotoUrl": "https://ad.itson.mx/fotos/00000260001.jpg",
       "activo": true
+    },
+    {
+      "_nota": "Demo de registro (EQ-55/EQ-59): existe en el directorio pero NO está registrado en SIRA.",
+      "idInstitucional": "00000260002",
+      "password": "Password123!",
+      "nombreCompleto": "Daniela Fuentes Arvizu",
+      "correoInstitucional": "daniela.fuentes260002@potros.itson.edu.mx",
+      "telefono": "+526449990012",
+      "fotoUrl": "https://ad.itson.mx/fotos/00000260002.jpg",
+      "activo": true
+    },
+    {
+      "_nota": "Demo de registro (EQ-55/EQ-59): existe en el directorio pero NO está registrado en SIRA.",
+      "idInstitucional": "00000260003",
+      "password": "Password123!",
+      "nombreCompleto": "Martín Rosas Encinas",
+      "correoInstitucional": "martin.rosas260003@potros.itson.edu.mx",
+      "telefono": "+526449990013",
+      "fotoUrl": "https://ad.itson.mx/fotos/00000260003.jpg",
+      "activo": true
+    },
+    {
+      "_nota": "Demo de registro (EQ-55/EQ-59): existe en el directorio pero NO está registrado en SIRA.",
+      "idInstitucional": "00000260004",
+      "password": "Password123!",
+      "nombreCompleto": "Paola Ibarra Mendívil",
+      "correoInstitucional": "paola.ibarra260004@potros.itson.edu.mx",
+      "telefono": "+526449990014",
+      "fotoUrl": "https://ad.itson.mx/fotos/00000260004.jpg",
+      "activo": true
+    },
+    {
+      "_nota": "Demo de registro (EQ-55/EQ-59): existe en el directorio pero NO está registrado en SIRA.",
+      "idInstitucional": "00000260005",
+      "password": "Password123!",
+      "nombreCompleto": "Ricardo Lugo Salazar",
+      "correoInstitucional": "ricardo.lugo260005@potros.itson.edu.mx",
+      "telefono": "+526449990015",
+      "fotoUrl": "https://ad.itson.mx/fotos/00000260005.jpg",
+      "activo": true
     }
   ]
 }
