@@ -16,6 +16,7 @@ const API = "/api/v1/simulador-whatsapp";
 const INTERVALO_CHAT_MS = 2000;
 const INTERVALO_RELOJ_MS = 10000;
 const $ = (id) => document.getElementById(id);
+const aspiranteIdDesdeUrl = new URLSearchParams(window.location.search).get("aspirante");
 
 const estado = {
   aspiranteId: null,
@@ -66,18 +67,25 @@ function elemento(etiqueta, clase, texto) {
 
 // ---------------------------------------------------------------- aspirantes
 let temporizadorBusqueda = null;
-async function cargarAspirantes() {
+async function cargarAspirantes({ abrirInicial = false } = {}) {
   const lista = $("lista-aspirantes");
   try {
     const params = new URLSearchParams({ busqueda: $("buscar-aspirante").value.trim(), limite: "50" });
+    if (abrirInicial && aspiranteIdDesdeUrl) params.set("aspiranteId", aspiranteIdDesdeUrl);
     const { aspirantes, total } = await pedir(`${API}/aspirantes?${params}`);
     lista.replaceChildren(...aspirantes.map(itemAspirante));
     $("conteo-aspirantes").textContent = total === 0
       ? "No hay aspirantes que coincidan."
       : `${total} aspirante${total === 1 ? "" : "s"}${total > aspirantes.length ? ` · se muestran ${aspirantes.length}` : ""}`;
+    if (abrirInicial && aspiranteIdDesdeUrl) {
+      const inicial = aspirantes.find((a) => a.id === aspiranteIdDesdeUrl);
+      if (inicial) await seleccionarAspirante(inicial);
+      else mostrarError("error-envio", "No se pudo abrir este aspirante. Verifica que tengas permiso y que el simulador esté disponible.");
+    }
   } catch (error) {
     lista.replaceChildren();
     $("conteo-aspirantes").textContent = error.message;
+    if (abrirInicial && aspiranteIdDesdeUrl) mostrarError("error-envio", error);
   }
 }
 
@@ -404,7 +412,7 @@ async function iniciar() {
   document.querySelectorAll("[data-estado]").forEach((b) => b.addEventListener("click", () => cambiarEstado(b.dataset.estado)));
   $("marcar-leidos").addEventListener("click", marcarTodoLeido);
   $("reentregar").addEventListener("click", reentregar);
-  await cargarAspirantes();
+  await cargarAspirantes({ abrirInicial: true });
 
   setInterval(pintarReloj, 1000);
   setInterval(cargarReloj, INTERVALO_RELOJ_MS);

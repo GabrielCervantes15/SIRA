@@ -62,8 +62,6 @@
           <span class="pista" aria-hidden="true"></span>
           <span>Mostrar aspirantes aceptados</span>
         </label>
-        <!-- HU 1 (EQ-88, EQ-89): abre el modal de disparo de mensajes automáticos. -->
-        <button type="button" id="btn-abrir-disparo" class="boton-oscuro">Enviar mensajes automáticos</button>
       </div>
 
       <div class="cuerpo-monitoreo">
@@ -128,7 +126,15 @@
 
           <!-- EQ-46 · HU3-7: vista de mensajería de solo lectura. -->
           <section id="vista-chat" role="tabpanel" aria-labelledby="pestana-chat" class="vista-panel" hidden>
-            <p class="ayuda chat-nota">Solo lectura por ahora. Enviar mensajes depende de los módulos Chat y WhatsApp.</p>
+            <div class="chat-simulador-acceso" id="acceso-simulador-chat" hidden>
+              <a id="abrir-simulador-chat" class="chat-simulador-boton" href="/app/simulador.html" target="_blank" rel="noopener">
+                <span aria-hidden="true">▣</span>
+                Abrir simulador de WhatsApp
+                <span class="chat-simulador-flecha" aria-hidden="true">↗</span>
+              </a>
+              <p>Prueba una conversación como este aspirante sin salir de su expediente.</p>
+            </div>
+            <p class="ayuda chat-nota">Historial de mensajes registrados. Para probar un mensaje entrante, abre el simulador de WhatsApp.</p>
             <ol class="chat-lista" id="lista-chat"></ol>
             <p class="ayuda" id="sin-chat" hidden>Este aspirante aún no tiene conversación registrada.</p>
           </section>
@@ -288,59 +294,6 @@
       </div>
     </section>
   </main>
-
-  <!-- HU 1 (EQ-86, EQ-88, EQ-89): modal de disparo de mensajes automáticos. -->
-  <div id="disparo-overlay" class="disparo-overlay" hidden>
-    <div class="disparo-modal" role="dialog" aria-modal="true" aria-labelledby="disparo-titulo">
-      <div class="disparo-encabezado">
-        <div>
-          <p class="disparo-eyebrow">Configurar envío</p>
-          <h2 id="disparo-titulo">Envío de mensajes automáticos</h2>
-        </div>
-        <button type="button" id="disparo-cerrar" class="icono" aria-label="Cerrar">✕</button>
-      </div>
-
-      <div id="disparo-cuerpo">
-        <div class="disparo-filtros">
-          <fieldset>
-            <legend>Semáforos:</legend>
-            <label><input type="checkbox" class="disparo-semaforo" value="ROJO" checked> Rojo</label>
-            <label><input type="checkbox" class="disparo-semaforo" value="NARANJA" checked> Naranja</label>
-          </fieldset>
-          <fieldset id="disparo-carreras-grupo">
-            <legend>Carrera</legend>
-            <!-- las opciones de carrera se llenan por JS -->
-          </fieldset>
-          <fieldset>
-            <legend>Tiempo mínimo de inactividad:</legend>
-            <input type="number" id="disparo-inactividad-valor" min="1" step="1" value="1">
-            <select id="disparo-inactividad-unidad">
-              <option value="DIAS">días</option>
-              <option value="SEMANAS">semanas</option>
-              <option value="MESES">meses</option>
-            </select>
-          </fieldset>
-        </div>
-
-        <label class="disparo-check-correo">
-          <input type="checkbox" id="disparo-enviar-correo"> Enviar por correo
-        </label>
-
-        <p id="disparo-fuera-horario" class="disparo-aviso" hidden></p>
-        <p id="disparo-conteo">— alumnos serán notificados</p>
-
-        <p class="disparo-etiqueta">Mensajes que serán enviados:</p>
-        <div id="disparo-mensajes-ejemplo" class="disparo-mensajes-ejemplo"></div>
-
-        <div id="disparo-resultado" class="disparo-resultado" hidden></div>
-      </div>
-
-      <div class="disparo-acciones">
-        <button type="button" id="disparo-cancelar" class="boton-claro">Cancelar</button>
-        <button type="button" id="disparo-enviar" class="boton-oscuro">Enviar</button>
-      </div>
-    </div>
-  </div>
 
   <script src="/app/js/app.js" type="module"></script>
   <script src="/app/js/enlace-simulador.js" type="module"></script>

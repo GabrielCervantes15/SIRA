@@ -88,8 +88,15 @@ export function crearEnrutadorSimulador({ simulador, obtenerSesion, relojControl
       if (resto === "/estado" && req.method === "GET") {
         responder(res, 200, { ...simulador.disponibilidad(), relojControlable: Boolean(relojControlable()) });
       } else if (resto === "/aspirantes" && req.method === "GET") {
+        const aspiranteId = url.searchParams.get("aspiranteId");
+        if (aspiranteId !== null && !/^[A-Za-z0-9._-]{1,50}$/.test(aspiranteId)) {
+          throw new ErrorSimulador("PARAMETRO_INVALIDO", "aspiranteId debe ser un identificador válido.");
+        }
         responder(res, 200, await simulador.listarAspirantes({
-          usuario, busqueda: (url.searchParams.get("busqueda") ?? "").slice(0, 100), limite: limiteDeConsulta(url),
+          usuario,
+          busqueda: (url.searchParams.get("busqueda") ?? "").slice(0, 100),
+          limite: limiteDeConsulta(url),
+          aspiranteId,
         }));
       } else if (chat && req.method === "GET") {
         responder(res, 200, await simulador.obtenerChat({ usuario, aspiranteId: segmento(chat[1]) }));

@@ -4,8 +4,9 @@
  * Reglas (en este orden):
  *   401 si no hay colaborador autenticado,
  *   404 si el aspirante no existe,
- *   403 si existe pero no es de la cartera del colaborador,
+ *   403 si un colaborador consulta un aspirante ajeno,
  *   400 si el rango de fechas es inválido (fecha mal formada o desde > hasta).
+ * El administrador puede consultar el historial de cualquier aspirante en modo de solo lectura.
  *
  * El rango [desde, hasta] es opcional e inclusivo. Si `hasta` llega solo como
  * fecha (AAAA-MM-DD) se toma hasta el final de ese día (23:59:59.999 UTC).
@@ -58,11 +59,12 @@ export class ObtenerHistorialAspiranteCasoUso {
    * @param {Object} params
    * @param {string} params.colaboradorId - Colaborador autenticado (siempre sale de la sesión).
    * @param {string} params.aspiranteId
+   * @param {boolean} [params.esAdministrador] - Habilita lectura global para la sesión administrativa.
    * @param {string} [params.desde] - Fecha ISO 8601 o AAAA-MM-DD (inclusiva).
    * @param {string} [params.hasta] - Fecha ISO 8601 o AAAA-MM-DD (inclusiva).
    * @returns {Promise<{ actividades: Array<{ id: string, tipo: string, fecha: string, texto: string }>, total: number }>}
    */
-  async ejecutar({ colaboradorId, aspiranteId, desde, hasta } = {}) {
+  async ejecutar({ colaboradorId, aspiranteId, desde, hasta, esAdministrador = false } = {}) {
     const colaborador = colaboradorId ? String(colaboradorId).trim() : "";
     if (!colaborador) {
       throw crearError(401, "NO_AUTORIZADO", "Inicia sesión para consultar el historial.");
@@ -79,7 +81,7 @@ export class ObtenerHistorialAspiranteCasoUso {
       typeof this.repositorio._obtenerIdsColaborador === "function"
         ? this.repositorio._obtenerIdsColaborador(colaborador)
         : new Set([colaborador]);
-    if (!idsCartera.has(aspirante.colaboradorId)) {
+    if (!esAdministrador && !idsCartera.has(aspirante.colaboradorId)) {
       throw crearError(403, "SIN_PERMISO", "Este aspirante no pertenece a tu cartera.");
     }
 

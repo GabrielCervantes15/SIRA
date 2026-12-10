@@ -12,11 +12,6 @@ import { inicializarConfiguracionMensajes } from "./configuracion-mensajes.js";
 import { inicializarEnvioMensajes } from "./envio-mensajes.js";
 import { inicializarPanelAlertas } from "./panel-alertas.js";
 import { urlChat } from "./chat-logica.js"; // EQ-143
-import {
-  botonEnviarDeshabilitado, debeRemarcarse, filtrosDesdeFormulario, resumenEnvio,
-  TEXTO_ERROR_VISTA_PREVIA, TEXTO_FUERA_DE_HORARIO, textoConfirmacion, textoConteo,
-} from "./disparo-logica.js";
-
 const TAMANO = 13;
 const ETIQUETA_SEMAFORO = { ROJO: "Rojo", NARANJA: "Naranja", VERDE: "Verde" };
 // BASE-17 (EQ-126): las fechas se muestran en la hora de Sonora, sin importar la zona del equipo.
@@ -35,6 +30,31 @@ const estado = {
 };
 
 const $ = (id) => document.getElementById(id);
+let simuladorWhatsAppDisponible = false;
+
+function actualizarAccesoSimuladorChat() {
+  const acceso = $("acceso-simulador-chat");
+  const enlace = $("abrir-simulador-chat");
+  if (!acceso || !enlace) return;
+  const aspiranteId = estado.aspiranteId;
+  const visible = simuladorWhatsAppDisponible && Boolean(aspiranteId);
+  acceso.hidden = !visible;
+  if (visible) enlace.href = `/app/simulador.html?aspirante=${encodeURIComponent(aspiranteId)}`;
+}
+
+async function consultarDisponibilidadSimulador() {
+  try {
+    const respuesta = await fetch("/api/v1/simulador-whatsapp/estado", {
+      credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" },
+    });
+    const datos = respuesta.ok ? await respuesta.json() : null;
+    simuladorWhatsAppDisponible = Boolean(datos?.disponible);
+  } catch {
+    simuladorWhatsAppDisponible = false;
+  }
+  actualizarAccesoSimuladorChat();
+}
+
 const tabla = $("tabla");
 const cuerpo = $("cuerpo-tabla");
 const estadoTabla = $("estado-tabla");
@@ -300,7 +320,10 @@ function seleccionarPestana(nombre) {
     $(`vista-${otra}`).hidden = !activa;
   }
   if (nombre === "actividades") cargarActividades();
-  if (nombre === "chat") cargarChat();
+  if (nombre === "chat") {
+    actualizarAccesoSimuladorChat();
+    cargarChat();
+  }
 }
 
 function recordarEnUrl(id) {
@@ -313,6 +336,7 @@ function recordarEnUrl(id) {
 
 async function abrirPanel(id) {
   estado.aspiranteId = id;
+  actualizarAccesoSimuladorChat();
   recordarEnUrl(id);
   for (const fila of cuerpo.querySelectorAll("tr")) {
     fila.setAttribute("aria-selected", String(fila.dataset.id === id));
@@ -337,6 +361,7 @@ async function abrirPanel(id) {
 
 function cerrarPanel() {
   estado.aspiranteId = null;
+  actualizarAccesoSimuladorChat();
   recordarEnUrl(null);
   $("panel").hidden = true;
   for (const fila of cuerpo.querySelectorAll("tr")) fila.setAttribute("aria-selected", "false");
@@ -437,113 +462,6 @@ async function cargarMensajesIA() {
   }
 }
 
-// ---------- HU 1 (EQ-86, EQ-88, EQ-89): disparo de mensajes automáticos ----------
-
-const estadoDisparo = { carreras: new Set(), inactividadUnidad: "DIAS", claveIdempotencia: null };
-
-// EQ-83: una clave por intento de envío. Se conserva si la petición falla (el reintento
-// no crea otro lote) y se descarta cuando cambian los filtros o el envío termina.
-function nuevaClaveDisparo() {
-  return globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 14)}`;
-}
-
-function semaforosSeleccionados() {
-  return [...document.querySelectorAll(".disparo-semaforo:checked")].map((c) => c.value);
-}
-
-function filtrosDisparoActuales() {
-  return filtrosDesdeFormulario({
-    semaforos: semaforosSeleccionados(),
-    carreras: estadoDisparo.carreras,
-    inactividadValor: $("disparo-inactividad-valor").value,
-    inactividadUnidad: $("disparo-inactividad-unidad").value,
-  });
-}
-
-/** HU1-12: no permite dejar un grupo de filtros sin ninguna opción marcada. */
-function bloquearSiQuedaVacio(casilla, grupoSelectorMarcadas) {
-  if (debeRemarcarse(casilla.checked, document.querySelectorAll(grupoSelectorMarcadas).length)) {
-    casilla.checked = true;
-  }
-}
-
-function pintarCarrerasDisparo(carreras) {
-  const grupo = $("disparo-carreras-grupo");
-  grupo.replaceChildren(
-    elemento("legend", { text: "Carrera" }),
-    ...carreras.map((c) => {
-      const casilla = elemento("input", { type: "checkbox", class: "disparo-carrera", value: c, checked: "checked" });
-      const etiqueta = elemento("label", {}, [casilla, document.createTextNode(` ${c}`)]);
-      casilla.addEventListener("change", () => {
-        bloquearSiQuedaVacio(casilla, ".disparo-carrera:checked");
-        if (casilla.checked) estadoDisparo.carreras.add(c); else estadoDisparo.carreras.delete(c);
-        actualizarVistaPreviaDisparo();
-      });
-      return etiqueta;
-    }),
-  );
-  estadoDisparo.carreras = new Set(carreras);
-}
-
-async function actualizarVistaPreviaDisparo() {
-  estadoDisparo.claveIdempotencia = null;
-  const filtros = filtrosDisparoActuales();
-  try {
-    const r = await api.disparoMensajes.vistaPrevia(filtros);
-    // Primera carga: no había carreras todavía, así que esta respuesta no es la real.
-    // Se llenan las opciones y se vuelve a pedir, ya con "carreras" lleno.
-    if (estadoDisparo.carreras.size === 0 && r.carrerasDisponibles?.length) {
-      pintarCarrerasDisparo(r.carrerasDisponibles);
-      return actualizarVistaPreviaDisparo();
-    }
-
-    $("disparo-fuera-horario").hidden = r.dentroDeHorario;
-    $("disparo-fuera-horario").textContent = TEXTO_FUERA_DE_HORARIO;
-
-    $("disparo-conteo").textContent = textoConteo(r);
-
-    $("disparo-mensajes-ejemplo").replaceChildren(...(r.mensajesEjemplo || []).map((m) =>
-      elemento("div", { class: "burbuja-ejemplo", text: m })));
-
-    $("disparo-enviar").disabled = botonEnviarDeshabilitado(r);
-  } catch {
-    $("disparo-conteo").textContent = TEXTO_ERROR_VISTA_PREVIA;
-    $("disparo-enviar").disabled = true;
-  }
-}
-
-function abrirDisparo() {
-  $("disparo-overlay").hidden = false;
-  $("disparo-resultado").hidden = true;
-  $("disparo-cuerpo").hidden = false;
-  estadoDisparo.carreras = new Set(); // fuerza recargar las carreras del colaborador
-  actualizarVistaPreviaDisparo();
-}
-
-function cerrarDisparo() { $("disparo-overlay").hidden = true; }
-
-async function enviarDisparo() {
-  const filtros = { ...filtrosDisparoActuales(), enviarPorCorreo: $("disparo-enviar-correo").checked };
-  if (!window.confirm(textoConfirmacion($("disparo-conteo").textContent))) return;
-
-  $("disparo-enviar").disabled = true;
-  estadoDisparo.claveIdempotencia ??= nuevaClaveDisparo();
-  try {
-    const r = await api.disparoMensajes.enviar(filtros, estadoDisparo.claveIdempotencia);
-    estadoDisparo.claveIdempotencia = null;
-    $("disparo-cuerpo").hidden = true;
-    const resumen = $("disparo-resultado");
-    resumen.hidden = false;
-    const { texto, conErrores } = resumenEnvio(r, filtros.enviarPorCorreo);
-    resumen.classList.toggle("con-errores", conErrores);
-    resumen.textContent = texto;
-    $("nav-aspirantes").click(); // refresca la tabla con las fechas/actividad actualizadas
-  } catch (error) {
-    alert(error.mensaje || "No se pudo completar el envío.");
-    $("disparo-enviar").disabled = false;
-  }
-}
-
 // ---------- Eventos ----------
 
 function configurarEventos() {
@@ -555,16 +473,6 @@ function configurarEventos() {
   $("mia-anterior").addEventListener("click", () => { estadoMensajesIA.pagina -= 1; cargarMensajesIA(); });
   $("mia-siguiente").addEventListener("click", () => { estadoMensajesIA.pagina += 1; cargarMensajesIA(); });
 
-  $("btn-abrir-disparo").addEventListener("click", abrirDisparo);
-  $("disparo-cerrar").addEventListener("click", cerrarDisparo);
-  $("disparo-cancelar").addEventListener("click", cerrarDisparo);
-  $("disparo-enviar").addEventListener("click", enviarDisparo);
-  for (const casilla of document.querySelectorAll(".disparo-semaforo")) {
-    casilla.addEventListener("change", () => { bloquearSiQuedaVacio(casilla, ".disparo-semaforo:checked"); actualizarVistaPreviaDisparo(); });
-  }
-  $("disparo-inactividad-valor").addEventListener("input", actualizarVistaPreviaDisparo);
-  $("disparo-inactividad-unidad").addEventListener("change", actualizarVistaPreviaDisparo);
-  $("disparo-enviar-correo").addEventListener("change", () => { estadoDisparo.claveIdempotencia = null; });
 
   for (const boton of document.querySelectorAll(".orden")) {
     boton.addEventListener("click", () => {
@@ -628,6 +536,8 @@ async function iniciar() {
   try {
     const sesion = await api.sesion();
     esColaboradorChat = sesion.usuario?.rol === "colaborador";
+    const esAdministrador = sesion.usuario?.rol === "administrador";
+    void consultarDisponibilidadSimulador();
     $("nombre-usuario").textContent = sesion.nombre;
     $("avatar-usuario").textContent = inicialesUsuario(sesion.nombre);
     inicializarConfiguracionMensajes({
@@ -661,7 +571,6 @@ async function iniciar() {
     // El administrador entra a la vista con registro e inactivación;
     // el colaborador a la de solo consulta.
     const enlace = $("nav-colaboradores");
-    const esAdministrador = sesion.usuario?.rol === "administrador";
 
     enlace.href = esAdministrador
       ? "/app/colaboradores/registro.html"

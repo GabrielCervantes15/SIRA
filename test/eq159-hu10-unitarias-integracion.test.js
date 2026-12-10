@@ -12,6 +12,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { crearServidor } from "../src/servidor.js";
+import { crearRelojControlable } from "../src/compartido/tiempo/reloj.js";
 import { PATRON_ID } from "../src/modulos/mensajes-ia/index.js";
 import { EVENTO_CONTINGENCIA_BOT, TEXTOS_BOT } from "../src/modulos/chat/index.js";
 import {
@@ -809,7 +810,10 @@ test("[EQ-159][B4] Unitarias del motor FAQ del bot: tokenización, puntuación, 
 });
 
 test("[EQ-159][B4] Integración en vivo HU 10 ↔ HU 4: aislamiento ESPECIFICO, reflejo de edición/baja y bot-responder", async () => {
-  await conServidor({ esperarBot: async () => {} }, async ({ servidor, baseUrl }) => {
+  // La ventana de WhatsApp es de 24 h. Fijamos el reloj del escenario para que
+  // esta prueba no expire por el paso del calendario real.
+  const reloj = crearRelojControlable({ inicio: "2026-12-09T17:00:00.000Z" });
+  await conServidor({ esperarBot: async () => {}, relojControlable: reloj }, async ({ servidor, baseUrl }) => {
     const cookieAdmin = await iniciarAdmin(baseUrl);
 
     // Alta de FAQ específica para Ingeniería en Software

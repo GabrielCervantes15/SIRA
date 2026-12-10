@@ -224,6 +224,7 @@ export class RepositorioMonitoreoMemoria {
       periodo,
       estadoSolicitud,
       mostrarAceptados = true,
+      alcanceGlobal = false,
       limit = 20,
       offset = 0,
       ordenarPor = "fechaSolicitud",
@@ -232,10 +233,23 @@ export class RepositorioMonitoreoMemoria {
 
     const idsValidos = this._obtenerIdsColaborador(colaboradorId);
 
-    // 1. Filtrado obligatorio por cartera del colaborador autenticado
-    let resultados = this.aspirantes.filter((a) => idsValidos.has(a.colaboradorId));
+    // 1. Los administradores consultan globalmente en modo de solo lectura.
+    // El alcanceGlobal nunca procede de un parámetro HTTP: lo añade el caso de uso
+    // únicamente cuando la sesión autenticada tiene rol administrador.
+    let resultados = alcanceGlobal
+      ? [...this.aspirantes]
+      : this.aspirantes.filter((a) => idsValidos.has(a.colaboradorId));
 
-    // 2. Filtro: mostrar_aceptados (si es false, oculta los que tienen estado ACEPTADA o semáforo verde)
+    // La aceptación siempre prevalece sobre el color heredado de datos semilla.
+    resultados = resultados.map((a) => {
+      const estado = normalizarTexto(a.estadoSolicitud);
+      return estado === "aceptada" || estado === "aceptado"
+        ? { ...a, semaforo: "VERDE" }
+        : a;
+    });
+
+    // 2. Filtro: mostrar_aceptados=false oculta aceptados; true permite incluirlos.
+    // La pantalla combina true con estadoSolicitud=ACEPTADA para mostrar solo aceptados.
     if (mostrarAceptados === false) {
       resultados = resultados.filter((a) => {
         const estadoNorm = normalizarTexto(a.estadoSolicitud);

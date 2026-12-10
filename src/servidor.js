@@ -864,11 +864,18 @@ export function crearServidor(opciones = {}) {
         const aspirante = await repositorio.obtenerAspirantePorId(aspiranteId);
         if (!aspirante) return responderJson(res, 404, { codigo: 'NO_ENCONTRADO', mensaje: 'Aspirante no encontrado.' });
 
+        const esAdministrador = sesion.usuario?.rol === 'administrador';
         const idsCartera = typeof repositorio._obtenerIdsColaborador === 'function'
           ? repositorio._obtenerIdsColaborador(sesion.usuario.idInstitucional)
           : new Set([sesion.usuario.idInstitucional]);
-        if (!idsCartera.has(aspirante.colaboradorId)) {
+
+        // El administrador puede consultar conversaciones desde el expediente,
+        // pero nunca enviar mensajes como colaborador desde esta ruta.
+        if (!esAdministrador && !idsCartera.has(aspirante.colaboradorId)) {
           return responderJson(res, 403, { codigo: 'SIN_PERMISO', mensaje: 'Este aspirante no pertenece a tu cartera.' });
+        }
+        if (esAdministrador && req.method === 'POST') {
+          return responderJson(res, 403, { codigo: 'SIN_PERMISO', mensaje: 'El administrador tiene acceso de solo lectura a las conversaciones.' });
         }
 
         if (req.method === 'POST' && rutaExpediente[2] === 'conversacion') {

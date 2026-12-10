@@ -65,6 +65,8 @@ export class ListarAspirantesCasoUso {
 
     const filtros = {
       colaboradorId,
+      // El alcance global solo lo decide el controlador a partir de la sesión autenticada.
+      alcanceGlobal: params.esAdministrador === true,
       nombre: params.nombre ? String(params.nombre).trim() : undefined,
       semaforo: params.semaforo ? String(params.semaforo).trim() : undefined,
       carrera: params.carrera ? String(params.carrera).trim() : undefined,

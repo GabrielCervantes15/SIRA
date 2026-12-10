@@ -1,0 +1,751 @@
+diff --git a/docs/manuales/manual-usuario-por-rol.md b/docs/manuales/manual-usuario-por-rol.md
+index 675953d963e0013c3d08b8403a80820dd29a6785..9e8f504627a81ad5a1b3b4847786dbd6794d6a86 100644
+--- a/docs/manuales/manual-usuario-por-rol.md
++++ b/docs/manuales/manual-usuario-por-rol.md
+@@ -28,8 +28,8 @@
+ 
+ | Función | Colaborador | Administrador |
+ |---|---:|---:|
+-| Consultar aspirantes de su cartera | Sí | Sí, sujeto también al filtro de cartera actual |
+-| Consultar expediente, actividades y conversación | Sí, dentro de su cartera | Sí, dentro de su cartera |
++| Consultar aspirantes | Sí, solo su cartera | Sí, todas las carteras y sin asignar (solo lectura) |
++| Consultar expediente, actividades y conversación | Sí, dentro de su cartera | Sí, cualquier aspirante (solo lectura) |
+ | Consultar catálogo de mensajes predefinidos | Sí, solo lectura | Sí, solo lectura |
+ | Consultar listado de colaboradores | Sí, solo lectura | Sí |
+ | Ver colaboradores inactivos | No | Sí |
+@@ -41,7 +41,7 @@
+ | Iniciar un lote real de mensajes automáticos HU1 | Sí | No; el servidor rechaza el envío para este rol |
+ | Administrar el Centro de Conocimiento desde una pantalla | No | No hay pantalla de administración integrada en esta versión |
+ 
+-**Importante sobre la cartera:** las consultas de aspirantes y expedientes validan que el aspirante pertenezca a la cartera asociada al usuario autenticado. En la implementación revisada no existe una excepción de consulta global para el administrador; si el administrador no tiene aspirantes asignados, su tabla puede aparecer vacía.
++**Importante sobre la cartera:** el colaborador solo consulta los aspirantes de su propia cartera. El administrador puede consultar globalmente las carteras de todos los colaboradores y los aspirantes sin asignar; su acceso a expedientes, actividades e historial de conversación es de solo lectura. El administrador no puede enviar mensajes desde esas vistas.
+ 
+ ---
+ 
+@@ -54,7 +54,7 @@
+ 3. Aplicar los filtros disponibles, como semáforo, carrera, preparatoria, periodo o estado, según los controles que muestre el entorno.
+ 4. Utilizar los encabezados de la tabla para cambiar el orden.
+ 5. Usar la paginación para recorrer los resultados.
+-6. Activar **Incluir aceptados** cuando se requiera mostrar aspirantes aceptados.
++6. Activar **Mostrar aspirantes aceptados** para ver exclusivamente las solicitudes aceptadas, identificadas con semáforo verde. Al desactivarlo, la tabla vuelve a mostrar los aspirantes que no están aceptados.
+ 7. Seleccionar una fila para abrir el panel del expediente.
+ 
+ ### 3.2. Consultar el expediente
+@@ -170,7 +170,7 @@ El administrador puede consultar el catálogo de mensajes predefinidos, pero ese
+ 
+ ### 4.6. Restricción para enviar lotes
+ 
+-El endpoint de creación de lotes HU1 permite el envío al rol `colaborador` y rechaza al rol `administrador` con `403 SIN_PERMISO`. En la interfaz, el botón **Enviar mensajes automáticos** se muestra únicamente al colaborador; para el administrador permanece oculto y deshabilitado.
++El endpoint de creación de lotes HU1 permite el envío al rol `colaborador` y rechaza al rol `administrador` con `403 SIN_PERMISO`. La interfaz de preparación del prototipo EQ-78 se encuentra en la tarjeta lateral **Mensajes automáticos**, mediante el botón **Iniciar**, visible únicamente para colaboradores. No existe un botón duplicado de envío en la barra de la tabla de aspirantes.
+ 
+ ---
+ 
+diff --git a/frontend/css/estilos.css b/frontend/css/estilos.css
+index 4a20458c385d326904b4a08864ad8e0442c0d477..aaddd373600a34f1bfd17b643e590a37461b02dc 100644
+--- a/frontend/css/estilos.css
++++ b/frontend/css/estilos.css
+@@ -348,38 +348,6 @@ body {
+   .panel-configuracion { width: 100%; }
+ }
+ 
+-/* HU 1 (EQ-86, EQ-88, EQ-89): modal de disparo de mensajes automáticos. */
+-.boton-oscuro, .boton-claro { font: inherit; font-weight: 600; border-radius: 8px; padding: 9px 20px; cursor: pointer; }
+-.boton-oscuro { background: #111111; color: #fff; border: none; }
+-.boton-oscuro:hover { background: #2b2b2b; }
+-.boton-oscuro:disabled { background: #9aa5b1; cursor: not-allowed; }
+-.boton-claro { background: #fff; color: #111; border: 1px solid #d0d0d0; }
+-.boton-claro:hover { background: #f2f2f2; }
+-
+-.disparo-overlay {
+-  position: fixed; inset: 0; background: rgba(15, 20, 30, .45);
+-  display: flex; align-items: center; justify-content: center; z-index: 50; padding: 20px;
+-}
+-.disparo-modal { background: #fff; border-radius: 14px; width: 680px; max-width: 100%; max-height: 90vh; overflow-y: auto; padding: 22px 26px; }
+-.disparo-encabezado { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+-.disparo-eyebrow { margin: 0; font-size: 12px; color: #777; }
+-.disparo-encabezado h2 { margin: 2px 0 0; font-size: 19px; }
+-.disparo-filtros { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 12px; }
+-.disparo-filtros fieldset { border: 1px solid #e2e2e2; border-radius: 8px; padding: 8px 12px; flex: 1; min-width: 150px; }
+-.disparo-filtros legend { font-size: 12px; color: #666; padding: 0 4px; }
+-.disparo-filtros label { display: block; font-size: 14px; margin: 2px 0; }
+-#disparo-inactividad-valor { width: 50px; margin-right: 6px; }
+-.disparo-check-correo { display: block; margin: 10px 0; }
+-.disparo-aviso { background: #fff4e5; color: #8a4b00; border-radius: 6px; padding: 8px 10px; font-size: 13px; }
+-#disparo-conteo { font-size: 13px; color: #555; margin: 8px 0; }
+-.disparo-etiqueta { font-weight: 700; font-size: 13px; margin: 10px 0 6px; }
+-.disparo-mensajes-ejemplo { max-height: 160px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+-.disparo-mensajes-ejemplo .burbuja-ejemplo { border: 1px solid #e2e2e2; border-radius: 8px; padding: 8px 10px; font-size: 13px; color: #333; }
+-.disparo-resultado { margin-top: 12px; background: #eef7ee; border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+-.disparo-resultado.con-errores { background: #fdeeee; }
+-.disparo-acciones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+-
+-
+ /* Encabezado compartido: acción secundaria de cerrar sesión. */
+ .barra-superior .usuario #cerrar-sesion {
+   display: inline-flex;
+diff --git a/frontend/index.html b/frontend/index.html
+index 57e3209595653af6823319844ebbd2cfbfcefe17..2bb56c5e209eff819511ab4feb1954d8f922ed50 100644
+--- a/frontend/index.html
++++ b/frontend/index.html
+@@ -62,8 +62,6 @@
+           <span class="pista" aria-hidden="true"></span>
+           <span>Mostrar aspirantes aceptados</span>
+         </label>
+-        <!-- HU 1 (EQ-88, EQ-89): abre el modal de disparo de mensajes automáticos. -->
+-        <button type="button" id="btn-abrir-disparo" class="boton-oscuro" hidden>Enviar mensajes automáticos</button>
+       </div>
+ 
+       <div class="cuerpo-monitoreo">
+@@ -297,59 +295,6 @@
+     </section>
+   </main>
+ 
+-  <!-- HU 1 (EQ-86, EQ-88, EQ-89): modal de disparo de mensajes automáticos. -->
+-  <div id="disparo-overlay" class="disparo-overlay" hidden>
+-    <div class="disparo-modal" role="dialog" aria-modal="true" aria-labelledby="disparo-titulo">
+-      <div class="disparo-encabezado">
+-        <div>
+-          <p class="disparo-eyebrow">Configurar envío</p>
+-          <h2 id="disparo-titulo">Envío de mensajes automáticos</h2>
+-        </div>
+-        <button type="button" id="disparo-cerrar" class="icono" aria-label="Cerrar">✕</button>
+-      </div>
+-
+-      <div id="disparo-cuerpo">
+-        <div class="disparo-filtros">
+-          <fieldset>
+-            <legend>Semáforos:</legend>
+-            <label><input type="checkbox" class="disparo-semaforo" value="ROJO" checked> Rojo</label>
+-            <label><input type="checkbox" class="disparo-semaforo" value="NARANJA" checked> Naranja</label>
+-          </fieldset>
+-          <fieldset id="disparo-carreras-grupo">
+-            <legend>Carrera</legend>
+-            <!-- las opciones de carrera se llenan por JS -->
+-          </fieldset>
+-          <fieldset>
+-            <legend>Tiempo mínimo de inactividad:</legend>
+-            <input type="number" id="disparo-inactividad-valor" min="1" step="1" value="1">
+-            <select id="disparo-inactividad-unidad">
+-              <option value="DIAS">días</option>
+-              <option value="SEMANAS">semanas</option>
+-              <option value="MESES">meses</option>
+-            </select>
+-          </fieldset>
+-        </div>
+-
+-        <label class="disparo-check-correo">
+-          <input type="checkbox" id="disparo-enviar-correo"> Enviar por correo
+-        </label>
+-
+-        <p id="disparo-fuera-horario" class="disparo-aviso" hidden></p>
+-        <p id="disparo-conteo">— alumnos serán notificados</p>
+-
+-        <p class="disparo-etiqueta">Mensajes que serán enviados:</p>
+-        <div id="disparo-mensajes-ejemplo" class="disparo-mensajes-ejemplo"></div>
+-
+-        <div id="disparo-resultado" class="disparo-resultado" hidden></div>
+-      </div>
+-
+-      <div class="disparo-acciones">
+-        <button type="button" id="disparo-cancelar" class="boton-claro">Cancelar</button>
+-        <button type="button" id="disparo-enviar" class="boton-oscuro">Enviar</button>
+-      </div>
+-    </div>
+-  </div>
+-
+   <script src="/app/js/app.js" type="module"></script>
+   <script src="/app/js/enlace-simulador.js" type="module"></script>
+   <!-- HU4-14 (EQ-140): ícono global del chat con contador y reconexión (solo colaboradores). -->
+diff --git a/frontend/js/api.js b/frontend/js/api.js
+index a27a9759b627f83770aefcadfae412a57807b2b4..61a1364c703e22c5903c6763fd2b263a0507374f 100644
+--- a/frontend/js/api.js
++++ b/frontend/js/api.js
+@@ -56,6 +56,10 @@ function semaforoNormalizado(valor) {
+ }
+ 
+ function adaptarAspirante(a) {
++  const estadoSolicitud = String(a.estadoSolicitud ?? a.estado_solicitud ?? "").trim().toUpperCase();
++  const semaforo = ["ACEPTADA", "ACEPTADO"].includes(estadoSolicitud)
++    ? { nivel: "VERDE", texto: "Solicitud aceptada" }
++    : semaforoNormalizado(a.semaforo);
+   return {
+     ...a,
+     id: a.id ?? a.aspiranteId ?? a.idAspirante ?? a.idInstitucional,
+@@ -64,7 +68,7 @@ function adaptarAspirante(a) {
+     preparatoria: a.preparatoria ?? a.preparatoriaProcedencia ?? "Sin preparatoria",
+     fechaSolicitud: a.fechaSolicitud ?? null,
+     ultimaActividad: a.ultimaActividad ?? a.fechaUltimaActividad ?? null,
+-    semaforo: semaforoNormalizado(a.semaforo),
++    semaforo,
+   };
+ }
+ 
+@@ -125,6 +129,7 @@ export const api = {
+       ordenar_por: orden[ordenarPor] ?? "semaforo",
+       orden_direccion: String(direccion).toUpperCase(),
+       mostrar_aceptados: incluirAceptados,
++      estado_solicitud: incluirAceptados ? "ACEPTADA" : undefined,
+       nombre: busqueda.trim(),
+     });
+     const datos = (cuerpo.aspirantes ?? cuerpo.datos ?? []).map(adaptarAspirante);
+diff --git a/frontend/js/app.js b/frontend/js/app.js
+index e157d018742fe015a6b2f26224db05846e9425e5..c6ac794f01bfe45d252dc4fc78350c73472db4b6 100644
+--- a/frontend/js/app.js
++++ b/frontend/js/app.js
+@@ -12,11 +12,6 @@ import { inicializarConfiguracionMensajes } from "./configuracion-mensajes.js";
+ import { inicializarEnvioMensajes } from "./envio-mensajes.js";
+ import { inicializarPanelAlertas } from "./panel-alertas.js";
+ import { urlChat } from "./chat-logica.js"; // EQ-143
+-import {
+-  botonEnviarDeshabilitado, debeRemarcarse, filtrosDesdeFormulario, resumenEnvio,
+-  TEXTO_ERROR_VISTA_PREVIA, TEXTO_FUERA_DE_HORARIO, textoConfirmacion, textoConteo,
+-} from "./disparo-logica.js";
+-
+ const TAMANO = 13;
+ const ETIQUETA_SEMAFORO = { ROJO: "Rojo", NARANJA: "Naranja", VERDE: "Verde" };
+ // BASE-17 (EQ-126): las fechas se muestran en la hora de Sonora, sin importar la zona del equipo.
+@@ -467,114 +462,6 @@ async function cargarMensajesIA() {
+   }
+ }
+ 
+-// ---------- HU 1 (EQ-86, EQ-88, EQ-89): disparo de mensajes automáticos ----------
+-
+-const estadoDisparo = { carreras: new Set(), inactividadUnidad: "DIAS", claveIdempotencia: null };
+-
+-// EQ-83: una clave por intento de envío. Se conserva si la petición falla (el reintento
+-// no crea otro lote) y se descarta cuando cambian los filtros o el envío termina.
+-function nuevaClaveDisparo() {
+-  return globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 14)}`;
+-}
+-
+-function semaforosSeleccionados() {
+-  return [...document.querySelectorAll(".disparo-semaforo:checked")].map((c) => c.value);
+-}
+-
+-function filtrosDisparoActuales() {
+-  return filtrosDesdeFormulario({
+-    semaforos: semaforosSeleccionados(),
+-    carreras: estadoDisparo.carreras,
+-    inactividadValor: $("disparo-inactividad-valor").value,
+-    inactividadUnidad: $("disparo-inactividad-unidad").value,
+-  });
+-}
+-
+-/** HU1-12: no permite dejar un grupo de filtros sin ninguna opción marcada. */
+-function bloquearSiQuedaVacio(casilla, grupoSelectorMarcadas) {
+-  if (debeRemarcarse(casilla.checked, document.querySelectorAll(grupoSelectorMarcadas).length)) {
+-    casilla.checked = true;
+-  }
+-}
+-
+-function pintarCarrerasDisparo(carreras) {
+-  const grupo = $("disparo-carreras-grupo");
+-  grupo.replaceChildren(
+-    elemento("legend", { text: "Carrera" }),
+-    ...carreras.map((c) => {
+-      const casilla = elemento("input", { type: "checkbox", class: "disparo-carrera", value: c, checked: "checked" });
+-      const etiqueta = elemento("label", {}, [casilla, document.createTextNode(` ${c}`)]);
+-      casilla.addEventListener("change", () => {
+-        bloquearSiQuedaVacio(casilla, ".disparo-carrera:checked");
+-        if (casilla.checked) estadoDisparo.carreras.add(c); else estadoDisparo.carreras.delete(c);
+-        actualizarVistaPreviaDisparo();
+-      });
+-      return etiqueta;
+-    }),
+-  );
+-  estadoDisparo.carreras = new Set(carreras);
+-}
+-
+-async function actualizarVistaPreviaDisparo() {
+-  estadoDisparo.claveIdempotencia = null;
+-  const filtros = filtrosDisparoActuales();
+-  try {
+-    const r = await api.disparoMensajes.vistaPrevia(filtros);
+-    // Primera carga: no había carreras todavía, así que esta respuesta no es la real.
+-    // Se llenan las opciones y se vuelve a pedir, ya con "carreras" lleno.
+-    if (estadoDisparo.carreras.size === 0 && r.carrerasDisponibles?.length) {
+-      pintarCarrerasDisparo(r.carrerasDisponibles);
+-      return actualizarVistaPreviaDisparo();
+-    }
+-
+-    $("disparo-fuera-horario").hidden = r.dentroDeHorario;
+-    $("disparo-fuera-horario").textContent = TEXTO_FUERA_DE_HORARIO;
+-
+-    $("disparo-conteo").textContent = textoConteo(r);
+-
+-    $("disparo-mensajes-ejemplo").replaceChildren(...(r.mensajesEjemplo || []).map((m) =>
+-      elemento("div", { class: "burbuja-ejemplo", text: m })));
+-
+-    $("disparo-enviar").disabled = botonEnviarDeshabilitado(r);
+-  } catch {
+-    $("disparo-conteo").textContent = TEXTO_ERROR_VISTA_PREVIA;
+-    $("disparo-enviar").disabled = true;
+-  }
+-}
+-
+-function abrirDisparo() {
+-  if ($("btn-abrir-disparo").hidden || $("btn-abrir-disparo").disabled) return;
+-  $("disparo-overlay").hidden = false;
+-  $("disparo-resultado").hidden = true;
+-  $("disparo-cuerpo").hidden = false;
+-  estadoDisparo.carreras = new Set(); // fuerza recargar las carreras del colaborador
+-  actualizarVistaPreviaDisparo();
+-}
+-
+-function cerrarDisparo() { $("disparo-overlay").hidden = true; }
+-
+-async function enviarDisparo() {
+-  const filtros = { ...filtrosDisparoActuales(), enviarPorCorreo: $("disparo-enviar-correo").checked };
+-  if (!window.confirm(textoConfirmacion($("disparo-conteo").textContent))) return;
+-
+-  $("disparo-enviar").disabled = true;
+-  estadoDisparo.claveIdempotencia ??= nuevaClaveDisparo();
+-  try {
+-    const r = await api.disparoMensajes.enviar(filtros, estadoDisparo.claveIdempotencia);
+-    estadoDisparo.claveIdempotencia = null;
+-    $("disparo-cuerpo").hidden = true;
+-    const resumen = $("disparo-resultado");
+-    resumen.hidden = false;
+-    const { texto, conErrores } = resumenEnvio(r, filtros.enviarPorCorreo);
+-    resumen.classList.toggle("con-errores", conErrores);
+-    resumen.textContent = texto;
+-    $("nav-aspirantes").click(); // refresca la tabla con las fechas/actividad actualizadas
+-  } catch (error) {
+-    alert(error.mensaje || "No se pudo completar el envío.");
+-    $("disparo-enviar").disabled = false;
+-  }
+-}
+-
+ // ---------- Eventos ----------
+ 
+ function configurarEventos() {
+@@ -586,16 +473,6 @@ function configurarEventos() {
+   $("mia-anterior").addEventListener("click", () => { estadoMensajesIA.pagina -= 1; cargarMensajesIA(); });
+   $("mia-siguiente").addEventListener("click", () => { estadoMensajesIA.pagina += 1; cargarMensajesIA(); });
+ 
+-  $("btn-abrir-disparo").addEventListener("click", abrirDisparo);
+-  $("disparo-cerrar").addEventListener("click", cerrarDisparo);
+-  $("disparo-cancelar").addEventListener("click", cerrarDisparo);
+-  $("disparo-enviar").addEventListener("click", enviarDisparo);
+-  for (const casilla of document.querySelectorAll(".disparo-semaforo")) {
+-    casilla.addEventListener("change", () => { bloquearSiQuedaVacio(casilla, ".disparo-semaforo:checked"); actualizarVistaPreviaDisparo(); });
+-  }
+-  $("disparo-inactividad-valor").addEventListener("input", actualizarVistaPreviaDisparo);
+-  $("disparo-inactividad-unidad").addEventListener("change", actualizarVistaPreviaDisparo);
+-  $("disparo-enviar-correo").addEventListener("change", () => { estadoDisparo.claveIdempotencia = null; });
+ 
+   for (const boton of document.querySelectorAll(".orden")) {
+     boton.addEventListener("click", () => {
+@@ -660,12 +537,6 @@ async function iniciar() {
+     const sesion = await api.sesion();
+     esColaboradorChat = sesion.usuario?.rol === "colaborador";
+     const esAdministrador = sesion.usuario?.rol === "administrador";
+-    const botonAbrirDisparo = $("btn-abrir-disparo");
+-    if (botonAbrirDisparo) {
+-      const puedeEnviarLotes = esColaboradorChat;
+-      botonAbrirDisparo.hidden = !puedeEnviarLotes;
+-      botonAbrirDisparo.disabled = !puedeEnviarLotes;
+-    }
+     void consultarDisponibilidadSimulador();
+     $("nombre-usuario").textContent = sesion.nombre;
+     $("avatar-usuario").textContent = inicialesUsuario(sesion.nombre);
+diff --git a/src/modulos/monitoreo/aplicacion/listar-aspirantes.caso-uso.js b/src/modulos/monitoreo/aplicacion/listar-aspirantes.caso-uso.js
+index fa7c9bdabc8157fb0fe70c576d77d757000c1204..1e0d14e5dd76ab67f46fb449ce1570f0ae12e979 100644
+--- a/src/modulos/monitoreo/aplicacion/listar-aspirantes.caso-uso.js
++++ b/src/modulos/monitoreo/aplicacion/listar-aspirantes.caso-uso.js
+@@ -65,6 +65,8 @@ export class ListarAspirantesCasoUso {
+ 
+     const filtros = {
+       colaboradorId,
++      // El alcance global solo lo decide el controlador a partir de la sesión autenticada.
++      alcanceGlobal: params.esAdministrador === true,
+       nombre: params.nombre ? String(params.nombre).trim() : undefined,
+       semaforo: params.semaforo ? String(params.semaforo).trim() : undefined,
+       carrera: params.carrera ? String(params.carrera).trim() : undefined,
+diff --git a/src/modulos/monitoreo/aplicacion/obtener-conversacion.caso-uso.js b/src/modulos/monitoreo/aplicacion/obtener-conversacion.caso-uso.js
+index 48db78469348d4456db676603faa2d77f8305534..f5ba7d81618cf3bdfb60c74cad6688cec06300f5 100644
+--- a/src/modulos/monitoreo/aplicacion/obtener-conversacion.caso-uso.js
++++ b/src/modulos/monitoreo/aplicacion/obtener-conversacion.caso-uso.js
+@@ -4,7 +4,8 @@
+  * Reglas de negocio:
+  * 1. Requiere un colaborador autenticado (401 NO_AUTORIZADO si falta).
+  * 2. El aspirante debe existir (404 NO_ENCONTRADO si no existe).
+- * 3. El aspirante debe pertenecer a la cartera del colaborador autenticado (403 SIN_PERMISO si es ajeno).
++ * 3. El aspirante debe pertenecer a la cartera del colaborador autenticado; el administrador
++ *    puede consultar cualquier conversación en modo de solo lectura.
+  * 4. Devuelve la lista de mensajes ordenada por fecha ascendente (cronológicamente para el chat).
+  */
+ 
+@@ -24,9 +25,10 @@ export class ObtenerConversacionCasoUso {
+    * @param {Object} params
+    * @param {string} params.colaboradorId - ID del colaborador autenticado.
+    * @param {string} params.aspiranteId   - ID del aspirante solicitado.
++   * @param {boolean} [params.esAdministrador] - Habilita lectura global para la sesión administrativa.
+    * @returns {Promise<{ aspiranteId: string, mensajes: Array, total: number }>}
+    */
+-  async ejecutar({ colaboradorId, aspiranteId } = {}) {
++  async ejecutar({ colaboradorId, aspiranteId, esAdministrador = false } = {}) {
+     const colabLimpio = colaboradorId ? String(colaboradorId).trim() : "";
+     if (!colabLimpio) {
+       const error = new Error("Se requiere iniciar sesión para consultar la conversación del aspirante.");
+@@ -56,7 +58,7 @@ export class ObtenerConversacionCasoUso {
+       ? this.repositorio._obtenerIdsColaborador(colabLimpio)
+       : new Set([colabLimpio]);
+ 
+-    if (!idsCartera.has(aspirante.colaboradorId)) {
++    if (!esAdministrador && !idsCartera.has(aspirante.colaboradorId)) {
+       const error = new Error("Este aspirante no pertenece a tu cartera.");
+       error.status = 403;
+       error.codigo = "SIN_PERMISO";
+diff --git a/src/modulos/monitoreo/aplicacion/obtener-detalle-aspirante.caso-uso.js b/src/modulos/monitoreo/aplicacion/obtener-detalle-aspirante.caso-uso.js
+index 9addb4845fb36fbf0e4da9a636ae8bc5e1fa607d..169e7513700d14c4e6d73a9a6a7c8ce6f1584107 100644
+--- a/src/modulos/monitoreo/aplicacion/obtener-detalle-aspirante.caso-uso.js
++++ b/src/modulos/monitoreo/aplicacion/obtener-detalle-aspirante.caso-uso.js
+@@ -1,8 +1,9 @@
+ /**
+  * Caso de Uso: Obtener el detalle de un aspirante de la cartera (HU3-3)
+  *
+- * Reglas: 401 si no hay colaborador autenticado, 404 si el aspirante no existe
+- * y 403 si existe pero no es de la cartera del colaborador. El orden importa:
++ * Reglas: 401 si no hay sesión, 404 si el aspirante no existe y 403 si un
++ * colaborador consulta una cartera ajena. El administrador tiene lectura global,
++ * sin permisos de escritura desde este caso de uso. El orden importa:
+  * primero se revisa que exista y después a quién pertenece.
+  */
+ 
+@@ -29,8 +30,9 @@ export class ObtenerDetalleAspiranteCasoUso {
+    * @param {Object} params
+    * @param {string} params.colaboradorId - Colaborador autenticado (siempre sale de la sesión).
+    * @param {string} params.aspiranteId
++   * @param {boolean} [params.esAdministrador] - Habilita lectura global para la sesión administrativa.
+    */
+-  async ejecutar({ colaboradorId, aspiranteId } = {}) {
++  async ejecutar({ colaboradorId, aspiranteId, esAdministrador = false } = {}) {
+     const colaborador = colaboradorId ? String(colaboradorId).trim() : "";
+     if (!colaborador) {
+       throw crearError(401, "NO_AUTORIZADO", "Inicia sesión para consultar el expediente.");
+@@ -47,7 +49,7 @@ export class ObtenerDetalleAspiranteCasoUso {
+       typeof this.repositorio._obtenerIdsColaborador === "function"
+         ? this.repositorio._obtenerIdsColaborador(colaborador)
+         : new Set([colaborador]);
+-    if (!idsCartera.has(aspirante.colaboradorId)) {
++    if (!esAdministrador && !idsCartera.has(aspirante.colaboradorId)) {
+       throw crearError(403, "SIN_PERMISO", "Este aspirante no pertenece a tu cartera.");
+     }
+ 
+@@ -62,7 +64,9 @@ export class ObtenerDetalleAspiranteCasoUso {
+         fechaSolicitud: aspirante.fechaSolicitud,
+         telefono: aspirante.telefono ?? null,
+         correo: aspirante.correo ?? null,
+-        semaforo: aspirante.semaforo,
++        semaforo: ["ACEPTADA", "ACEPTADO"].includes(String(aspirante.estadoSolicitud).toUpperCase())
++          ? "VERDE"
++          : aspirante.semaforo,
+       },
+     };
+   }
+diff --git a/src/modulos/monitoreo/aplicacion/obtener-historial-aspirante.caso-uso.js b/src/modulos/monitoreo/aplicacion/obtener-historial-aspirante.caso-uso.js
+index b8028a09a3a67a2c3a74c06634f6990cebb52e99..848f1fb32f6292c919a4452af794a550e0e9ec3b 100644
+--- a/src/modulos/monitoreo/aplicacion/obtener-historial-aspirante.caso-uso.js
++++ b/src/modulos/monitoreo/aplicacion/obtener-historial-aspirante.caso-uso.js
+@@ -4,8 +4,9 @@
+  * Reglas (en este orden):
+  *   401 si no hay colaborador autenticado,
+  *   404 si el aspirante no existe,
+- *   403 si existe pero no es de la cartera del colaborador,
++ *   403 si un colaborador consulta un aspirante ajeno,
+  *   400 si el rango de fechas es inválido (fecha mal formada o desde > hasta).
++ * El administrador puede consultar el historial de cualquier aspirante en modo de solo lectura.
+  *
+  * El rango [desde, hasta] es opcional e inclusivo. Si `hasta` llega solo como
+  * fecha (AAAA-MM-DD) se toma hasta el final de ese día (23:59:59.999 UTC).
+@@ -58,11 +59,12 @@ export class ObtenerHistorialAspiranteCasoUso {
+    * @param {Object} params
+    * @param {string} params.colaboradorId - Colaborador autenticado (siempre sale de la sesión).
+    * @param {string} params.aspiranteId
++   * @param {boolean} [params.esAdministrador] - Habilita lectura global para la sesión administrativa.
+    * @param {string} [params.desde] - Fecha ISO 8601 o AAAA-MM-DD (inclusiva).
+    * @param {string} [params.hasta] - Fecha ISO 8601 o AAAA-MM-DD (inclusiva).
+    * @returns {Promise<{ actividades: Array<{ id: string, tipo: string, fecha: string, texto: string }>, total: number }>}
+    */
+-  async ejecutar({ colaboradorId, aspiranteId, desde, hasta } = {}) {
++  async ejecutar({ colaboradorId, aspiranteId, desde, hasta, esAdministrador = false } = {}) {
+     const colaborador = colaboradorId ? String(colaboradorId).trim() : "";
+     if (!colaborador) {
+       throw crearError(401, "NO_AUTORIZADO", "Inicia sesión para consultar el historial.");
+@@ -79,7 +81,7 @@ export class ObtenerHistorialAspiranteCasoUso {
+       typeof this.repositorio._obtenerIdsColaborador === "function"
+         ? this.repositorio._obtenerIdsColaborador(colaborador)
+         : new Set([colaborador]);
+-    if (!idsCartera.has(aspirante.colaboradorId)) {
++    if (!esAdministrador && !idsCartera.has(aspirante.colaboradorId)) {
+       throw crearError(403, "SIN_PERMISO", "Este aspirante no pertenece a tu cartera.");
+     }
+ 
+diff --git a/src/modulos/monitoreo/infraestructura/controlador-monitoreo.js b/src/modulos/monitoreo/infraestructura/controlador-monitoreo.js
+index 056d77d16631f4e8ccbcb9aec7e921f13e2a15a9..46edab73622cbbf4f05dc7900224361ddfdf8f6c 100644
+--- a/src/modulos/monitoreo/infraestructura/controlador-monitoreo.js
++++ b/src/modulos/monitoreo/infraestructura/controlador-monitoreo.js
+@@ -110,6 +110,7 @@ export class MonitoreoControlador {
+ 
+       const params = {
+         colaboradorId,
++        esAdministrador: contexto.usuario?.rol === "administrador",
+         nombre: q.get("nombre") || undefined,
+         semaforo: q.get("semaforo") || undefined,
+         carrera: q.get("carrera") || undefined,
+@@ -163,6 +164,7 @@ export class MonitoreoControlador {
+ 
+       const resultado = await this.obtenerDetalleAspiranteCasoUso.ejecutar({
+         colaboradorId: contexto.usuario?.idInstitucional,
++        esAdministrador: contexto.usuario?.rol === "administrador",
+         aspiranteId,
+       });
+ 
+@@ -221,6 +223,7 @@ export class MonitoreoControlador {
+ 
+       const resultado = await this.obtenerConversacionCasoUso.ejecutar({
+         colaboradorId,
++        esAdministrador: contexto.usuario?.rol === "administrador",
+         aspiranteId: aspiranteIdParam,
+       });
+ 
+@@ -272,6 +275,7 @@ export class MonitoreoControlador {
+       const q = new URL(req.url, "http://localhost").searchParams;
+       const resultado = await this.obtenerHistorialAspiranteCasoUso.ejecutar({
+         colaboradorId: contexto.usuario?.idInstitucional,
++        esAdministrador: contexto.usuario?.rol === "administrador",
+         aspiranteId,
+         desde: q.get("desde"),
+         hasta: q.get("hasta"),
+diff --git a/src/modulos/monitoreo/infraestructura/repositorio-monitoreo-memoria.js b/src/modulos/monitoreo/infraestructura/repositorio-monitoreo-memoria.js
+index f7a7a736fd34df70e52b771bfc643625aff5ed28..20f13edf3d6221444cdf3392f66e736ab760a3ef 100644
+--- a/src/modulos/monitoreo/infraestructura/repositorio-monitoreo-memoria.js
++++ b/src/modulos/monitoreo/infraestructura/repositorio-monitoreo-memoria.js
+@@ -224,6 +224,7 @@ export class RepositorioMonitoreoMemoria {
+       periodo,
+       estadoSolicitud,
+       mostrarAceptados = true,
++      alcanceGlobal = false,
+       limit = 20,
+       offset = 0,
+       ordenarPor = "fechaSolicitud",
+@@ -232,10 +233,23 @@ export class RepositorioMonitoreoMemoria {
+ 
+     const idsValidos = this._obtenerIdsColaborador(colaboradorId);
+ 
+-    // 1. Filtrado obligatorio por cartera del colaborador autenticado
+-    let resultados = this.aspirantes.filter((a) => idsValidos.has(a.colaboradorId));
++    // 1. Los administradores consultan globalmente en modo de solo lectura.
++    // El alcanceGlobal nunca procede de un parámetro HTTP: lo añade el caso de uso
++    // únicamente cuando la sesión autenticada tiene rol administrador.
++    let resultados = alcanceGlobal
++      ? [...this.aspirantes]
++      : this.aspirantes.filter((a) => idsValidos.has(a.colaboradorId));
++
++    // La aceptación siempre prevalece sobre el color heredado de datos semilla.
++    resultados = resultados.map((a) => {
++      const estado = normalizarTexto(a.estadoSolicitud);
++      return estado === "aceptada" || estado === "aceptado"
++        ? { ...a, semaforo: "VERDE" }
++        : a;
++    });
+ 
+-    // 2. Filtro: mostrar_aceptados (si es false, oculta los que tienen estado ACEPTADA o semáforo verde)
++    // 2. Filtro: mostrar_aceptados=false oculta aceptados; true permite incluirlos.
++    // La pantalla combina true con estadoSolicitud=ACEPTADA para mostrar solo aceptados.
+     if (mostrarAceptados === false) {
+       resultados = resultados.filter((a) => {
+         const estadoNorm = normalizarTexto(a.estadoSolicitud);
+diff --git a/src/servidor.js b/src/servidor.js
+index 81efb9d81cf60e3daeca5cdfec99f69ed487c7ec..9ce7405b0667df4e1360896e148ed07b77cde61b 100644
+--- a/src/servidor.js
++++ b/src/servidor.js
+@@ -864,12 +864,19 @@ export function crearServidor(opciones = {}) {
+         const aspirante = await repositorio.obtenerAspirantePorId(aspiranteId);
+         if (!aspirante) return responderJson(res, 404, { codigo: 'NO_ENCONTRADO', mensaje: 'Aspirante no encontrado.' });
+ 
++        const esAdministrador = sesion.usuario?.rol === 'administrador';
+         const idsCartera = typeof repositorio._obtenerIdsColaborador === 'function'
+           ? repositorio._obtenerIdsColaborador(sesion.usuario.idInstitucional)
+           : new Set([sesion.usuario.idInstitucional]);
+-        if (!idsCartera.has(aspirante.colaboradorId)) {
++
++        // El administrador puede consultar conversaciones desde el expediente,
++        // pero nunca enviar mensajes como colaborador desde esta ruta.
++        if (!esAdministrador && !idsCartera.has(aspirante.colaboradorId)) {
+           return responderJson(res, 403, { codigo: 'SIN_PERMISO', mensaje: 'Este aspirante no pertenece a tu cartera.' });
+         }
++        if (esAdministrador && req.method === 'POST') {
++          return responderJson(res, 403, { codigo: 'SIN_PERMISO', mensaje: 'El administrador tiene acceso de solo lectura a las conversaciones.' });
++        }
+ 
+         if (req.method === 'POST' && rutaExpediente[2] === 'conversacion') {
+           const body = await leerCuerpo(req);
+diff --git a/test/eq130-simulador-whatsapp.test.js b/test/eq130-simulador-whatsapp.test.js
+index 0c37a108156af3a7dc85f053f00c98aecf6e3e23..c7f0830515a5f9e2b5c9b6d5efdfb5404ffa4b90 100644
+--- a/test/eq130-simulador-whatsapp.test.js
++++ b/test/eq130-simulador-whatsapp.test.js
+@@ -309,8 +309,10 @@ test("[Entrega] el expediente abre el simulador del aspirante, el administrador
+ 
+   assert.match(index, /id="acceso-simulador-chat"/);
+   assert.match(index, /id="abrir-simulador-chat"[^>]+target="_blank"/);
+-  assert.match(index, /id="btn-abrir-disparo"[^>]+hidden/);
+-  assert.match(app, /const puedeEnviarLotes = esColaboradorChat;[\s\S]*?botonAbrirDisparo\.hidden = !puedeEnviarLotes/);
++  assert.doesNotMatch(index, /id="btn-abrir-disparo"/);
++  assert.match(index, /id="abrir-envio-automatico"/);
++  assert.match(index, /id="envio-modal"/);
++  assert.doesNotMatch(app, /btn-abrir-disparo/);
+   assert.match(chat, /id="abrir-simulador-chat"/);
+   assert.match(chat, /id="abrir-simulador-sin-conversacion"/);
+   assert.match(chatJs, /abrir-simulador-sin-conversacion/);
+diff --git a/test/monitoreo-admin-global-lectura.test.js b/test/monitoreo-admin-global-lectura.test.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..7d5fd2d7b235a3d0ff13f484230465a487cccdf1
+--- /dev/null
++++ b/test/monitoreo-admin-global-lectura.test.js
+@@ -0,0 +1,144 @@
++import test from "node:test";
++import assert from "node:assert/strict";
++import { readFileSync } from "node:fs";
++import http from "node:http";
++import { crearServidor } from "../src/servidor.js";
++
++const semilla = JSON.parse(readFileSync(new URL("../datos-semilla/aspirantes.json", import.meta.url), "utf8"));
++const aspirantesSemilla = semilla.aspirantes;
++const totalAceptados = aspirantesSemilla.filter((a) => a.estadoSolicitud === "ACEPTADA").length;
++const totalNoAceptados = aspirantesSemilla.length - totalAceptados;
++
++async function conServidor(ejecutar) {
++  const servidor = crearServidor({ port: 0 });
++  await new Promise((resolve) => servidor.listen(0, "127.0.0.1", resolve));
++  const base = `http://127.0.0.1:${servidor.address().port}`;
++  try {
++    await ejecutar(base);
++  } finally {
++    await new Promise((resolve) => servidor.close(resolve));
++  }
++}
++
++async function iniciarSesion(base, identificador, password) {
++  const respuesta = await fetch(`${base}/api/v1/auth/login`, {
++    method: "POST",
++    headers: { "Content-Type": "application/json" },
++    body: JSON.stringify({ identificador, password }),
++  });
++  assert.equal(respuesta.status, 200);
++  const cookie = respuesta.headers.get("set-cookie")?.split(";")[0];
++  assert.ok(cookie, "el login debe entregar cookie de sesión");
++  return cookie;
++}
++
++async function consultar(base, ruta, cookie) {
++  return fetch(`${base}${ruta}`, { headers: { Cookie: cookie } });
++}
++
++test("[EQ-ESTABILIZACION] administradora consulta las carteras completas, incluso sin asignar", async () => {
++  await conServidor(async (base) => {
++    const cookie = await iniciarSesion(base, "00000100001", "AdminPassword2026!");
++    const respuesta = await consultar(base, "/api/monitoreo/aspirantes?limit=100&offset=0", cookie);
++
++    assert.equal(respuesta.status, 200);
++    const primeraPagina = await respuesta.json();
++    assert.equal(primeraPagina.total, aspirantesSemilla.length);
++    assert.equal(primeraPagina.aspirantes.length, 100);
++
++    const segundaRespuesta = await consultar(base, "/api/monitoreo/aspirantes?limit=100&offset=100", cookie);
++    assert.equal(segundaRespuesta.status, 200);
++    const segundaPagina = await segundaRespuesta.json();
++    const todos = [...primeraPagina.aspirantes, ...segundaPagina.aspirantes];
++    assert.equal(segundaPagina.total, aspirantesSemilla.length);
++    assert.equal(todos.length, aspirantesSemilla.length);
++
++    const colaboradores = new Set(todos.map((a) => a.colaboradorId).filter(Boolean));
++    assert.ok(colaboradores.size >= 5, "la vista global debe reunir las cinco carteras");
++    assert.ok(todos.some((a) => !a.colaboradorId), "la vista global también incluye aspirantes sin asignar");
++  });
++});
++
++test("[EQ-ESTABILIZACION] toggle activado devuelve exclusivamente aceptados y los presenta en verde", async () => {
++  await conServidor(async (base) => {
++    const cookie = await iniciarSesion(base, "00000100001", "AdminPassword2026!");
++    const respuesta = await consultar(
++      base,
++      "/api/monitoreo/aspirantes?limit=200&mostrar_aceptados=true&estado_solicitud=ACEPTADA",
++      cookie,
++    );
++
++    assert.equal(respuesta.status, 200);
++    const cuerpo = await respuesta.json();
++    assert.equal(cuerpo.total, totalAceptados);
++    assert.ok(cuerpo.aspirantes.length > 0);
++    assert.ok(cuerpo.aspirantes.every((a) => a.estadoSolicitud === "ACEPTADA"));
++    assert.ok(cuerpo.aspirantes.every((a) => a.semaforo === "VERDE"));
++  });
++});
++
++test("[EQ-ESTABILIZACION] toggle apagado excluye aceptados de la vista normal", async () => {
++  await conServidor(async (base) => {
++    const cookie = await iniciarSesion(base, "00000100001", "AdminPassword2026!");
++    const respuesta = await consultar(
++      base,
++      "/api/monitoreo/aspirantes?limit=200&mostrar_aceptados=false",
++      cookie,
++    );
++
++    assert.equal(respuesta.status, 200);
++    const cuerpo = await respuesta.json();
++    assert.equal(cuerpo.total, totalNoAceptados);
++    assert.ok(cuerpo.aspirantes.every((a) => a.estadoSolicitud !== "ACEPTADA"));
++  });
++});
++
++test("[EQ-ESTABILIZACION] administradora puede abrir detalle, historial y conversación de otra cartera", async () => {
++  await conServidor(async (base) => {
++    const cookie = await iniciarSesion(base, "00000100001", "AdminPassword2026!");
++
++    const detalle = await consultar(base, "/api/monitoreo/aspirantes/asp-003", cookie);
++    assert.equal(detalle.status, 200);
++    assert.equal((await detalle.json()).aspirante.nombreCompleto, "Jorge Luis Valenzuela Ruiz");
++
++    const historial = await consultar(base, "/api/monitoreo/aspirantes/asp-003/actividades", cookie);
++    assert.equal(historial.status, 200);
++
++    const conversacion = await consultar(base, "/api/monitoreo/aspirantes/asp-003/conversacion", cookie);
++    assert.equal(conversacion.status, 200);
++
++    const intentoEnvio = await fetch(`${base}/api/monitoreo/aspirantes/asp-003/conversacion`, {
++      method: "POST",
++      headers: { Cookie: cookie, "Content-Type": "application/json" },
++      body: JSON.stringify({ contenido: "Este mensaje no debe enviarse desde la cuenta administradora." }),
++    });
++    assert.equal(intentoEnvio.status, 403, "el acceso global del administrador es estrictamente de solo lectura");
++  });
++});
++
++test("[EQ-ESTABILIZACION] colaborador no puede ampliar su alcance con parámetros manipulados", async () => {
++  await conServidor(async (base) => {
++    const cookie = await iniciarSesion(base, "00000252115", "Password123!");
++    const respuesta = await consultar(
++      base,
++      "/api/monitoreo/aspirantes?limit=200&alcance_global=true",
++      cookie,
++    );
++
++    assert.equal(respuesta.status, 200);
++    const cuerpo = await respuesta.json();
++    assert.ok(cuerpo.total < aspirantesSemilla.length);
++    assert.ok(cuerpo.aspirantes.every((a) => a.colaboradorId === "colab-001"));
++  });
++});
++
++test("[EQ-ESTABILIZACION] botón de envíos automáticos solo existe en la tarjeta lateral EQ-78", () => {
++  const html = readFileSync(new URL("../frontend/index.html", import.meta.url), "utf8");
++  const app = readFileSync(new URL("../frontend/js/app.js", import.meta.url), "utf8");
++  const api = readFileSync(new URL("../frontend/js/api.js", import.meta.url), "utf8");
++  assert.doesNotMatch(html, /btn-abrir-disparo|Enviar mensajes automáticos<\/button>/);
++  assert.match(html, /id="abrir-envio-automatico"/);
++  assert.match(html, /id="envio-modal"/);
++  assert.doesNotMatch(app, /btn-abrir-disparo|disparo-overlay|disparo-cerrar/);
++  assert.match(api, /estado_solicitud: incluirAceptados \? "ACEPTADA" : undefined/);
++});

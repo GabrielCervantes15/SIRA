@@ -110,6 +110,7 @@ export class MonitoreoControlador {
 
       const params = {
         colaboradorId,
+        esAdministrador: contexto.usuario?.rol === "administrador",
         nombre: q.get("nombre") || undefined,
         semaforo: q.get("semaforo") || undefined,
         carrera: q.get("carrera") || undefined,
@@ -163,6 +164,7 @@ export class MonitoreoControlador {
 
       const resultado = await this.obtenerDetalleAspiranteCasoUso.ejecutar({
         colaboradorId: contexto.usuario?.idInstitucional,
+        esAdministrador: contexto.usuario?.rol === "administrador",
         aspiranteId,
       });
 
@@ -221,6 +223,7 @@ export class MonitoreoControlador {
 
       const resultado = await this.obtenerConversacionCasoUso.ejecutar({
         colaboradorId,
+        esAdministrador: contexto.usuario?.rol === "administrador",
         aspiranteId: aspiranteIdParam,
       });
 
@@ -272,6 +275,7 @@ export class MonitoreoControlador {
       const q = new URL(req.url, "http://localhost").searchParams;
       const resultado = await this.obtenerHistorialAspiranteCasoUso.ejecutar({
         colaboradorId: contexto.usuario?.idInstitucional,
+        esAdministrador: contexto.usuario?.rol === "administrador",
         aspiranteId,
         desde: q.get("desde"),
         hasta: q.get("hasta"),

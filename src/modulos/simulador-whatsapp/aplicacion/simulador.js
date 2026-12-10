@@ -162,12 +162,14 @@ export function crearSimuladorWhatsApp({
     disponibilidad: () => ({ ...disponibilidad }),
 
     /** Aspirantes que el usuario puede simular, con búsqueda por nombre o teléfono. */
-    async listarAspirantes({ usuario, busqueda = "", limite = LIMITE_LISTADO }) {
+    async listarAspirantes({ usuario, busqueda = "", limite = LIMITE_LISTADO, aspiranteId = null }) {
       exigirDisponible();
       const termino = normalizar(busqueda);
       const digitos = termino.replace(/\D/g, "");
+      const idSolicitado = aspiranteId == null ? null : String(aspiranteId).trim();
       const lista = (await todosLosAspirantes())
         .filter((a) => puedeSimular(usuario, a))
+        .filter((a) => !idSolicitado || String(a.id) === idSolicitado)
         .filter((a) => !termino
           || normalizar(a.nombreCompleto ?? a.nombre).includes(termino)
           || (digitos.length >= 3 && telefonoMeta(a.telefono).includes(digitos)))

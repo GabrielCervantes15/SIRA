@@ -97,3 +97,25 @@
   .chat.con-conversacion .chat-lista-panel { display: none; }
   .chat:not(.con-conversacion) .chat-conversacion { display: none; }
 }
+
+
+.chat-simulador-enlace {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 7px 10px;
+  border: 1px solid #c7d9ec;
+  border-radius: 8px;
+  background: #f2f7fd;
+  color: var(--chat-azul);
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.chat-simulador-enlace:hover { background: #e5f0fb; border-color: #9dbbdc; }
+.chat-simulador-enlace-lista { margin: 0 16px 10px; }
+@media (max-width: 760px) {
+  .chat-simulador-enlace { padding: 6px 8px; font-size: 11px; }
+}

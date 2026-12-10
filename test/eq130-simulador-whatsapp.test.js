@@ -147,6 +147,20 @@ test("[EQ-130] Sesión y alcance: colaborador ve su cartera, admin todos; búsqu
     assert.deepEqual(carlos.map((a) => a.id), ["asp-001"]);
     assert.deepEqual((await llamar(SEBASTIAN, "GET", `${API}/aspirantes?busqueda=6441234567`)).json.aspirantes.map((a) => a.id), ["asp-001"]);
     assert.equal((await llamar(SEBASTIAN, "GET", `${API}/aspirantes?limite=0`)).status, 400);
+
+    // EQ-130: el enlace contextual abre un aspirante concreto sin saltarse el aislamiento de cartera.
+    const albertoAdmin = await llamar(ADMIN, "GET", `${API}/aspirantes?aspiranteId=asp-039`);
+    assert.deepEqual([albertoAdmin.json.total, albertoAdmin.json.aspirantes[0]?.id, albertoAdmin.json.aspirantes[0]?.nombre], [1, "asp-039", "Alberto Acosta Peña"]);
+    const albertoGabriel = await llamar(B, "GET", `${API}/aspirantes?aspiranteId=asp-039`);
+    assert.deepEqual([albertoGabriel.json.total, albertoGabriel.json.aspirantes[0]?.id], [1, "asp-039"]);
+    const albertoSebastian = await llamar(SEBASTIAN, "GET", `${API}/aspirantes?aspiranteId=asp-039`);
+    assert.equal(albertoSebastian.json.total, 0, "un colaborador no puede preseleccionar a alguien fuera de su cartera");
+    const chatAlbertoVacio = await llamar(ADMIN, "GET", `${API}/aspirantes/asp-039/chat`);
+    assert.deepEqual([chatAlbertoVacio.status, chatAlbertoVacio.json.conversacion, chatAlbertoVacio.json.mensajes.length], [200, null, 0]);
+    const primerMensajeAlberto = await llamar(ADMIN, "POST", `${API}/aspirantes/asp-039/mensajes`, { texto: "Quiero hablar con una persona" });
+    assert.equal(primerMensajeAlberto.status, 201, "el administrador puede iniciar la prueba de WhatsApp para Alberto");
+    assert.equal((await llamar(ADMIN, "GET", `${API}/aspirantes/asp-039/chat`)).json.conversacion.estado, "PENDIENTE_ASESOR");
+    assert.equal((await llamar(ADMIN, "GET", `${API}/aspirantes?aspiranteId=../../etc/passwd`)).status, 400);
   });
 });
 
@@ -282,4 +296,27 @@ test("[EQ-130] La pantalla se sirve con sesión y el enlace del CRM solo aparece
   assert.match(index, /enlace-simulador\.js/);
   const codigo = await readFile(new URL("../frontend/js/simulador.js", import.meta.url), "utf8");
   assert.doesNotMatch(codigo, /innerHTML|insertAdjacentHTML|outerHTML/, "el texto del aspirante nunca se pinta como HTML");
+});
+
+
+test("[Entrega] el expediente abre el simulador del aspirante, el administrador no ve el envío de lotes y cerrar sesión tiene estilo propio", async () => {
+  const index = await readFile(new URL("../frontend/index.html", import.meta.url), "utf8");
+  const app = await readFile(new URL("../frontend/js/app.js", import.meta.url), "utf8");
+  const chat = await readFile(new URL("../frontend/chat.html", import.meta.url), "utf8");
+  const chatJs = await readFile(new URL("../frontend/js/chat.js", import.meta.url), "utf8");
+  const simulador = await readFile(new URL("../frontend/js/simulador.js", import.meta.url), "utf8");
+  const estilos = await readFile(new URL("../frontend/css/estilos.css", import.meta.url), "utf8");
+
+  assert.match(index, /id="acceso-simulador-chat"/);
+  assert.match(index, /id="abrir-simulador-chat"[^>]+target="_blank"/);
+  assert.doesNotMatch(index, /id="btn-abrir-disparo"/);
+  assert.match(index, /id="abrir-envio-automatico"/);
+  assert.match(index, /id="envio-modal"/);
+  assert.doesNotMatch(app, /btn-abrir-disparo/);
+  assert.match(chat, /id="abrir-simulador-chat"/);
+  assert.match(chat, /id="abrir-simulador-sin-conversacion"/);
+  assert.match(chatJs, /abrir-simulador-sin-conversacion/);
+  assert.match(chatJs, /\/app\/simulador\.html\?aspirante=/);
+  assert.match(simulador, /aspiranteIdDesdeUrl/);
+  assert.match(estilos, /\.barra-superior \.usuario #cerrar-sesion/);
 });

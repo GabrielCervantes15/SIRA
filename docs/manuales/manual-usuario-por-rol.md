@@ -28,8 +28,8 @@
 
 | Función | Colaborador | Administrador |
 |---|---:|---:|
-| Consultar aspirantes de su cartera | Sí | Sí, sujeto también al filtro de cartera actual |
-| Consultar expediente, actividades y conversación | Sí, dentro de su cartera | Sí, dentro de su cartera |
+| Consultar aspirantes | Sí, solo su cartera | Sí, todas las carteras y sin asignar (solo lectura) |
+| Consultar expediente, actividades y conversación | Sí, dentro de su cartera | Sí, cualquier aspirante (solo lectura) |
 | Consultar catálogo de mensajes predefinidos | Sí, solo lectura | Sí, solo lectura |
 | Consultar listado de colaboradores | Sí, solo lectura | Sí |
 | Ver colaboradores inactivos | No | Sí |
@@ -41,7 +41,7 @@
 | Iniciar un lote real de mensajes automáticos HU1 | Sí | No; el servidor rechaza el envío para este rol |
 | Administrar el Centro de Conocimiento desde una pantalla | No | No hay pantalla de administración integrada en esta versión |
 
-**Importante sobre la cartera:** las consultas de aspirantes y expedientes validan que el aspirante pertenezca a la cartera asociada al usuario autenticado. En la implementación revisada no existe una excepción de consulta global para el administrador; si el administrador no tiene aspirantes asignados, su tabla puede aparecer vacía.
+**Importante sobre la cartera:** el colaborador solo consulta los aspirantes de su propia cartera. El administrador puede consultar globalmente las carteras de todos los colaboradores y los aspirantes sin asignar; su acceso a expedientes, actividades e historial de conversación es de solo lectura. El administrador no puede enviar mensajes desde esas vistas.
 
 ---
 
@@ -54,7 +54,7 @@
 3. Aplicar los filtros disponibles, como semáforo, carrera, preparatoria, periodo o estado, según los controles que muestre el entorno.
 4. Utilizar los encabezados de la tabla para cambiar el orden.
 5. Usar la paginación para recorrer los resultados.
-6. Activar **Incluir aceptados** cuando se requiera mostrar aspirantes aceptados.
+6. Activar **Mostrar aspirantes aceptados** para ver exclusivamente las solicitudes aceptadas, identificadas con semáforo verde. Al desactivarlo, la tabla vuelve a mostrar los aspirantes que no están aceptados.
 7. Seleccionar una fila para abrir el panel del expediente.
 
 ### 3.2. Consultar el expediente
@@ -170,7 +170,7 @@ El administrador puede consultar el catálogo de mensajes predefinidos, pero ese
 
 ### 4.6. Restricción para enviar lotes
 
-El endpoint de creación de lotes HU1 permite el envío al rol `colaborador` y rechaza al rol `administrador` con `403 SIN_PERMISO`. En el frontend revisado, el botón de envío puede seguir visible para administrador; si aparece, no debe utilizarse. Es una inconsistencia de presentación pendiente de corregirse en una tarea de interfaz.
+El endpoint de creación de lotes HU1 permite el envío al rol `colaborador` y rechaza al rol `administrador` con `403 SIN_PERMISO`. La interfaz de preparación del prototipo EQ-78 se encuentra en la tarjeta lateral **Mensajes automáticos**, mediante el botón **Iniciar**, visible únicamente para colaboradores. No existe un botón duplicado de envío en la barra de la tabla de aspirantes.
 
 ---
 

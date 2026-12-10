@@ -19,6 +19,23 @@ import {
 
 const API = "/api/v1/chat";
 const $ = (id) => document.getElementById(id);
+let simuladorWhatsAppDisponible = false;
+
+function actualizarEnlaceSimulador() {
+  const enlace = $("abrir-simulador-chat");
+  const enlaceSinConversacion = $("abrir-simulador-sin-conversacion");
+  const aspiranteId = estado.actual?.aspirante?.id;
+  const aspiranteIdSolicitado = new URLSearchParams(window.location.search).get("aspirante");
+  if (enlace) {
+    enlace.hidden = !simuladorWhatsAppDisponible || !aspiranteId;
+    if (aspiranteId) enlace.href = `/app/simulador.html?aspirante=${encodeURIComponent(aspiranteId)}`;
+  }
+  if (enlaceSinConversacion) {
+    const idPendiente = !estado.actual ? aspiranteIdSolicitado : null;
+    enlaceSinConversacion.hidden = !simuladorWhatsAppDisponible || !idPendiente;
+    if (idPendiente) enlaceSinConversacion.href = `/app/simulador.html?aspirante=${encodeURIComponent(idPendiente)}`;
+  }
+}
 const ICONOS = {
   bot: "M12 2a1 1 0 0 1 1 1v1h4a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h4V3a1 1 0 0 1 1-1M9 10a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m6 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3",
   asesor: "M12 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10m0 12c4.42 0 8 1.79 8 4v2H4v-2c0-2.21 3.58-4 8-4",
@@ -166,6 +183,7 @@ function configurarLista() {
 // ------------------------------------------------------------------ EQ-141 · conversación
 async function abrirConversacion(conversacion) {
   estado.actual = conversacion;
+  actualizarEnlaceSimulador();
   estado.mensajes = [];
   estado.hayMasAntiguos = false;
   estado.cursorAntes = null;
@@ -422,7 +440,10 @@ async function abrirDesdeUrl() {
     if (offset + 100 >= datos.total) break;
   }
   if (encontrada) abrirConversacion(encontrada);
-  else $("lista-estado").textContent = "Ese aspirante todavía no tiene conversación por WhatsApp o no está en tu cartera.";
+  else {
+    $("lista-estado").textContent = "Ese aspirante todavía no tiene conversación por WhatsApp. Puedes iniciar una prueba desde el simulador.";
+    actualizarEnlaceSimulador();
+  }
 }
 
 // ------------------------------------------------------------------ inicio
@@ -430,6 +451,9 @@ async function iniciar() {
   let sesion;
   try { sesion = await pedir("/api/v1/auth/session"); } catch { return; }
   const usuario = sesion.usuario ?? {};
+  const disponibilidadSimulador = await pedir("/api/v1/simulador-whatsapp/estado").catch(() => null);
+  simuladorWhatsAppDisponible = Boolean(disponibilidadSimulador?.disponible);
+  actualizarEnlaceSimulador();
   $("nombre-usuario").textContent = usuario.nombreCompleto ?? sesion.nombre ?? "Usuario SIRA";
   $("avatar-usuario").textContent = inicialesUsuario(usuario.nombreCompleto ?? sesion.nombre);
   $("nav-colaboradores").href = usuario.rol === "administrador" ? "/app/colaboradores/registro.html" : "/app/colaboradores/listado.html";

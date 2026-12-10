@@ -4,7 +4,8 @@
  * Reglas de negocio:
  * 1. Requiere un colaborador autenticado (401 NO_AUTORIZADO si falta).
  * 2. El aspirante debe existir (404 NO_ENCONTRADO si no existe).
- * 3. El aspirante debe pertenecer a la cartera del colaborador autenticado (403 SIN_PERMISO si es ajeno).
+ * 3. El aspirante debe pertenecer a la cartera del colaborador autenticado; el administrador
+ *    puede consultar cualquier conversación en modo de solo lectura.
  * 4. Devuelve la lista de mensajes ordenada por fecha ascendente (cronológicamente para el chat).
  */
 
@@ -24,9 +25,10 @@ export class ObtenerConversacionCasoUso {
    * @param {Object} params
    * @param {string} params.colaboradorId - ID del colaborador autenticado.
    * @param {string} params.aspiranteId   - ID del aspirante solicitado.
+   * @param {boolean} [params.esAdministrador] - Habilita lectura global para la sesión administrativa.
    * @returns {Promise<{ aspiranteId: string, mensajes: Array, total: number }>}
    */
-  async ejecutar({ colaboradorId, aspiranteId } = {}) {
+  async ejecutar({ colaboradorId, aspiranteId, esAdministrador = false } = {}) {
     const colabLimpio = colaboradorId ? String(colaboradorId).trim() : "";
     if (!colabLimpio) {
       const error = new Error("Se requiere iniciar sesión para consultar la conversación del aspirante.");
@@ -56,7 +58,7 @@ export class ObtenerConversacionCasoUso {
       ? this.repositorio._obtenerIdsColaborador(colabLimpio)
       : new Set([colabLimpio]);
 
-    if (!idsCartera.has(aspirante.colaboradorId)) {
+    if (!esAdministrador && !idsCartera.has(aspirante.colaboradorId)) {
       const error = new Error("Este aspirante no pertenece a tu cartera.");
       error.status = 403;
       error.codigo = "SIN_PERMISO";

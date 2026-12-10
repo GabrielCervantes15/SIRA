@@ -56,6 +56,10 @@ function semaforoNormalizado(valor) {
 }
 
 function adaptarAspirante(a) {
+  const estadoSolicitud = String(a.estadoSolicitud ?? a.estado_solicitud ?? "").trim().toUpperCase();
+  const semaforo = ["ACEPTADA", "ACEPTADO"].includes(estadoSolicitud)
+    ? { nivel: "VERDE", texto: "Solicitud aceptada" }
+    : semaforoNormalizado(a.semaforo);
   return {
     ...a,
     id: a.id ?? a.aspiranteId ?? a.idAspirante ?? a.idInstitucional,
@@ -64,7 +68,7 @@ function adaptarAspirante(a) {
     preparatoria: a.preparatoria ?? a.preparatoriaProcedencia ?? "Sin preparatoria",
     fechaSolicitud: a.fechaSolicitud ?? null,
     ultimaActividad: a.ultimaActividad ?? a.fechaUltimaActividad ?? null,
-    semaforo: semaforoNormalizado(a.semaforo),
+    semaforo,
   };
 }
 
@@ -125,6 +129,7 @@ export const api = {
       ordenar_por: orden[ordenarPor] ?? "semaforo",
       orden_direccion: String(direccion).toUpperCase(),
       mostrar_aceptados: incluirAceptados,
+      estado_solicitud: incluirAceptados ? "ACEPTADA" : undefined,
       nombre: busqueda.trim(),
     });
     const datos = (cuerpo.aspirantes ?? cuerpo.datos ?? []).map(adaptarAspirante);
